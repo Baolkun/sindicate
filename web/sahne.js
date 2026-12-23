@@ -41,7 +41,7 @@ export class Sahne extends Sokak {
     this.surprizler = surprizler(this, Sahne.dis);
     this.sabit.sort((a, b) => a.s - b.s);
     const k = this.kartYeri(); this.isaretler.push([k.x - 4, k.y - 4, k.w + 8, k.h + 8]);
-    this.ustler = [this.isaretler.pop(), [0, 0, 400, 38]]; this.kam = { z: 1, x: 0, y: 0 }; this.secim = null; this.ustte = null;
+    this.ustler = [this.isaretler.pop(), [0, 0, 426, 38]]; this.kam = { z: 1, x: 0, y: 0 }; this.secim = null; this.ustte = null;
     this.yagmur = Array.from({ length: Math.round((W * H) / 3600) }, () => [Math.random() * W, Math.random() * H, 0.3 + Math.random() * 0.25]);
     this.parla = {};
     for (const [d, r] of Object.entries(RENK)) { const c = tuval(60, 32); isik(c.getContext("2d"), 30, 16, 26, r, 0.5); this.parla[d] = c; }

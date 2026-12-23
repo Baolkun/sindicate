@@ -31,6 +31,7 @@ If your Mac does not have Apple's free command line tools, Sindicate offers to i
 1. The **Build your city** panel opens with departments suggested from your folders.
 2. Rename, reorder or remove departments, and move folders between them. If you do not want to choose, click **Use the suggestion**.
 3. Click **Build the city**. You can change all of this later with the **Edit departments** button at the top (the buildings with a pencil).
+4. A short tour shows you around. To see it again, press the **?** button at the top.
 
 If you have never used Claude Code on this Mac, the offices stay empty until you start a session.
 
@@ -89,6 +90,7 @@ git clone https://github.com/Baolkun/sindicate.git ~/sindicate
 python3 test_sunucu.py
 node test_bolumler.mjs
 node test_televizyon.mjs
+node test_tur.mjs
 python3 sunucu.py --kapi 8793
 ```
 

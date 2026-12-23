@@ -3,7 +3,7 @@ import { cevrele, koyult } from "./kisi.js";
 import { yaz, genislik } from "./yazi.js";
 
 const X = 122, Y = 3, EN = 24, YUZ = 20, DIP = 3, PAY = 5;
-const GRUP = [["muzik", "efekt"], ["uzak", "yakin", "tam"], ["tv", "kur", "alim"], ["arsiv"]];
+const GRUP = [["muzik", "efekt"], ["uzak", "yakin", "tam"], ["tv", "kur", "alim", "tur"], ["arsiv"]];
 const pencerede = () => !!window.webkit?.messageHandlers?.tv;
 
 export function tusYerleri(arsiv = 0) {
@@ -62,6 +62,11 @@ const SIMGE = {
     r(3, 1, 6, 3, "#6a5a9c"); r(4, 0, 4, 1, "#a898dc"); r(3, 3, 6, 1, "#ff48c8"); r(1, 4, 10, 1, "#a898dc"); r(3, 5, 6, 5, "#ffc8a0"); r(8, 5, 1, 5, "#e08450"); r(4, 6, 1, 1, "#1c0c0c"); r(7, 6, 1, 1, "#1c0c0c"); r(5, 8, 2, 1, "#a03c24");
     r(1, 11, 10, 5, "#4454e0"); r(0, 12, 12, 4, "#4454e0"); r(1, 11, 3, 1, "#8c9cff"); r(10, 12, 2, 4, "#2a2e9c"); r(4, 10, 4, 3, "#ffffff"); r(5, 11, 2, 5, "#ff3c28");
     r(13, 4, 3, 9, "#4ff0b0"); r(10, 7, 9, 3, "#4ff0b0"); r(13, 4, 3, 1, "#d8fff0"); r(10, 7, 3, 1, "#d8fff0"); r(13, 12, 3, 1, "#1c8c60");
+  },
+  tur: (r) => {
+    const c = "#ffd24a", a = "#fff4b0", k = "#b07818";
+    r(5, 0, 8, 3, c); r(3, 2, 4, 4, c); r(11, 2, 4, 5, c); r(8, 6, 6, 2, c); r(7, 7, 4, 4, c); r(7, 13, 4, 3, c);
+    r(5, 0, 8, 1, a); r(3, 2, 1, 3, a); r(7, 13, 4, 1, a); r(3, 5, 4, 1, k); r(14, 3, 1, 4, k); r(11, 7, 3, 1, k); r(7, 10, 4, 1, k); r(7, 15, 4, 1, k);
   },
   arsiv: (r) => {
     r(3, 0, 5, 3, "#fff4dc"); r(7, 1, 7, 4, "#ffd24a"); r(3, 2, 11, 3, "#fff4dc"); r(4, 3, 7, 1, "#b8a888");

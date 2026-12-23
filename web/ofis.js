@@ -11,6 +11,7 @@ import { televizyonKur } from "./televizyon.js";
 import { Ag } from "./ag.js";
 import { haritaKur } from "./harita.js";
 import { kurulumKur } from "./kurulum.js";
+import { turKur } from "./tur.js";
 import { alimKur, eslestir } from "./alim.js";
 import { ata, elle } from "./bolumler.js";
 import { projeEsyasi } from "./parca.js";
@@ -539,9 +540,9 @@ $("#karsiv").onclick = () => { const w = bastaki(); if (w) arsivle(w.o.id); };
 $("#ac").onclick = () => { acik = !acik; ses.efekt(acik ? "ac" : "kapat"); kartBoy(); };
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && sahne.tutulan) return birak(true);
-  if (kurulum.tus(e) || alim.tus(e) || harita.tus(e) || tv.tus(e)) return;
+  if (tur.tus(e) || kurulum.tus(e) || alim.tus(e) || harita.tus(e) || tv.tus(e)) return;
   if (e.key === "Escape") { if (panel.hidden && sahne.tam && !e.repeat) tamEkran(); else kapat(); }
-  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) { if (e.key === "+" || e.key === "=") adimla(1); else if (e.key === "-") adimla(-1); else if (e.key === "0") { zoom = 1; yaklas(1); } const ad = { m: "muzik", s: "efekt" }[e.key.toLowerCase()]; if (ad) sesDegis(ad); }
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) { if (e.key === "+" || e.key === "=") adimla(1); else if (e.key === "-") adimla(-1); else if (e.key === "0") { zoom = 1; yaklas(1); } const ad = { m: "muzik", s: "efekt" }[e.key.toLowerCase()]; if (ad) sesDegis(ad); if (e.key === "?") tur.ac(); }
   if (e.key === " " && panel.hidden && e.target.tagName !== "BUTTON" && bastaki()) { e.preventDefault(); $("#ac").click(); }
   if (e.key === "Enter" && !e.repeat && panel.hidden && e.target.tagName !== "BUTTON") tamam();
 });
@@ -603,7 +604,7 @@ yazilar.addEventListener("gesturechange", (e) => { e.preventDefault(); const k =
 $("#yakin").onclick = () => adimla(1);
 $("#uzak").onclick = () => adimla(-1);
 
-const TUS = { muzik: $("#muzik"), efekt: $("#efekt"), uzak: $("#uzak"), yakin: $("#yakin"), tam: $("#tam"), tv: $("#monitor"), kur: $("#kur"), alim: $("#ise"), arsiv: $("#arsiv") }, KISAYOL = { muzik: "M", efekt: "S", uzak: "−", yakin: "+" };
+const TUS = { muzik: $("#muzik"), efekt: $("#efekt"), uzak: $("#uzak"), yakin: $("#yakin"), tam: $("#tam"), tv: $("#monitor"), kur: $("#kur"), alim: $("#ise"), tur: $("#yardim"), arsiv: $("#arsiv") }, KISAYOL = { muzik: "M", efekt: "S", uzak: "−", yakin: "+", tur: "?" };
 function tusUstune(ad) { sahne.tusUstte = ad; sahne.tusMetin = ad && TUS[ad].getAttribute("aria-label") + (KISAYOL[ad] ? ` (${KISAYOL[ad]})` : ""); }
 for (const [ad, b] of Object.entries(TUS)) {
   b.onpointerenter = () => tusUstune(ad);
@@ -641,6 +642,7 @@ function kare(t) {
   tv.ciz(t);
   harita.ciz(t);
   if (!ilkVeri) kartYaz();
+  tur.yerles();
   if (t - resimZaman > 110) { resimZaman = t; resimler(sakin.matches ? 1000 : Date.now() % 1e8); }
   for (const w of sahne.isciler.values()) {
     const [x, y] = w.bas, z = sahne.kam.z * S, d = isciler.get(w.o.id)?.dugme.style;
@@ -649,8 +651,26 @@ function kare(t) {
 }
 
 const harita = haritaKur({ ag, sakin, sure, hal: () => notHali, efekt: (ad) => ses.efekt(ad), kapandi: () => $("#oda").focus({ preventScroll: true }), alan: () => ({ ust: Math.round($("#sayac").getBoundingClientRect().bottom + 10), boy: innerHeight - tabela.boy, kat: F }) });
-const kurulum = kurulumKur({ efekt: (ad) => ses.efekt(ad), yenile: () => boyutla(), acilirken: () => { panel.hidden = true; secili = null; harita.kapat(); alim.kapat(); } });
+const kurulum = kurulumKur({ efekt: (ad) => ses.efekt(ad), yenile: () => boyutla(), acilirken: () => { panel.hidden = true; secili = null; harita.kapat(); alim.kapat(); }, ilkBitti: () => tur.ac() });
 const alim = alimKur({ efekt: (ad) => ses.efekt(ad), kopru, damga, acilirken: () => { panel.hidden = true; secili = null; harita.kapat(); } });
+const kati = (k) => k && k.map((v) => v * S), ogeYeri = (s) => () => { const k = $(s).getBoundingClientRect(); return [k.left, k.top, k.width, k.height]; };
+const tur = turKur({
+  efekt: (ad) => ses.efekt(ad),
+  acilirken: () => { panel.hidden = true; secili = null; harita.kapat(); alim.kapat(); tv.ac(false); zoom = 1; yaklas(1); yazilariYenile(); },
+  adimlar: () => {
+    const kim = [...sahne.isciler.values()].sort((a, b) => a.sira - b.sira)[0]?.o.id;
+    return [
+      { ad: "Your crew", metin: kim ? "Every person here is one of your Claude Code sessions. Busy ones type at their desks.\n\nClick someone to see what they are doing. Drag them to move them to another department." : "Every person here is one of your Claude Code sessions.\n\nThe desks are empty now. Start a session in the Code tab of the Claude app and someone sits down.", yer: () => { const b = sahne.isciler.get(kim)?.bas; return b ? kati([b[0] - 13, b[1] - 6, 26, 40]) : null; } },
+      { ad: "Who is doing what", metin: "These count who is working, running in the background, waiting for you or done.\n\nPoint at one to light up those people.", yer: ogeYeri("#sayac") },
+      { ad: "The line", metin: "When someone finishes or has a question, they walk down to the street and their message opens here.\n\nRead it, write back if you want, then press OK to call the next one.", yer: ogeYeri("#kart") },
+      { ad: "Hire", metin: "Start a new session without leaving the city. Pick a department and a folder, then write the task.\n\nThe first time, your Mac asks you to allow Sindicate under Accessibility. It needs that to type into Claude for you.", yer: ogeYeri("#ise") },
+      { ad: "Server room", metin: "If you use Obsidian, your notes spin here.\n\nClick the room to open a map of them.", yer: () => kati(sahne.oda.kutu) },
+      ...(tv.varMi ? [{ ad: "Monitor", metin: "Watch a video while they work. It pauses by itself when a session needs you.", yer: ogeYeri("#monitor") }] : []),
+      { ad: "Change your city", metin: "Rename, add or close departments here whenever you like.\n\nTo see this tour again, press the ? button.", yer: ogeYeri("#kur") },
+    ];
+  },
+});
+$("#yardim").onclick = () => { if (!kurulum.acik) tur.ac(); };
 $("#ise").onclick = () => { if (!kurulum.acik) alim.ac(); };
 $("#kur").onclick = () => kurulum.ac();
 function odaAc() { if (kurulum.acik) return; alim.kapat(); if (!panel.hidden) { panel.hidden = true; secili = null; } if (tv.acik && document.body.dataset.tv === "buyuk") $("#tvboy").click(); harita.ac(); }
@@ -672,7 +692,7 @@ $("#tam").onclick = tamEkran;
 window.tamHal = (v) => { Sahne.prototype.tam = v; $("#tam").setAttribute("aria-label", v ? "Exit full screen" : "Full screen"); if (sahne) sesYaz(); };
 new MutationObserver(() => tv.acik && tv.yerlestir()).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
 
-window.DENE = { kurulum, alim, tv, ag, harita, odaAc, arsivle, yaklas, get sahne() { return sahne; }, isciler, yerlestir, kuslar, takip };
+window.DENE = { kurulum, tur, alim, tv, ag, harita, odaAc, arsivle, yaklas, get sahne() { return sahne; }, isciler, yerlestir, kuslar, takip };
 await yaziTipiKur().catch(() => {});
 boyutla();
 await kurulum.basla();
