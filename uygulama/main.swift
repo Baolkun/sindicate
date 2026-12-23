@@ -37,7 +37,7 @@ final class Ekran: WKWebView {
     override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
 }
 
-final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
+final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply {
     let sunucu = Process()
     let giris = Pipe()
     let cikis = Pipe()
@@ -55,6 +55,7 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
         ayar.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "tv")
         web = Ekran(frame: .zero, configuration: ayar)
         web.navigationDelegate = self
+        web.uiDelegate = self
         web.underPageBackgroundColor = NSColor(red: 0.03, green: 0.02, blue: 0.06, alpha: 1)
         pencere = Pencere(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),
                            styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
@@ -126,6 +127,11 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
     func ortme(_ v: Bool) {
         pencere.alphaValue = v ? 1 : 0.99
         pencere.isOpaque = v && !tv.krom.gorunur
+    }
+
+    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
+        if let u = a.request.url, u.scheme == "https" { NSWorkspace.shared.open(u) }
+        return nil
     }
 
     func pythonVar() -> Bool {

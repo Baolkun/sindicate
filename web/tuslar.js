@@ -2,14 +2,15 @@ import { S, tuval, kutu, karis } from "./cizim.js";
 import { cevrele, koyult } from "./kisi.js";
 import { yaz, genislik } from "./yazi.js";
 
+export const DESTEK = "";
 const X = 122, Y = 3, EN = 24, YUZ = 20, DIP = 3, PAY = 5;
-const GRUP = [["muzik", "efekt"], ["uzak", "yakin", "tam"], ["tv", "kur", "alim", "tur"], ["arsiv"]];
+const GRUP = [["muzik", "efekt"], ["uzak", "yakin", "tam"], ["tv", "kur", "alim", "tur", "destek"], ["arsiv"]];
 const pencerede = () => !!window.webkit?.messageHandlers?.tv;
 
 export function tusYerleri(arsiv = 0) {
   const yer = {}; let x = X + PAY, son = x;
   for (const g of GRUP) {
-    const l = g.filter((ad) => (ad !== "tv" && ad !== "tam") || pencerede());
+    const l = g.filter((ad) => (ad === "destek" ? DESTEK : (ad !== "tv" && ad !== "tam") || pencerede()));
     for (const ad of l) { const w = ad === "arsiv" ? EN + genislik(String(arsiv)) + 3 : EN; yer[ad] = [x, Y + 4, w, YUZ + DIP]; if (ad !== "arsiv" || arsiv) son = x + w; x += w + 2; }
     x += 6;
   }
@@ -67,6 +68,12 @@ const SIMGE = {
     const c = "#ffd24a", a = "#fff4b0", k = "#b07818";
     r(5, 0, 8, 3, c); r(3, 2, 4, 4, c); r(11, 2, 4, 5, c); r(8, 6, 6, 2, c); r(7, 7, 4, 4, c); r(7, 13, 4, 3, c);
     r(5, 0, 8, 1, a); r(3, 2, 1, 3, a); r(7, 13, 4, 1, a); r(3, 5, 4, 1, k); r(14, 3, 1, 4, k); r(11, 7, 3, 1, k); r(7, 10, 4, 1, k); r(7, 15, 4, 1, k);
+  },
+  destek: (r) => {
+    for (const x of [5, 9]) { r(x, 0, 1, 2, "#ffffff"); r(x + 1, 2, 1, 2, "#c8bcf4"); }
+    r(13, 7, 4, 2, "#d8a878"); r(15, 7, 2, 6, "#d8a878"); r(13, 11, 4, 2, "#a87048");
+    r(2, 5, 12, 8, "#fff4dc"); r(2, 5, 12, 2, "#7c4424"); r(3, 5, 10, 1, "#b87840"); r(12, 7, 2, 6, "#d8b898"); r(3, 13, 10, 1, "#d8b898"); r(6, 8, 2, 2, "#ff4878"); r(9, 8, 2, 2, "#ff4878"); r(6, 9, 5, 2, "#ff4878"); r(7, 11, 3, 1, "#b01c50");
+    r(0, 14, 16, 2, "#ff8a3c"); r(0, 14, 16, 1, "#ffc890");
   },
   arsiv: (r) => {
     r(3, 0, 5, 3, "#fff4dc"); r(7, 1, 7, 4, "#ffd24a"); r(3, 2, 11, 3, "#fff4dc"); r(4, 3, 7, 1, "#b8a888");

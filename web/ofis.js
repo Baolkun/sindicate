@@ -12,6 +12,7 @@ import { Ag } from "./ag.js";
 import { haritaKur } from "./harita.js";
 import { kurulumKur } from "./kurulum.js";
 import { turKur } from "./tur.js";
+import { DESTEK } from "./tuslar.js";
 import { alimKur, eslestir } from "./alim.js";
 import { ata, elle } from "./bolumler.js";
 import { projeEsyasi } from "./parca.js";
@@ -33,7 +34,7 @@ for (const d of ["calisiyor", "arkada", "bekliyor", "bitti"]) {
 }
 
 const ag = new Ag();
-Sahne.dis = { efekt: (ad) => ses.efekt(ad), sakin, isciler, ag };
+Sahne.dis = { efekt: (ad) => ses.efekt(ad), sakin, isciler, ag, destek: DESTEK && (() => destekAc()) };
 function boyutla() {
   tabela.boyutla();
   const o = devicePixelRatio || 1, en = innerWidth, boy = innerHeight - tabela.boy;
@@ -543,6 +544,7 @@ $("#karsiv").onclick = () => { const w = bastaki(); if (w) arsivle(w.o.id); };
 $("#ac").onclick = () => { acik = !acik; ses.efekt(acik ? "ac" : "kapat"); kartBoy(); };
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && sahne.tutulan) return birak(true);
+  if ($("#destek").open) return;
   if (tur.tus(e) || kurulum.tus(e) || alim.tus(e) || harita.tus(e) || tv.tus(e)) return;
   if (e.key === "Escape") { if (panel.hidden && sahne.tam && !e.repeat) tamEkran(); else kapat(); }
   if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) { if (e.key === "+" || e.key === "=") adimla(1); else if (e.key === "-") adimla(-1); else if (e.key === "0") { zoom = 1; yaklas(1); } const ad = { m: "muzik", s: "efekt" }[e.key.toLowerCase()]; if (ad) sesDegis(ad); if (e.key === "?") tur.ac(); }
@@ -589,12 +591,13 @@ yazilar.onpointermove = (e) => {
   const w = altinda(e);
   sahne.ustte = w ? w.o.id : null;
   sahne.odaUstte = !w && odada(e);
-  yazilar.style.cursor = w || sahne.odaUstte ? "pointer" : sahne.kam.z > 1 ? "grab" : "";
+  yazilar.style.cursor = w || sahne.odaUstte || surprizde(e)?.ad === "kahve" ? "pointer" : sahne.kam.z > 1 ? "grab" : "";
 };
 yazilar.onpointerup = () => birak(false);
 yazilar.onpointercancel = () => birak(true);
 yazilar.onpointerleave = () => { if (!tut) { sahne.ustte = null; sahne.odaUstte = false; } };
-yazilar.onclick = (e) => { if (kaydi) return; const w = altinda(e); if (w) ac(w.o.id); else { const { z, x, y } = sahne.kam, s = sahne.surprizBul((e.offsetX / S - x) / z, (e.offsetY / S - y) / z); if (s) s.tik(Date.now() % 1e8); else if (odada(e)) odaAc(); } };
+function surprizde(e) { const { z, x, y } = sahne.kam; return sahne.surprizBul((e.offsetX / S - x) / z, (e.offsetY / S - y) / z); }
+yazilar.onclick = (e) => { if (kaydi) return; const w = altinda(e); if (w) ac(w.o.id); else { const s = surprizde(e); if (s) s.tik(Date.now() % 1e8); else if (odada(e)) odaAc(); } };
 yazilar.ondblclick = (e) => { if (!kaydi && !altinda(e)) { zoom = sahne.kam.z; yaklas(1.7, e.offsetX / S, e.offsetY / S); } };
 yazilar.addEventListener("wheel", (e) => {
   e.preventDefault();
@@ -607,7 +610,7 @@ yazilar.addEventListener("gesturechange", (e) => { e.preventDefault(); const k =
 $("#yakin").onclick = () => adimla(1);
 $("#uzak").onclick = () => adimla(-1);
 
-const TUS = { muzik: $("#muzik"), efekt: $("#efekt"), uzak: $("#uzak"), yakin: $("#yakin"), tam: $("#tam"), tv: $("#monitor"), kur: $("#kur"), alim: $("#ise"), tur: $("#yardim"), arsiv: $("#arsiv") }, KISAYOL = { muzik: "M", efekt: "S", uzak: "−", yakin: "+", tur: "?" };
+const TUS = { muzik: $("#muzik"), efekt: $("#efekt"), uzak: $("#uzak"), yakin: $("#yakin"), tam: $("#tam"), tv: $("#monitor"), kur: $("#kur"), alim: $("#ise"), tur: $("#yardim"), destek: $("#kahve"), arsiv: $("#arsiv") }, KISAYOL = { muzik: "M", efekt: "S", uzak: "−", yakin: "+", tur: "?" };
 function tusUstune(ad) { sahne.tusUstte = ad; sahne.tusMetin = ad && TUS[ad].getAttribute("aria-label") + (KISAYOL[ad] ? ` (${KISAYOL[ad]})` : ""); }
 for (const [ad, b] of Object.entries(TUS)) {
   b.onpointerenter = () => tusUstune(ad);
@@ -687,6 +690,12 @@ const tv = televizyonKur({
   renk: (o) => RENK[o.durum], soz: (o) => `${SOZ[o.durum]} · ${sure(Date.now() - o.beri)}`, taslak: (id) => !!(taslak.get(id) || "").trim(),
   alan: () => ({ en: panel.hidden ? innerWidth : panel.getBoundingClientRect().left, boy: innerHeight - tabela.boy, kat: F }),
 });
+function destekAc() { if (kurulum.acik || $("#destek").open) return; tv.ac(false); ses.efekt("ac"); $("#destek").showModal(); }
+$("#kahve").hidden = !DESTEK;
+$("#kahve").onclick = destekAc;
+$("#destek").onclose = () => ses.efekt("kapat");
+$("#dgit").onclick = () => { window.open(DESTEK, "_blank", "noopener"); $("#destek").close(); };
+$("#dkapat").onclick = () => $("#destek").close();
 $("#monitor").hidden = !tv.varMi;
 $("#monitor").onclick = () => tv.ac();
 $("#tam").hidden = !tv.varMi;

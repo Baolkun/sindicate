@@ -195,6 +195,11 @@ export function surprizler(sahne, dis) {
     }
   }
 
+  if (dis.destek) hepsi("dukkan").filter((v) => v[7] === "kahve").forEach(([, bas, w, sabit, h]) => {
+    const [x, y] = P(bas, sabit), [x2, y2] = P(bas + w, sabit);
+    ekle("kahve", [x, Math.min(y, y2) - h, x2 - x, h + Math.abs(y2 - y)], dis.destek, []);
+  });
+
   hepsi("kedi").forEach(([x, y, z], i) => {
     const ad = "kedi" + (i + 1), [a, b] = P(x, y, z);
     ekle(ad, [a - 11, b - 14, 21, 18], () => {
