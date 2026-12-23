@@ -1,5 +1,5 @@
 import { S, tuval, kutu, cizgi, karis } from "./cizim.js";
-import { genislik, yaz } from "./yazi.js";
+import { genislik, yaz, cogul } from "./yazi.js";
 import * as ses from "./ses.js";
 
 const MOLA = 600000, SOL = 15, UST = 14, ANTEN = 24, GOVDE = ["#c87c48", "#9c5630", "#5c2e18"], PARLAK = "#ffc088", VFD = "#58f0e0", AMBER = "#ffb040";
@@ -56,7 +56,7 @@ function kasaCiz(g, w, h, e, sag, t) {
     [[20, 0.7], [46, 2.6]].forEach(([y, a], i) => {
       const cx = x + n / 2 - 0.5, cy = e.y + y - 5, r = 9;
       for (let j = -r; j <= r; j++) { const u = Math.round(Math.sqrt(r * r - j * j)); kutu(g, cx - u - 1, cy + j, 2 * u + 3, 1, S); if (Math.abs(j) < r) kutu(g, cx - u + 1, cy + j, 2 * u - 1, 1, j < -4 ? "#ffffff" : j < 3 ? "#b0b0c4" : "#70708c"); }
-      cizgi(g, [cx, cy], [Math.round(cx + Math.cos(a) * 6), Math.round(cy + Math.sin(a) * 6)], "#d83848"); yaz(g, ["K", "S"][i], x + 1, cy + 9, "#e8e0c8");
+      cizgi(g, [cx, cy], [Math.round(cx + Math.cos(a) * 6), Math.round(cy + Math.sin(a) * 6)], "#d83848"); yaz(g, ["C", "V"][i], x + 1, cy + 9, "#e8e0c8");
     });
     for (let y = e.y + 72; y < e.y + e.h - 40; y += 4) { kutu(g, x + 3, y, n - 6, 2, "#0c0a12"); kutu(g, x + 3, y + 2, n - 6, 1, "#5c5870"); }
     const by = e.y + e.h - 30; kutu(g, x + n / 2 - 7, by, 14, 14, S); kutu(g, x + n / 2 - 6, by + 1, 12, 12, "#120a24"); iri(g, "S", Math.round(x + n / 2 - 5), by + 3, 1, "#ff70d0", "#7c2060"); kutu(g, x + n / 2 - 4, by + 2, 7, 1, "#58f0e0");
@@ -127,17 +127,17 @@ export function televizyonKur(dis) {
   function dugmeler() {
     const o = oynuyor(), b = $("#tvoynat"), n = adaylar().length;
     if (b.dataset.i !== (o ? "dur" : "oynat")) { b.dataset.i = o ? "dur" : "oynat"; ikonCiz(b.firstChild, b.dataset.i, F); }
-    b.setAttribute("aria-label", o ? "Duraklat" : "Oynat"); b.title = (o ? "Duraklat" : "Oynat") + " (Boşluk)";
+    b.setAttribute("aria-label", o ? "Pause" : "Play"); b.title = (o ? "Pause" : "Play") + " (Space)";
     b.disabled = hal === "mola" ? gecis : !video;
     $("#tvgeri").disabled = $("#tvileri").disabled = !video || hal === "mola" || (konuk && !(video.js === "acik" && video.t >= 0));
-    $("#tvkrom").textContent = konuk ? "Chrome'u bırak" : "Chrome'umu getir"; $("#tvkrom").disabled = hal === "mola"; $("#tvkrom").hidden = hal === "bos";
+    $("#tvkrom").textContent = konuk ? "Release Chrome" : "Bring my Chrome"; $("#tvkrom").disabled = hal === "mola"; $("#tvkrom").hidden = hal === "bos";
     $("#tvsol").disabled = hal === "bos" || hal === "mola" || konuk;
     $("#tvizin").hidden = !konuk || !["izin", "kapali"].includes(video?.js) || hal === "mola";
-    $("#tvsayfa").hidden = !konuk && !/youtube\.com\/watch/.test(kayit.adres || "") || hal === "bos"; $("#tvsayfa").textContent = (konuk ? !video?.yay : sayfa) ? "Videoyu yay" : "Sayfayı göster"; $("#tvsayfa").disabled = hal === "mola";
-    $("#tvbak").hidden = !n || hal === "mola" || hal === "bos"; $("#tvbak").textContent = `Şimdi bak (${n})`;
+    $("#tvsayfa").hidden = !konuk && !/youtube\.com\/watch/.test(kayit.adres || "") || hal === "bos"; $("#tvsayfa").textContent = (konuk ? !video?.yay : sayfa) ? "Fill video" : "Show page"; $("#tvsayfa").disabled = hal === "mola";
+    $("#tvbak").hidden = !n || hal === "mola" || hal === "bos"; $("#tvbak").textContent = `Look now (${n})`;
     $("#tvhep").setAttribute("aria-pressed", !!kayit.hep);
-    $("#tvboy").textContent = kayit.kucuk ? "Büyüt" : "Küçült";
-    $(".ilk").hidden = hal !== "bos"; $("#tvson").hidden = !kayit.adres; $("#tvson").textContent = `Son açtığın: ${kayit.ad || kayit.adres}`;
+    $("#tvboy").textContent = kayit.kucuk ? "Enlarge" : "Shrink";
+    $(".ilk").hidden = hal !== "bos"; $("#tvson").hidden = !kayit.adres; $("#tvson").textContent = `Last opened: ${kayit.ad || kayit.adres}`;
     ekran.dataset.hal = hal;
     ses.video(acik && hal !== "bos", oynuyor());
   }
@@ -147,8 +147,8 @@ export function televizyonKur(dis) {
   function vfdCiz() {
     const w = Math.floor(vfd.clientWidth / F), h = 15; if (w < 20) return;
     if (not && Date.now() > not.son) not = null;
-    const aday = adaylar(), soru = aday.filter((o) => o.durum === "bekliyor").length, durum = hal === "bos" ? "DİSK YOK" : hal === "mola" ? "MOLA" : !video ? "SAYFA AÇIK" : konuk && !(video.t >= 0) ? (video.dur ? "CHROME" : "CHROME OYNUYOR") : video.sure ? `${zaman(video.t)} / ${zaman(video.sure)}` : `CANLI ${zaman(video.t)}`;
-    const sag = not ? not.metin : hal === "mola" ? "" : soru ? `${soru} SORU VAR` : aday.length ? `${aday.length} İŞ BİTTİ` : `${dis.calisan()} İŞ SÜRÜYOR`, renk = not?.renk || (aday.length ? AMBER : "#2c8c88");
+    const aday = adaylar(), soru = aday.filter((o) => o.durum === "bekliyor").length, durum = hal === "bos" ? "NO DISC" : hal === "mola" ? "BREAK" : !video ? "PAGE OPEN" : konuk && !(video.t >= 0) ? (video.dur ? "CHROME" : "CHROME PLAYING") : video.sure ? `${zaman(video.t)} / ${zaman(video.sure)}` : `LIVE ${zaman(video.t)}`;
+    const sag = not ? not.metin : hal === "mola" ? "" : soru ? `${soru} QUESTION${soru === 1 ? "" : "S"}` : aday.length ? `${aday.length} DONE` : `${dis.calisan()} WORKING`, renk = not?.renk || (aday.length ? AMBER : "#2c8c88");
     const ad = [w, durum, sag, renk, hal, video?.dur].join("|"); if (ad === vfdAd) return; vfdAd = ad;
     if (vfd.width !== w) { vfd.width = w; vfd.height = h; } vfd.style.height = h * F + "px";
     const g = vfd.getContext("2d"); kutu(g, 0, 0, w, h, S); kutu(g, 1, 1, w - 2, h - 2, "#04161a"); for (let x = 2; x < w - 2; x += 2) kutu(g, x, 2, 1, h - 4, "#062024");
@@ -164,7 +164,7 @@ export function televizyonKur(dis) {
     if (!dis.sakin.matches) for (let i = 0; i < 3; i++) { const y = Math.round(((u / (900 + i * 260) + i * 0.37) % 1) * h); g.globalAlpha = 0.5; for (let x = 0; x < w; x += 3 + ((x * 7 + Math.floor(u / 40) * 13 + i) % 9)) kutu(g, x, y + ((x * 5 + i) % 4), 2 + (x % 5), 1, "#ffffff"); g.globalAlpha = 0.16; kutu(g, 0, y - 3, w, 9, "#c8d0ff"); g.globalAlpha = 1; }
     const k = w > 420 ? 3 : 2, x = 14, y = 16, ik = IKON[dur ? "dur" : "oynat"];
     for (const d of [1, 0]) ik.forEach((s, j) => [...s].forEach((c, i) => { if (c === "#") kutu(g, x + (i - d) * k, y + (j - d) * k, k + 2 * d * k, k + 2 * d * k, d ? "#000" : "#ffffff"); }));
-    iri(g, dur ? "DURAKLATILDI" : "OYNAT", x + 11 * k, y, k, "#ffffff", "#000", true);
+    iri(g, dur ? "PAUSED" : "PLAY", x + 11 * k, y, k, "#ffffff", "#000", true);
     if (osdHal.alt) iri(g, osdHal.alt, x, h - 14 - 7 * 2, 2, osdHal.renk, "#000", true);
   }
 
@@ -183,7 +183,7 @@ export function televizyonKur(dis) {
       if (video) video.dur = true;
       hal = "mola"; kim = ilkKisi.id; mola.oynardi = oynardi;
       if (resim) { kal.src = resim; await kal.decode().catch(() => {}); kal.hidden = false; }
-      osdHal = { tur: "dur", bas: performance.now(), alt: donen.has(kim) ? "Mektubun geri döndü" : ilkKisi.durum === "bekliyor" ? "Biri sana soru sordu" : "Bir iş bitti", renk: donen.has(kim) ? "#ff8a8a" : ilkKisi.durum === "bekliyor" ? "#ff8ab0" : "#ffd24a" };
+      osdHal = { tur: "dur", bas: performance.now(), alt: donen.has(kim) ? "Your letter came back" : ilkKisi.durum === "bekliyor" ? "A question for you" : "Some work is done", renk: donen.has(kim) ? "#ff8a8a" : ilkKisi.durum === "bekliyor" ? "#ff8ab0" : "#ffd24a" };
       osdCiz(performance.now()); osd.hidden = false;
       dugmeler(); await bildirYer(false);
       ses.efekt("vcrdur");
@@ -219,7 +219,7 @@ export function televizyonKur(dis) {
     sohbet.style.setProperty("--r", dis.renk(o));
     $(".sad").textContent = o.ad; $(".sdurum").textContent = dis.soz(o);
     const m = $(".sohbet .m"), y = m.scrollTop; m.replaceChildren(...dis.sohbet(o)); m.scrollTop = ayni ? y : 0;
-    $("#tvgec").textContent = kalan ? `Sıradaki (${kalan})` : "Videoya dön";
+    $("#tvgec").textContent = kalan ? `Next (${kalan})` : "Back to video";
     $("#tvdon").hidden = !kalan;
     dis.yenile();
   }
@@ -246,21 +246,21 @@ export function televizyonKur(dis) {
 
   function git(metin) {
     const a = adresYap(metin); if (!a) return adres.focus();
-    konuk = false; video = bilinen = null; hal = "sayfa"; sayfa = false; sakla({ adres: a, ad: "" }); adres.blur(); bildir("YÜKLENİYOR", VFD, 30);
+    konuk = false; video = bilinen = null; hal = "sayfa"; sayfa = false; sakla({ adres: a, ad: "" }); adres.blur(); bildir("LOADING", VFD, 30);
     yolla("ac", { adres: a }); bildirYer(); dugmeler();
   }
   const oynatDur = () => { if (hal === "mola") return devam(); if (video) { yolla(video.dur ? "oynat" : "dur"); } };
-  const KROM = { izin: "Önce Sistem Ayarları > Gizlilik ve Güvenlik > Erişilebilirlik'te Sindicate'i aç.", yok: "Bu Mac'te Google Chrome bulunamadı.", penceresiz: "Chrome'da pencere açılamadı. Bir pencere aç, sonra yeniden dene.", tam: "Chrome tam ekrandan çıkmadı. Elle çıkar, sonra yeniden dene." };
+  const KROM = { izin: "First turn on Sindicate in System Settings > Privacy & Security > Accessibility.", yok: "Google Chrome was not found on this Mac.", penceresiz: "Chrome did not open a window. Open one yourself, then try again.", tam: "Chrome did not leave full screen. Exit it yourself, then try again." };
   function kromBirak() { if (!konuk) return; konuk = false; video = bilinen = null; hal = "bos"; kim = null; sohbet.hidden = kal.hidden = true; kal.removeAttribute("src"); yolla("birak"); dugmeler(); }
   $("#tvtam").onclick = () => yolla("tam");
-  window.tvTam = (v) => { $("#tvtam").textContent = v ? "Pencereye dön" : "Tam ekran"; };
+  window.tvTam = (v) => { $("#tvtam").textContent = v ? "Exit full screen" : "Full screen"; };
   $("#tvizin").onclick = () => yolla("kromizin");
   async function kromGetir() {
     if (konuk) return kromBirak();
     if (gecis || hal === "mola") return;
-    gecis = true; bildir("CHROME GELİYOR", VFD, 8); const s = await yolla("krom"); gecis = false; not = null;
+    gecis = true; bildir("CHROME COMING", VFD, 8); const s = await yolla("krom"); gecis = false; not = null;
     if (!acik) { if (s === "oldu") yolla("birak"); return; }
-    if (s !== "oldu") { if (hal === "bos") $(".neden").textContent = KROM[s] || "Chrome getirilemedi."; return bildir(s === "izin" ? "İZİN GEREK" : "CHROME GELMEDİ", "#ff8a8a", 10); }
+    if (s !== "oldu") { if (hal === "bos") $(".neden").textContent = KROM[s] || "Could not bring Chrome here."; return bildir(s === "izin" ? "NEED ACCESS" : "NO CHROME", "#ff8a8a", 10); }
     $(".neden").textContent = ""; kal.removeAttribute("src"); kal.hidden = true;
     konuk = true; bilinen = null; video = { t: -1, sure: 0, dur: true, konuk: true }; hal = "video"; ses.efekt("vcroynat"); await bildirYer(); dugmeler(); dis.yenile();
   }
@@ -292,17 +292,17 @@ export function televizyonKur(dis) {
   }
 
   window.tvHaber = (d) => {
-    if (d.konukGitti) { kromBirak(); return bildir("CHROME KAPANDI", "#ff8a8a", 10); }
-    if (d.konukHata) return bildir("CHROME DURMADI", "#ff8a8a", 8);
-    if (d.konukTikla) return bildir("VİDEOYA TIKLA", AMBER, 6);
+    if (d.konukGitti) { kromBirak(); return bildir("CHROME CLOSED", "#ff8a8a", 10); }
+    if (d.konukHata) return bildir("STILL PLAYING", "#ff8a8a", 8);
+    if (d.konukTikla) return bildir("CLICK VIDEO", AMBER, 6);
     if (konuk && !d.konuk) return;
     if (d.konuk) { if (!konuk) return; video = hal === "mola" ? { ...d, dur: true } : d; return yenile(); }
-    if (d.hata) { bildir("AÇILMADI", "#ff8a8a", 12); video = null; if (!d.kaldi && hal === "sayfa") { hal = "bos"; bildirYer(); $(".neden").textContent = "Bu adres açılmadı. Yazımını denetle ya da başka bir adres dene."; } return dugmeler(); }
+    if (d.hata) { bildir("DID NOT OPEN", "#ff8a8a", 12); video = null; if (!d.kaldi && hal === "sayfa") { hal = "bos"; bildirYer(); $(".neden").textContent = "This address did not open. Check the spelling or try another one."; } return dugmeler(); }
     if (d.adres && /^https?:/.test(d.adres)) { sakla({ adres: d.adres, ad: d.ad || kayit.ad || "" }); if (document.activeElement !== adres) adres.value = d.adres; }
     if (d.sayfa) { video = null; $(".neden").textContent = ""; if (hal === "video") { hal = "sayfa"; bildirYer(); } }
-    else if (d.bitti) { if (not?.metin === "YÜKLENİYOR") not = null; }
+    else if (d.bitti) { if (not?.metin === "LOADING") not = null; }
     else if (d.yok) { if (hal !== "mola") video = null; }
-    else if ("t" in d) { const mola = hal === "mola"; video = mola ? { ...d, dur: true } : d; if (mola && !d.dur && !gecis) yolla("dur"); if (hal === "sayfa") { hal = "video"; bildirYer(); } if (not?.metin === "YÜKLENİYOR") not = null; }
+    else if ("t" in d) { const mola = hal === "mola"; video = mola ? { ...d, dur: true } : d; if (mola && !d.dur && !gecis) yolla("dur"); if (hal === "sayfa") { hal = "video"; bildirYer(); } if (not?.metin === "LOADING") not = null; }
     yenile();
   };
 
@@ -319,19 +319,19 @@ export function televizyonKur(dis) {
   $("#tvkapat").onclick = () => ac(false);
   $("#tvsayfa").onclick = () => { sayfa = !sayfa; yolla("sayfa", { acik: sayfa }); dugmeler(); };
   $("#tvboy").onclick = () => { sakla({ kucuk: !kayit.kucuk }); ses.efekt(kayit.kucuk ? "kapat" : "ac"); yerlestir(); };
-  $("#tvhep").onclick = () => { sakla({ hep: !kayit.hep }); bildir(kayit.hep ? "HER İŞTE KESER" : "SORUDA KESER"); yenile(); };
+  $("#tvhep").onclick = () => { sakla({ hep: !kayit.hep }); bildir(kayit.hep ? "PAUSE FOR ALL" : "QUESTIONS ONLY"); yenile(); };
   $("#tvbak").onclick = () => mola();
   $("#tvgec").onclick = () => { const id = kim; birak(id); sonraki(); };
-  $("#tvdon").onclick = () => { birak(kim); ertele = Date.now() + MOLA; ilk = 0; bildir("10 DK KESMEM"); devam(); };
+  $("#tvdon").onclick = () => { birak(kim); ertele = Date.now() + MOLA; ilk = 0; bildir("10 MIN QUIET"); devam(); };
 
   return {
     ac, yerlestir, yenile, varMi: !!kopru, form,
     get acik() { return acik; },
     kim: () => (acik && hal === "mola" && !gecis ? dis.isci(kim) : null),
     kapi: () => { const r = kok.getBoundingClientRect(); return acik && hal === "mola" ? [r.left + r.width * 0.42, r.top + 20 * F] : null; },
-    async yola(id) { if (hal !== "mola" || kim !== id) return; bekleyenGonderi = id; await bekle(dis.sakin.matches ? 300 : 1700); bekleyenGonderi = null; if (takipte(id)) bildir("MEKTUP YOLDA", VFD, 60); if (kim === id && !donen.has(id)) { dis.goruldu(id); sonraki(); } },
-    ulasti() { bildir("MEKTUP ULAŞTI", "#4ff0b0", 8); }, bekliyor() { bildir("SIRADA, OKUYACAK", "#74bdff", 8); },
-    dondu(id) { if (!acik) return; donen.add(id); bildir("MEKTUP DÖNDÜ", "#ff8a8a", 10); yazAd = ""; yenile(); },
+    async yola(id) { if (hal !== "mola" || kim !== id) return; bekleyenGonderi = id; await bekle(dis.sakin.matches ? 300 : 1700); bekleyenGonderi = null; if (takipte(id)) bildir("LETTER FLYING", VFD, 60); if (kim === id && !donen.has(id)) { dis.goruldu(id); sonraki(); } },
+    ulasti() { bildir("LETTER ARRIVED", "#4ff0b0", 8); }, bekliyor() { bildir("READS IT LATER", "#74bdff", 8); },
+    dondu(id) { if (!acik) return; donen.add(id); bildir("LETTER IS BACK", "#ff8a8a", 10); yazAd = ""; yenile(); },
     tus(e) {
       if (!acik) return false;
       if (e.metaKey || e.ctrlKey || e.altKey) return false;

@@ -1,4 +1,4 @@
-import { yaz, genislik, sar, temizle } from "./yazi.js";
+import { yaz, genislik, sar, temizle, cogul } from "./yazi.js";
 import { karma, koyult } from "./kisi.js";
 import { projeEsyasi } from "./parca.js";
 import { S, tuval, kutu, cizgi, blok, yuzey, duvarX, yapistir, neon, kisi, zar, isik, karis, izdusum } from "./cizim.js";
@@ -12,7 +12,7 @@ import { surprizler } from "./surpriz.js";
 import { sunucuOdasi, ODA } from "./sunucuoda.js";
 
 export const RENK = { calisiyor: "#4ff0b0", arkada: "#74bdff", bekliyor: "#ff6b93", bitti: "#ffd24a", bosta: "#a39cc9" };
-export const SOZ = { calisiyor: "çalışıyor", arkada: "arkada", bekliyor: "seni bekliyor", bitti: "bitti", bosta: "dinleniyor" };
+export const SOZ = { calisiyor: "working", arkada: "in background", bekliyor: "waiting for you", bitti: "done", bosta: "resting" };
 export { BOLUM, bolumBul };
 const EN = 94, DAR = 80, GOVDE = 36, SERIT = 13, kesis = (a, b, p = 0) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) + p) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) + p);
 const bolKelime = (k, en) => {
@@ -27,7 +27,7 @@ const SIRA = { calisiyor: 0, arkada: 1, bekliyor: 2, bitti: 2, bosta: 2 }, ORTA 
 
 export function sure(ms) {
   const d = Math.floor(ms / 60000);
-  return d < 1 ? "az önce" : d < 60 ? `${d} dk` : d < 1440 ? `${Math.floor(d / 60)} sa` : `${Math.floor(d / 1440)} gün`;
+  return d < 1 ? "just now" : d < 60 ? `${d} min` : d < 1440 ? `${Math.floor(d / 60)} h` : cogul(Math.floor(d / 1440), "day");
 }
 
 export class Sahne extends Sokak {
@@ -40,14 +40,14 @@ export class Sahne extends Sokak {
     this.surprizler = surprizler(this, Sahne.dis);
     this.sabit.sort((a, b) => a.s - b.s);
     const k = this.kartYeri(); this.isaretler.push([k.x - 4, k.y - 4, k.w + 8, k.h + 8]);
-    this.ustler = [this.isaretler.pop(), [0, 0, 440, 48]]; this.kam = { z: 1, x: 0, y: 0 }; this.secim = null; this.ustte = null;
+    this.ustler = [this.isaretler.pop(), [0, 0, 456, 48]]; this.kam = { z: 1, x: 0, y: 0 }; this.secim = null; this.ustte = null;
     this.yagmur = Array.from({ length: Math.round((W * H) / 3600) }, () => [Math.random() * W, Math.random() * H, 0.3 + Math.random() * 0.25]);
     this.parla = {};
     for (const [d, r] of Object.entries(RENK)) { const c = tuval(60, 32); isik(c.getContext("2d"), 30, 16, 26, r, 0.5); this.parla[d] = c; }
   }
 
   kartYeri() { const o = devicePixelRatio || 1, w = Math.round(Math.max(322, 460 / this.olcek, (295 * Math.ceil(1.25 * o)) / o / this.olcek)), h = Math.round(Math.max(112, 168 / this.olcek)); return { x: 12, y: this.H - h - 10, w, h }; }
-  dugmeYeri(ad) { return { muzik: [14, 30, 52, 14], efekt: [71, 30, 40, 14], uzak: [118, 30, 16, 14], yakin: [137, 30, 16, 14], tv: [160, 30, 58, 14], tam: [225, 30, 66, 14], kur: [298, 30, 66, 14], arsiv: [371, 30, 60, 14] }[ad]; }
+  dugmeYeri(ad) { return { muzik: [14, 30, 52, 14], efekt: [71, 30, 40, 14], uzak: [118, 30, 16, 14], yakin: [137, 30, 16, 14], tv: [160, 30, 58, 14], tam: [225, 30, 66, 14], kur: [298, 30, 77, 14], arsiv: [382, 30, 70, 14] }[ad]; }
   ekranda(x, y) { const { z, x: a, y: b } = this.kam; return [x * z + a, y * z + b]; }
   bak(z, px, py, dx = 0, dy = 0) {
     const k = this.kam, a = (px - k.x) / k.z, b = (py - k.y) / k.z;
@@ -315,31 +315,31 @@ export class Sahne extends Sokak {
     kutu(g, x, y, e.en, a, uyku ? "#2c2844" : e.r); kutu(g, x, y, e.en, 1, uyku ? "#8c84b8" : karis(e.r, "#ffffff", 0.5));
     e.ad.slice(Math.min(e.na * e.satirAd, e.ad.length - e.satirAd), Math.min(e.na * e.satirAd, e.ad.length - e.satirAd) + e.satirAd).forEach((s, i) => yaz(g, s, x + 4, y + 3 + i * 10, uyku ? "#e4e0fa" : "#0a0614"));
     if (e.sayfaAd > 1) kutu(g, x, y, Math.max(3, (e.en * (e.na + 1)) / e.sayfaAd), 1, "#ffffff");
-    if (e.govde) { kutu(g, x, y + a, e.en, e.gb, koyult(e.r, 0.14)); const i = e.w.o.islem || { tur: "dusun", kisa: "düşünüyor", renk: "#c8a8ff" }; kutu(g, x, y + a, e.en, 13, koyult(i.renk, 0.3)); kutu(g, x, y + a + 12, e.en, 1, koyult(i.renk, 0.6)); simgeCiz(g, i.tur, x + 3, y + a + 2, i.renk); yaz(g, i.kisa, x + 15, y + a + 3, i.renk); if (e.gb === GOVDE) e.met.slice(e.n * 2, e.n * 2 + 2).forEach((s, i) => yaz(g, s, x + 4, y + a + 16 + i * 10, "#f4f4ff")); if (e.sayfa > 1 && e.gb === GOVDE) kutu(g, x, y + e.boy - 1, Math.max(3, (e.en * (e.n + 1)) / e.sayfa), 1, e.r); }
+    if (e.govde) { kutu(g, x, y + a, e.en, e.gb, koyult(e.r, 0.14)); const i = e.w.o.islem || { tur: "dusun", kisa: "thinking", renk: "#c8a8ff" }; kutu(g, x, y + a, e.en, 13, koyult(i.renk, 0.3)); kutu(g, x, y + a + 12, e.en, 1, koyult(i.renk, 0.6)); simgeCiz(g, i.tur, x + 3, y + a + 2, i.renk); yaz(g, i.kisa, x + 15, y + a + 3, i.renk); if (e.gb === GOVDE) e.met.slice(e.n * 2, e.n * 2 + 2).forEach((s, i) => yaz(g, s, x + 4, y + a + 16 + i * 10, "#f4f4ff")); if (e.sayfa > 1 && e.gb === GOVDE) kutu(g, x, y + e.boy - 1, Math.max(3, (e.en * (e.n + 1)) / e.sayfa), 1, e.r); }
     return c;
   }
 
   surprizBul(x, y) { return [...this.surprizler].reverse().find((s) => { const k = typeof s.kutu === "function" ? s.kutu() : s.kutu; return k && x >= k[0] && y >= k[1] && x < k[0] + k[2] && y < k[1] + k[3]; }); }
   odaEtiketi(g) {
-    const n = this.ag?.dugum.length || 0, m = n ? `${n} not, haritayı aç` : "not bulunamadı", en = genislik(m) + 12, [a, b] = this.ekranda(...this.oda.merkez), x = Math.round(Math.max(2, Math.min(this.W - en - 2, a - en / 2))), y = Math.max(4, Math.round(b) - 14);
+    const n = this.ag?.dugum.length || 0, m = n ? `${cogul(n, "note")}, open the map` : "no notes found", en = genislik(m) + 12, [a, b] = this.ekranda(...this.oda.merkez), x = Math.round(Math.max(2, Math.min(this.W - en - 2, a - en / 2))), y = Math.max(4, Math.round(b) - 14);
     kutu(g, x - 1, y - 1, en + 2, 16, S); kutu(g, x, y, en, 14, "#a888ff"); kutu(g, x, y, en, 1, "#e0d4ff"); yaz(g, m, x + 6, y + 4, "#0a0614");
   }
 
   baslik(g, sesler, arsiv) {
     const ad = [this.fazla, sesler.muzik, sesler.efekt, arsiv, this.kam.z, this.tam].join();
-    if (this.basAd !== ad) { this.basAd = ad; this.bas = tuval(440, 64); this.baslikCiz(this.bas.getContext("2d"), sesler, arsiv); }
+    if (this.basAd !== ad) { this.basAd = ad; this.bas = tuval(456, 64); this.baslikCiz(this.bas.getContext("2d"), sesler, arsiv); }
     g.drawImage(this.bas, 0, 0);
   }
   baslikCiz(g, sesler, arsiv) {
     const c = (this.logo ||= (() => { const t = tuval(120, 14), k = t.getContext("2d"); k.globalAlpha = 0.25; [[-1, 0], [1, 0], [0, 1], [0, -1]].forEach(([a, b]) => yaz(k, "SINDICATE", 2 + a, 5 + b, "#ff48c8")); k.globalAlpha = 1; yaz(k, "SINDICATE", 2, 5, "#ff48c8"); k.globalAlpha = 0.45; yaz(k, "SINDICATE", 2, 5, "#ffffff"); return t; })());
     g.imageSmoothingEnabled = false; g.drawImage(c, 10, 0, 240, 28);
-    this.sesDugmesi(g, "muzik", "müzik", sesler.muzik, "#40f0e0"); this.sesDugmesi(g, "efekt", "ses", sesler.efekt, "#ff8a3c");
+    this.sesDugmesi(g, "muzik", "music", sesler.muzik, "#40f0e0"); this.sesDugmesi(g, "efekt", "sfx", sesler.efekt, "#ff8a3c");
     for (const [ad, dik, acik] of [["uzak", 0, this.kam.z > 1], ["yakin", 1, this.kam.z < 4]]) { const [x, y, w, h] = this.dugmeYeri(ad), r = acik ? "#ffd24a" : "#77718f"; kutu(g, x, y, w, h, S); kutu(g, x + 4, y + 6, 8, 2, r); if (dik) kutu(g, x + 7, y + 3, 2, 8, r); }
-    if (window.webkit?.messageHandlers?.tv) { const [x, y, w, h] = this.dugmeYeri("tv"), r = "#ff70d0"; kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, r); yaz(g, "monitör", x + 7, y + 4, r); }
-    if (window.webkit?.messageHandlers?.tv) { const [x, y, w, h] = this.dugmeYeri("tam"), r = "#58c8ff"; kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, r); yaz(g, this.tam ? "pencere" : "tam ekran", x + 7, y + 4, r); }
-    { const [x, y, w, h] = this.dugmeYeri("kur"), r = "#a888ff"; kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, r); yaz(g, "departman", x + 7, y + 4, r); }
-    if (arsiv) { const [x, y, w, h] = this.dugmeYeri("arsiv"); kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, "#c8a878"); yaz(g, `arşiv ${arsiv}`, x + 7, y + 4, "#c8a878"); }
-    if (this.fazla) { const m = `${this.fazla} kişi sığmadı`; kutu(g, 14, 48, genislik(m) + 12, 14, S); yaz(g, m, 20, 52, RENK.bosta); }
+    if (window.webkit?.messageHandlers?.tv) { const [x, y, w, h] = this.dugmeYeri("tv"), r = "#ff70d0"; kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, r); yaz(g, "monitor", x + 7, y + 4, r); }
+    if (window.webkit?.messageHandlers?.tv) { const [x, y, w, h] = this.dugmeYeri("tam"), r = "#58c8ff"; kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, r); yaz(g, this.tam ? "window" : "fullscreen", x + 7, y + 4, r); }
+    { const [x, y, w, h] = this.dugmeYeri("kur"), r = "#a888ff"; kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, r); yaz(g, "departments", x + 7, y + 4, r); }
+    if (arsiv) { const [x, y, w, h] = this.dugmeYeri("arsiv"); kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, "#c8a878"); yaz(g, `archive ${arsiv}`, x + 7, y + 4, "#c8a878"); }
+    if (this.fazla) { const m = `${this.fazla} did not fit`; kutu(g, 14, 48, genislik(m) + 12, 14, S); yaz(g, m, 20, 52, RENK.bosta); }
   }
   sesDugmesi(g, ad, yazi, hal, renk) {
     const [x, y, w, h] = this.dugmeYeri(ad), c = hal ? renk : "#77718f", s = x + w - 13;

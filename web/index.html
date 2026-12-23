@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
@@ -234,55 +234,55 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
 <canvas id="ofis" aria-hidden="true"></canvas>
 <canvas id="yazi" aria-hidden="true"></canvas>
 <div id="dugmeler"></div>
-<button id="oda" class="gizli">Sunucu odası: not haritasını aç</button>
-<div id="sesler"><button id="muzik"></button><button id="efekt"></button><button id="uzak" aria-label="Uzaklaştır" title="Uzaklaştır (−)"></button><button id="yakin" aria-label="Yakınlaştır" title="Yakınlaştır (+)"></button><button id="monitor" aria-label="Monitör" title="Monitör: çalışırken video izle" hidden></button><button id="kur" aria-label="Departmanlar" title="Departmanlarını düzenle"></button><button id="tam" aria-label="Tam ekran" title="Tam ekran (Esc ile çıkılır)"></button><button id="arsiv" title="Arşivi aç" hidden></button></div>
+<button id="oda" class="gizli">Server room: open the note map</button>
+<div id="sesler"><button id="muzik"></button><button id="efekt"></button><button id="uzak" aria-label="Zoom out" title="Zoom out (−)"></button><button id="yakin" aria-label="Zoom in" title="Zoom in (+)"></button><button id="monitor" aria-label="Monitor" title="Monitor: watch a video while you work" hidden></button><button id="kur" aria-label="Departments" title="Edit your departments"></button><button id="tam" aria-label="Full screen" title="Full screen (Esc to exit)"></button><button id="arsiv" title="Open the archive" hidden></button></div>
 <div id="sayac"></div>
 <canvas id="led" aria-hidden="true"></canvas>
 <section id="kart" class="cer bos">
   <canvas id="kresim" aria-hidden="true"></canvas>
   <div class="ic" aria-live="polite">
     <header><span id="kad"></span><span id="kdurum" aria-live="off"></span></header>
-    <div class="m"><b>Açılıyor</b>Oturumlar okunuyor…</div>
-    <form class="yaz" id="kyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Oturuma mesaj" placeholder="Buradan yaz, oturuma gitsin"></textarea><button>Gönder</button><p class="haber" role="status"></p></form>
-    <footer><button id="tamam" class="ana">Tamam</button><button id="ac" aria-expanded="false">Büyüt</button><button id="karsiv">Arşive gönder</button><span id="kalan"></span></footer>
+    <div class="m"><b>Opening</b>Reading your sessions…</div>
+    <form class="yaz" id="kyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Message to the session" placeholder="Write to this session"></textarea><button>Send</button><p class="haber" role="status"></p></form>
+    <footer><button id="tamam" class="ana">OK</button><button id="ac" aria-expanded="false">Expand</button><button id="karsiv">Archive</button><span id="kalan"></span></footer>
   </div>
 </section>
-<section id="tv" class="cer" aria-label="Monitör" hidden>
+<section id="tv" class="cer" aria-label="Monitor" hidden>
   <canvas class="kasa" aria-hidden="true"></canvas>
   <div class="ekran" data-hal="bos">
     <canvas class="bosta" aria-hidden="true"></canvas>
-    <div class="ilk"><p class="neden" role="status"></p><button type="button" class="ana" id="tvyt">YouTube'u aç</button><button type="button" id="tvkrom1">Chrome'umu getir</button><button type="button" id="tvson"></button></div>
+    <div class="ilk"><p class="neden" role="status"></p><button type="button" class="ana" id="tvyt">Open YouTube</button><button type="button" id="tvkrom1">Bring my Chrome</button><button type="button" id="tvson"></button></div>
     <img class="kal" alt="" hidden>
     <canvas class="osd" aria-hidden="true" hidden></canvas>
     <div class="sohbet" hidden>
       <header><span class="sad"></span><span class="sdurum"></span></header>
       <div class="govde"><canvas class="sresim" aria-hidden="true"></canvas><div class="m"></div></div>
-      <form class="yaz" id="tyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Oturuma mesaj" placeholder="Cevabını yaz, video kaldığı yerden sürsün"></textarea><button>Gönder</button><p class="haber" role="status"></p></form>
-      <footer><button type="button" id="tvdon">10 dk sonra</button><button type="button" id="tvgec" class="ana"></button></footer>
+      <form class="yaz" id="tyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Message to the session" placeholder="Answer and the video goes on"></textarea><button>Send</button><p class="haber" role="status"></p></form>
+      <footer><button type="button" id="tvdon">Later (10 min)</button><button type="button" id="tvgec" class="ana"></button></footer>
     </div>
   </div>
   <div class="guverte">
-    <div class="sira ust"><button type="button" id="tvsol" data-i="sol" aria-label="Önceki sayfa" title="Önceki sayfa"></button><form class="adres"><input type="text" autocomplete="off" spellcheck="false" aria-label="Video adresi ya da YouTube araması" placeholder="Video adresi yapıştır ya da YouTube'da ara"><button>Aç</button></form><button type="button" id="tvizin" class="ana" hidden>Videoyu yaymak için izin</button><button type="button" id="tvkrom">Chrome'umu getir</button><button type="button" id="tvsayfa" hidden></button><button type="button" id="tvhep" aria-pressed="false" title="Kapalıyken yalnız soru gelince keser, bitenleri 10 dakikada bir toplar">Her işte kes</button></div>
-    <div class="sira"><button type="button" id="tvgeri" data-i="geri" aria-label="10 saniye geri" title="10 saniye geri (←)"></button><button type="button" id="tvoynat" data-i="oynat"></button><button type="button" id="tvileri" data-i="ileri" aria-label="10 saniye ileri" title="10 saniye ileri (→)"></button><canvas class="vfd" aria-hidden="true"></canvas><button type="button" id="tvbak" hidden></button><button type="button" id="tvtam">Tam ekran</button><button type="button" id="tvboy"></button><button type="button" id="tvkapat" data-i="cikar" aria-label="Monitörü kapat" title="Monitörü kapat"></button></div>
+    <div class="sira ust"><button type="button" id="tvsol" data-i="sol" aria-label="Previous page" title="Previous page"></button><form class="adres"><input type="text" autocomplete="off" spellcheck="false" aria-label="Video address or YouTube search" placeholder="Find video"><button>Go</button></form><button type="button" id="tvizin" class="ana" hidden>Allow video fill</button><button type="button" id="tvkrom">Bring my Chrome</button><button type="button" id="tvsayfa" hidden></button><button type="button" id="tvhep" aria-pressed="false" title="When off, only questions pause the video. Finished work waits up to 10 minutes.">Pause for all</button></div>
+    <div class="sira"><button type="button" id="tvgeri" data-i="geri" aria-label="Back 10 seconds" title="Back 10 seconds (←)"></button><button type="button" id="tvoynat" data-i="oynat"></button><button type="button" id="tvileri" data-i="ileri" aria-label="Forward 10 seconds" title="Forward 10 seconds (→)"></button><canvas class="vfd" aria-hidden="true"></canvas><button type="button" id="tvbak" hidden></button><button type="button" id="tvtam">Full screen</button><button type="button" id="tvboy"></button><button type="button" id="tvkapat" data-i="cikar" aria-label="Close the monitor" title="Close the monitor"></button></div>
   </div>
 </section>
-<section id="kurulum" class="cer" aria-label="Departmanlar" hidden>
-  <header>ŞEHRİNİ KUR</header>
-  <div class="m"><p class="giris"></p><h2>Departmanlar</h2><ul class="bolumler"></ul><div class="ekler"></div><h2>Klasörler</h2><ul class="klasorler"></ul></div>
-  <footer><button type="button" class="ana" id="kbitti">Şehri kur</button><button type="button" id="kvazgec">Vazgeç</button><button type="button" id="koner">Öneriye dön</button><p class="hata" role="alert"></p></footer>
+<section id="kurulum" class="cer" aria-label="Departments" hidden>
+  <header>BUILD YOUR CITY</header>
+  <div class="m"><p class="giris"></p><h2>Departments</h2><ul class="bolumler"></ul><div class="ekler"></div><h2>Folders</h2><ul class="klasorler"></ul></div>
+  <footer><button type="button" class="ana" id="kbitti">Build the city</button><button type="button" id="kvazgec">Cancel</button><button type="button" id="koner">Use the suggestion</button><p class="hata" role="alert"></p></footer>
 </section>
-<section id="harita" class="cer" aria-label="Sunucu odası, not haritası" tabindex="-1" hidden>
-  <header><b>SUNUCU ODASI</b><span id="hbilgi"></span><button type="button" id="hsigdir">Sığdır</button><button type="button" id="hkapat">Kapat</button></header>
-  <div class="orta"><div class="alan"><canvas aria-hidden="true"></canvas><p class="bosnot" hidden></p></div><aside><input type="search" autocomplete="off" spellcheck="false" aria-label="Notlarda ara" placeholder="Notlarda ara"><div class="m"></div></aside></div>
-  <footer aria-label="Klasörler"></footer>
+<section id="harita" class="cer" aria-label="Server room, note map" tabindex="-1" hidden>
+  <header><b>SERVER ROOM</b><span id="hbilgi"></span><button type="button" id="hsigdir">Fit</button><button type="button" id="hkapat">Close</button></header>
+  <div class="orta"><div class="alan"><canvas aria-hidden="true"></canvas><p class="bosnot" hidden></p></div><aside><input type="search" autocomplete="off" spellcheck="false" aria-label="Search notes" placeholder="Search notes"><div class="m"></div></aside></div>
+  <footer aria-label="Folders"></footer>
 </section>
 <section id="kutu" class="cer" hidden>
   <div class="bas"><canvas id="presim" aria-hidden="true"></canvas><div class="kunye"><h1></h1><p class="d"></p></div></div>
   <div class="m"></div>
-    <form class="yaz" id="pyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Oturuma mesaj" placeholder="Buradan yaz, oturuma gitsin"></textarea><button>Gönder</button><p class="haber" role="status"></p></form>
-  <footer><button class="ana" id="gordum">Gördüm</button><button id="yolla">Arşive gönder</button><button id="kapat">Kapat</button></footer>
+    <form class="yaz" id="pyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Message to the session" placeholder="Write to this session"></textarea><button>Send</button><p class="haber" role="status"></p></form>
+  <footer><button class="ana" id="gordum">Got it</button><button id="yolla">Archive</button><button id="kapat">Close</button></footer>
 </section>
-<p id="hata" class="cer" hidden>Oturumlar okunamıyor. Yeniden deneniyor…</p>
+<p id="hata" class="cer" hidden>Cannot read your sessions. Trying again…</p>
 <script type="module" src="ofis.js"></script>
 </body>
 </html>

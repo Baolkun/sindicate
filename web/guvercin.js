@@ -81,8 +81,8 @@ export class Guvercin {
       const o = Math.min(1, this.teslim / 480), renk = RENKLER.ulasti;
       if (o < 1) mektup(g, Math.round(this.dusus[0] + (bx - this.dusus[0]) * o - 6), Math.round(this.dusus[1] + (by + 8 - this.dusus[1]) * o - Math.sin(o * Math.PI) * 16));
       else if (this.teslim < 1300) { const f = (this.teslim - 480) / 820; g.globalAlpha = 1 - f; for (let i = 0; i < 14; i++) { const a = i * 0.449, m = (10 + (i % 3) * 7) * Math.sqrt(f); kutu(g, bx + Math.cos(a) * m * 1.4, by + 8 + Math.sin(a) * m, 2, 2, ["#ff48b8", "#4ff0b0", "#ffd24a"][i % 3]); } g.globalAlpha = 1; }
-      if (o === 1 && this.teslim < 5200) { const ust = kutusu ? kutusu[1] - 20 : by - 22; balon(g, "mesajını aldı", renk, bx, ust < 3 ? by + 34 : ust, W, true); }
-    } else if (konuk) balon(g, "işi bitince okuyacak", RENKLER.sirada, this.x - 30, this.y - 40 < 3 ? this.y + 16 : this.y - 40, W);
+      if (o === 1 && this.teslim < 5200) { const ust = kutusu ? kutusu[1] - 20 : by - 22; balon(g, "got your message", renk, bx, ust < 3 ? by + 34 : ust, W, true); }
+    } else if (konuk) balon(g, "will read it when free", RENKLER.sirada, this.x - 30, this.y - 40 < 3 ? this.y + 16 : this.y - 40, W);
     return !(this.teslim > 5200 || (this.hal === "donuyor" && vardi));
   }
 }

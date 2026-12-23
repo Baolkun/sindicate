@@ -147,7 +147,7 @@ export function sehir(sahne, r, bos, yok, boy) {
         if (tip >= 0.35 && (h - 13 - z) % 40 === 30) D(b, I, z - 3, 1, ac);
         for (let i = 7; i < I - 6; i += 10) { const y1 = r() < oran, c = r(); D(b + i, 5, z, 6, y1 ? (c < 0.72 ? (yan ? "#d89828" : "#ffc848") : c < 0.88 ? (yan ? "#3c98a0" : "#60d8d8") : yan ? "#b04c80" : "#ff80b8") : ko); if (y1) D(b + i, 5, z + 4, 2, c < 0.72 ? "#fff0a8" : "#e8ffff"); }
       }
-      if (!yan && r() < 0.2 && h > 34) { const c = neon(["OTEL", "BAR", "SİNEMA", "TAKSİ", "ÇAY", "PLAK", "KİTAP"][Math.floor(r() * 7)], ["#ff48c8", "#40f0e0", "#ff8a3c", "#ffd820"][Math.floor(r() * 4)], 1); if (c.width < 62) yapistir(g, P, c, "x", x + 2, y + I, h - 5); }
+      if (!yan && r() < 0.2 && h > 34) { const c = neon(["HOTEL", "BAR", "CINEMA", "TAXI", "TEA", "VINYL", "BOOKS"][Math.floor(r() * 7)], ["#ff48c8", "#40f0e0", "#ff8a3c", "#ffd820"][Math.floor(r() * 4)], 1); if (c.width < 62) yapistir(g, P, c, "x", x + 2, y + I, h - 5); }
     });
     g.globalAlpha = 0.16; for (let i = 0; i < 3; i++) { duvarX(g, P, x, I, y + I, 0, Math.min(h, 7 + i * 8), "#e060c0"); duvarY(g, P, y, I, x + I, 0, Math.min(h, 7 + i * 8), "#8048d0"); } g.globalAlpha = 1;
   });

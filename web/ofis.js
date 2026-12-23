@@ -5,6 +5,7 @@ import * as ses from "./ses.js";
 import { portre, oda, kafa, cerceveAdresi } from "./portre.js";
 import { islemAdi, islemSahnesi, simge, SW, SH } from "./islemler.js";
 import { yaziTipiKur } from "./yazitipi.js";
+import { cogul } from "./yazi.js";
 import { Guvercin, yolculuk } from "./guvercin.js";
 import { televizyonKur } from "./televizyon.js";
 import { Ag } from "./ag.js";
@@ -127,7 +128,7 @@ function veriAl(v) {
   yerlestir();
   sayacYaz();
   $("#arsiv").hidden = !arsiv.length;
-  $("#arsiv").setAttribute("aria-label", `Arşiv: ${arsiv.length} kişi`);
+  $("#arsiv").setAttribute("aria-label", `Archive: ${cogul(arsiv.length, "session")}`);
   tabela.akis(v.akis);
   if (secili && !(secili === "arsiv" && panel.contains(document.activeElement))) panelYaz();
   izle();
@@ -162,15 +163,15 @@ function ac(id) {
 
 function arsivYaz() {
   panel.style.setProperty("--r", "#c8a878");
-  panel.querySelector("h1").textContent = "Arşiv";
+  panel.querySelector("h1").textContent = "Archive";
   panel.querySelector("h1").className = "iri";
-  panel.querySelector(".d").textContent = "Birine yeniden yazarsan masasına kendiliğinden döner.";
+  panel.querySelector(".d").textContent = "Write to someone again and they return to their desk on their own.";
   panel.querySelector(".d").className = "d duz";
   const u = document.createElement("ul"), m = panel.querySelector(".m");
   u.className = "liste";
   for (const a of arsiv) {
-    const l = document.createElement("li"), y = document.createElement("canvas"), b = Object.assign(document.createElement("button"), { textContent: "Geri getir" });
-    b.setAttribute("aria-label", `${a.ad}: geri getir`);
+    const l = document.createElement("li"), y = document.createElement("canvas"), b = Object.assign(document.createElement("button"), { textContent: "Bring back" });
+    b.setAttribute("aria-label", `Bring back ${a.ad}`);
     b.onclick = async () => { b.disabled = true; if (await arsivYolla(a.id, false)) { arsiv = arsiv.filter((x) => x !== a); ses.efekt("ac"); arsiv.length ? arsivYaz() : kapat(); } else b.disabled = false; };
     kafa(y, gorunus(a.id), F);
     l.append(y, Object.assign(document.createElement("span"), { textContent: a.ad }), b);
@@ -198,7 +199,7 @@ async function arsivle(id) {
 }
 
 const el = (ad, sinif = "", ...ic) => { const e = document.createElement(ad); if (sinif) e.className = sinif; e.append(...ic); return e; };
-const saat = (ms) => { const n = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(n / 60); return n < 60 ? `${n} sn` : d < 60 ? `${d} dk ${n % 60} sn` : `${Math.floor(d / 60)} sa ${d % 60} dk`; };
+const saat = (ms) => { const n = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(n / 60); return n < 60 ? `${n} s` : d < 60 ? `${d} min ${n % 60} s` : `${Math.floor(d / 60)} h ${d % 60} min`; };
 const sayan = (zaman) => { const e = el("span", "sayan", saat(Date.now() - zaman)); e.dataset.zaman = zaman; return e; };
 const sahneResmi = el("canvas");
 sahneResmi.width = SW; sahneResmi.height = SH; sahneResmi.setAttribute("aria-hidden", "true");
@@ -213,13 +214,13 @@ function konsol(i) {
 function bolum(ad, govde, tur = "") { return el("section", tur, el("h2", "", ad), ...[govde].flat()); }
 
 function simdiYaz(o) {
-  const i = o.simdi, ajanlar = o.arka.filter((a) => a.tur === "ajan").length, a = islemAdi(i, ajanlar), sag = el("div", "bilgi", el("b", "", a.ad), el("p", "", i.suruyor || i.tur === "dusun" ? a.ac : "Son adımı buydu, az önce bitti. Şimdi sıradakine karar veriyor."));
+  const i = o.simdi, ajanlar = o.arka.filter((a) => a.tur === "ajan").length, a = islemAdi(i, ajanlar), sag = el("div", "bilgi", el("b", "", a.ad), el("p", "", i.suruyor || i.tur === "dusun" ? a.ac : "This was the last step and it just finished. Now deciding what comes next."));
   if (i.suruyor) sag.append(sayan(i.zaman));
   sahneResmi.style.width = SW * F + "px"; sahneResmi.style.height = SH * F + "px"; sahneResmi.dataset.tur = i.tur;
   const kutu = el("div", "simdi", sahneResmi, sag);
   kutu.style.setProperty("--i", a.renk);
   const ek = i.is ? [el("p", "ne", i.is)] : [];
-  return bolum(o.durum === "arkada" ? "Arkada sürüyor" : "Şu an", [...(o.durum === "arkada" ? [el("p", "acik", "Sana cevabını yazdı. Bu iş bitince kendiliğinden devam edecek.")] : []), kutu, ...ek, ...konsol(i)]);
+  return bolum(o.durum === "arkada" ? "Running in the background" : "Right now", [...(o.durum === "arkada" ? [el("p", "acik", "It has answered you. It will carry on by itself when this work ends.")] : []), kutu, ...ek, ...konsol(i)]);
 }
 
 function isSatiri(i) {
@@ -227,7 +228,7 @@ function isSatiri(i) {
   if (i.is) sag.append(el("p", "", i.is));
   if (i.tur === "bekle" && i.neden) sag.append(el("p", "soluk", a.ac));
   if (i.alt) { const b = islemAdi(i.alt); sag.append(el("p", "alt", simge(i.alt.tur, F), `${b.kisa}${i.alt.is ? ": " + i.alt.is : ""}`)); }
-  if (i.adim) sag.append(el("p", "soluk", `${i.adim} adım attı`));
+  if (i.adim) sag.append(el("p", "soluk", `${cogul(i.adim, "step")} so far`));
   sag.append(...konsol(i));
   const l = el("li", "is", simge(i.tur, F), sag);
   l.style.setProperty("--i", a.renk);
@@ -235,7 +236,7 @@ function isSatiri(i) {
 }
 
 const sekmeResmi = el("img");
-sekmeResmi.alt = "Sekmenin son görüntüsü";
+sekmeResmi.alt = "Latest picture of the tab";
 let sekmeAd = "";
 async function sekmeGetir(o) {
   const ad = o.id + " " + o.sekme.resim;
@@ -267,16 +268,16 @@ async function sekmeSor() {
 }
 
 function sekmeYaz(o) {
-  const s = o.sekme, cam = el("div", "cam"), alt = el("p", "hareket", el("i", "isik"), (s.suruyor && s.hareket) || "sekme açık, şu an dokunmuyor");
+  const s = o.sekme, cam = el("div", "cam"), alt = el("p", "hareket", el("i", "isik"), (s.suruyor && s.hareket) || "tab open, not using it right now");
   if (s.resim) {
     const yer = el("div", "yer", sekmeResmi);
     if (s.imlec) { const i = el("i", "imlec"); i.style.left = s.imlec[0] * 100 + "%"; i.style.top = s.imlec[1] * 100 + "%"; yer.append(i); }
     cam.append(yer);
     sekmeGetir(o);
-  } else cam.append(el("p", "yok", "Görüntü almadı, sayfayı metin olarak okuyor."));
-  const etiket = el("div", "etiket", el("b", "", s.ad || s.adres || "Yeni sekme"), el("span", "", s.adres));
-  if (s.resim) { const z = el("span", "", "görüntü "); z.append(sayan(s.resim), " önce"); etiket.append(z); }
-  return bolum("Monitörü", el("div", "monitor" + (s.suruyor ? " surer" : ""), el("div", "kasa", cam, alt), el("div", "ayak"), etiket));
+  } else cam.append(el("p", "yok", "No picture taken. It is reading the page as text."));
+  const etiket = el("div", "etiket", el("b", "", s.ad || s.adres || "New tab"), el("span", "", s.adres));
+  if (s.resim) { const z = el("span", "", "picture taken "); z.append(sayan(s.resim), " ago"); etiket.append(z); }
+  return bolum("Its monitor", el("div", "monitor" + (s.suruyor ? " surer" : ""), el("div", "kasa", cam, alt), el("div", "ayak"), etiket));
 }
 
 let panelAd = "";
@@ -296,19 +297,19 @@ function panelYaz() {
   panel.querySelector("h1").textContent = o.ad;
   panel.querySelector("h1").className = o.ad.length <= 30 ? "iri" : "";
   const p = (t) => el("p", "", t), ic = [], surer = o.durum === "calisiyor" || o.durum === "arkada";
-  if (o.durum === "bekliyor") ic.push(bolum("Senden istediği", p(o.ekran)));
+  if (o.durum === "bekliyor") ic.push(bolum("What it needs from you", p(o.ekran)));
   if (sekmeVar(o.sekme)) ic.push(sekmeYaz(o));
   if (o.simdi && surer) ic.push(simdiYaz(o));
   const arka = o.arka.filter((a) => !(o.simdi && a.zaman === o.simdi.zaman && a.is === o.simdi.is && !(a.alt || a.adim)));
   if (o.durum === "arkada" && arka.length && !(arka[0].alt || arka[0].adim) && arka[0].zaman === o.simdi.zaman) arka.shift();
-  if (arka.length) ic.push(bolum(o.simdi?.tur === "ajan" ? "Yardımcıların yaptığı" : "Arkada ayrıca", el("ul", "isler", ...arka.map(isSatiri))));
+  if (arka.length) ic.push(bolum(o.simdi?.tur === "ajan" ? "What the helpers are doing" : "Also in the background", el("ul", "isler", ...arka.map(isSatiri))));
   if (o.plan.length && surer) {
     const n = o.plan.filter((x) => x.hal === "completed").length, c = el("div", "cubuk", ...o.plan.map((x) => el("i", x.hal)));
-    ic.push(bolum(`İş listesi ${n}/${o.plan.length}`, [c, el("ul", "plan", ...o.plan.map((x) => { const l = el("li", x.hal, x.ad); l.setAttribute("aria-label", `${x.ad}, ${{ completed: "bitti", in_progress: "sürüyor" }[x.hal] || "sırada"}`); return l; }))]));
+    ic.push(bolum(`To-do list ${n}/${o.plan.length}`, [c, el("ul", "plan", ...o.plan.map((x) => { const l = el("li", x.hal, x.ad); l.setAttribute("aria-label", `${x.ad}, ${{ completed: "done", in_progress: "in progress" }[x.hal] || "up next"}`); return l; }))]));
   }
-  if (o.adimlar.length) ic.push(bolum(surer ? "Bu işte şimdiye kadar" : "Son işte yaptıkları", el("div", "adimlar", ...o.adimlar.slice(-8).map((x) => { const a = islemAdi(x), e = el("span", "", simge(x.tur, F), a.kisa + (x.adet > 1 ? ` ×${x.adet}` : "")); e.title = `${a.ad}${x.adet > 1 ? `, ${x.adet} kez` : ""}`; e.setAttribute("aria-label", e.title); e.setAttribute("role", "img"); return e; }))));
-  if (o.istek) ic.push(bolum("Son isteğin", istekYaz(o, true)));
-  if (o.sonuc) ic.push(bolum("Son yazdığı", p(duz(o.sonuc))));
+  if (o.adimlar.length) ic.push(bolum(surer ? "So far in this task" : "What it did last", el("div", "adimlar", ...o.adimlar.slice(-8).map((x) => { const a = islemAdi(x), e = el("span", "", simge(x.tur, F), a.kisa + (x.adet > 1 ? ` ×${x.adet}` : "")); e.title = `${a.ad}${x.adet > 1 ? `, ${x.adet} times` : ""}`; e.setAttribute("aria-label", e.title); e.setAttribute("role", "img"); return e; }))));
+  if (o.istek) ic.push(bolum("Your last request", istekYaz(o, true)));
+  if (o.sonuc) ic.push(bolum("Its last message", p(duz(o.sonuc))));
   m.replaceChildren(...ic);
   m.scrollTop = ayni ? kayma : 0;
 }
@@ -339,29 +340,29 @@ function duz(metin) {
 
 const calisanlar = () => [...isciler.values()].map((w) => w.o).filter((o) => o.durum === "calisiyor" || o.durum === "arkada");
 function isListesi(l) {
-  const cok = l.length > 5;
-  return [...l.slice(0, cok ? 4 : 5).map((o) => {
+  const cok = l.length > 4;
+  return [...l.slice(0, cok ? 3 : 4).map((o) => {
     const i = o.simdi || { tur: "dusun" }, a = islemAdi(i, o.arka.filter((x) => x.tur === "ajan").length), b = el("button", "satir", simge(i.tur, F), el("span", "kim", o.ad), el("span", "ne", a.kisa));
     b.style.setProperty("--i", a.renk);
     b.title = a.ac;
     b.onclick = () => ac(o.id);
     return b;
-  }), ...(cok ? [el("span", "fazla", `ve ${l.length - 4} kişi daha`)] : [])];
+  }), ...(cok ? [el("span", "fazla", `and ${l.length - 3} more`)] : [])];
 }
 
 const kopru = window.webkit?.messageHandlers?.gonder, taslak = new Map(), haberler = new Map(), formlar = [$("#kyaz"), $("#pyaz"), $("#tyaz")];
 let yollanan = null;
 const HABER = {
   ulasti: "",
-  sirada: "Masasında bekliyor: oturum mesajı aldı, elindeki işi bitirince okuyacak.",
-  kayip: "Emin olamadım: mesaj Claude'daki kutudan çıktı ama oturumun kaydında göremedim. Yazdığın burada duruyor, yeniden göndermeden Claude'a bak.",
+  sirada: "Waiting on the desk: the session has your message and will read it after the current work.",
+  kayip: "Not sure it arrived: the message left the box in Claude but is not in the session's record. Your text is still here. Check Claude before you send it again.",
   acildi: "",
-  izin: "Bir kez izin vermen gerekiyor: Sistem Ayarları, Gizlilik ve Güvenlik, Erişilebilirlik bölümünde Sindicate'i aç, sonra yeniden Gönder'e bas. Metnin panoda da duruyor.",
-  taslak: "Göndermedim: Claude'daki yazı kutusunda yarım kalmış bir yazın var. Onu gönder ya da sil, sonra yeniden dene.",
-  yarim: "Metin yazıldı ama gittiğinden emin olamadım. Claude'daki yazı kutusuna bak, duruyorsa Enter'a bas.",
-  bulunamadi: "Gönderemedim: Claude'da bu oturumun yazı kutusunu bulamadım. Yeniden dene.",
-  kilit: "Göndermedim: oturum şu an izin ya da seçim bekliyor. Cevabını Claude'da ver.",
-  hata: "Gönderemedim. Yeniden dene.",
+  izin: "This needs your permission once: turn on Sindicate in System Settings > Privacy & Security > Accessibility, then press Send again. Your text is also on the clipboard.",
+  taslak: "Not sent: there is an unfinished draft in the message box in Claude. Send or delete it, then try again.",
+  yarim: "The text was typed but may not have been sent. Check the message box in Claude and press Enter if it is still there.",
+  bulunamadi: "Not sent: the message box of this session was not found in Claude. Try again.",
+  kilit: "Not sent: the session is waiting for a permission or a choice. Answer it in Claude.",
+  hata: "Not sent. Try again.",
 };
 function boyVer(t) { t.style.height = "auto"; t.style.height = t.scrollHeight ? t.scrollHeight + "px" : ""; }
 function yazYeri(form, o) {
@@ -373,12 +374,12 @@ function yazYeri(form, o) {
   form.querySelector(".yol").hidden = !yolda;
   b.hidden = yolda;
   if (form.dataset.id !== o.id || t.value !== m) { form.dataset.id = o.id; t.value = m; }
-  b.textContent = o.kilitli ? "Claude'da aç" : "Gönder";
+  b.textContent = o.kilitli ? "Open in Claude" : "Send";
   b.disabled = !!yollanan || (!o.kilitli && !m.trim());
   boyVer(t);
-  const metin = yolda ? (y?.cevap ? "Güvercin kapıda. Oturumun mesajı almasını bekliyor." : "Mektubun yola çıktı.") : n || (o.kilitli ? "İzin ya da seçim bekliyor. Cevabını Claude'da ver." : "");
+  const metin = yolda ? (y?.cevap ? "The pigeon is at the door, waiting for the session to take your message." : "Your letter is on its way.") : n || (o.kilitli ? "Waiting for a permission or a choice. Answer it in Claude." : "");
   if (h.textContent !== metin) h.textContent = metin;
-  h.className = "haber" + (y?.hal === "sirada" ? " sirada" : n?.startsWith("Ulaştı") ? " iyi" : "");
+  h.className = "haber" + (y?.hal === "sirada" ? " sirada" : n?.startsWith("Delivered") ? " iyi" : "");
 }
 function yazilariYenile() {
   yazYeri(formlar[0], bastaki()?.o);
@@ -417,7 +418,7 @@ function izle() {
     if (!aldi) y.kapandi = 0; else if (!k.acik) y.kapandi ||= simdi;
     if (o?.gelen.some(benim) || (y.kapandi && simdi - y.kapandi > 9000)) {
       alindi(y); takip.delete(y.id);
-      const m = `Ulaştı, ${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}. Mesajın oturumun kaydında.`;
+      const m = `Delivered at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Your message is in the session's record.`;
       haberler.set(y.id, m);
       setTimeout(() => { if (haberler.get(y.id) === m) { haberler.delete(y.id); yazilariYenile(); } }, 12000);
       if (kus) { kus.hal = "ulasti"; kus.birak = () => ses.efekt("ulasti"); } else ses.efekt("ulasti");
@@ -449,8 +450,8 @@ for (const f of formlar) {
 
 function istekYaz(o, basliksiz) {
   const k = el("div", "istegim");
-  if (o.oncesi) k.append(el("p", "oncesi", el("b", "", o.oncesi.kim === "claude" ? "Claude sormuştu: " : "Önceki isteğin: "), o.oncesi.metin));
-  k.append(el("p", "", ...(basliksiz && !o.oncesi ? [] : [el("b", "", o.oncesi?.kim === "claude" ? "Senin cevabın: " : "Son isteğin: ")]), o.istek));
+  if (o.oncesi) k.append(el("p", "oncesi", el("b", "", o.oncesi.kim === "claude" ? "Claude asked: " : "Your earlier request: "), o.oncesi.metin));
+  k.append(el("p", "", ...(basliksiz && !o.oncesi ? [] : [el("b", "", o.oncesi?.kim === "claude" ? "Your answer: " : "Your last request: ")]), o.istek));
   return k;
 }
 
@@ -461,7 +462,7 @@ function kartYaz() {
   const hazir = w && !w.yol.length, yeni = hazir ? w.o.id + w.o.anahtar + w.o.sonuc.length + w.o.istek : w ? "yolda" + w.o.id : isciler.size || arsiv.length ? "bos" + F + calisanlar().map((o) => o.id + o.simdi?.tur + o.simdi?.neden + o.arka.length).join() : "bos0";
   if (hazir) {
     $("#kdurum").textContent = `${SOZ[w.o.durum]} · ${sure(Date.now() - w.o.beri)}`;
-    $("#kalan").textContent = sira.length > 1 ? `${sira.length - 1} kişi daha` : "";
+    $("#kalan").textContent = sira.length > 1 ? `${sira.length - 1} more` : "";
   }
   if (yeni === kartAd) return;
   const onceki = kartAd ?? "bos";
@@ -473,7 +474,7 @@ function kartYaz() {
     kart.style.setProperty("--r", "#8c7cff");
     const is = yeni.startsWith("bos") ? calisanlar() : [];
     kart.classList.toggle("liste", is.length > 0);
-    const [bas, alt] = w ? ["Sıradaki geliyor", w.o.ad] : yeni === "bos0" ? ["Ofis boş", "Claude uygulamasının Code sekmesinde bir oturum başlat, buraya otursun."] : ["Sırada kimse\u00a0yok", "Şu an çalışan da yok. Bir oturuma iş ver, bitince buraya gelsin."];
+    const [bas, alt] = w ? ["Next up", w.o.ad] : yeni === "bos0" ? ["All quiet", "Start a session in the Code tab of the Claude app to fill a desk."] : ["All clear", "Nobody is working or waiting. Give a session some work."];
     m.replaceChildren(el("b", "", bas), ...(is.length ? isListesi(is) : [alt]));
     kartBoy();
     return;
@@ -493,7 +494,7 @@ function kartBoy() {
   const fazlasi = m.scrollHeight - m.clientHeight, kirpik = [...m.querySelectorAll(".istegim p")].some((p) => p.scrollHeight > p.clientHeight + 2);
   if (buyuk && fazlasi > 0) kart.style.height = Math.min(boy + fazlasi, enCok) + "px";
   $("#ac").hidden = !buyuk && fazlasi <= 2 && !kirpik;
-  $("#ac").textContent = buyuk ? "Küçült" : "Büyüt";
+  $("#ac").textContent = buyuk ? "Collapse" : "Expand";
   $("#ac").setAttribute("aria-expanded", buyuk);
 }
 
@@ -563,7 +564,7 @@ yazilar.addEventListener("gesturechange", (e) => { e.preventDefault(); const k =
 $("#yakin").onclick = () => adimla(1);
 $("#uzak").onclick = () => adimla(-1);
 
-const SES_AD = { muzik: "Müzik", efekt: "Efektler" }, SES_HAL = ["kapalı", "kısık", "açık"];
+const SES_AD = { muzik: "Music", efekt: "Sound effects" }, SES_HAL = ["off", "low", "on"];
 function sesYaz() {
   for (const ad of ["muzik", "efekt", "uzak", "yakin", "tv", "tam", "kur", "arsiv"]) { const [x, y, w, h] = sahne.dugmeYeri(ad); Object.assign($({ tv: "#monitor", tam: "#tam" }[ad] || "#" + ad).style, { left: x * S + "px", top: y * S + "px", width: w * S + "px", height: h * S + "px" }); }
   for (const ad of ["muzik", "efekt"]) {
@@ -618,7 +619,7 @@ $("#monitor").onclick = () => tv.ac();
 $("#tam").hidden = !tv.varMi;
 const tamEkran = () => window.webkit.messageHandlers.tv.postMessage({ is: "tam" });
 $("#tam").onclick = tamEkran;
-window.tamHal = (v) => { Sahne.prototype.tam = v; $("#tam").setAttribute("aria-label", v ? "Pencereye dön" : "Tam ekran"); };
+window.tamHal = (v) => { Sahne.prototype.tam = v; $("#tam").setAttribute("aria-label", v ? "Exit full screen" : "Full screen"); };
 new MutationObserver(() => tv.acik && tv.yerlestir()).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
 
 window.DENE = { kurulum, tv, ag, harita, odaAc, arsivle, yaklas, get sahne() { return sahne; }, isciler, yerlestir, kuslar, takip };

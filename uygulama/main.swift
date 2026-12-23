@@ -137,10 +137,10 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
     func baslat() {
         guard pythonVar() else {
             let u = NSAlert()
-            u.messageText = "Apple'ın geliştirici araçları gerekiyor"
-            u.informativeText = "Sindicate oturumları okumak için Apple'ın ücretsiz komut satırı araçlarını kullanır. Kur'a bas, kurulum bitince uygulamayı yeniden aç."
-            u.addButton(withTitle: "Kur")
-            u.addButton(withTitle: "Vazgeç")
+            u.messageText = "Apple's developer tools are needed"
+            u.informativeText = "Sindicate uses Apple's free command line tools to read your sessions. Click Install, then open the app again when the installation is done."
+            u.addButton(withTitle: "Install")
+            u.addButton(withTitle: "Cancel")
             if u.runModal() == .alertFirstButtonReturn {
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
@@ -165,8 +165,8 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
     func ac(_ kapi: Int?) {
         guard let kapi else {
             let u = NSAlert()
-            u.messageText = "Sindicate başlatılamadı"
-            u.informativeText = "Oturumları okuyan parça açılmadı. Uygulamayı kapatıp yeniden aç."
+            u.messageText = "Sindicate could not start"
+            u.informativeText = "The part that reads your sessions did not open. Quit the app and open it again."
             u.runModal()
             NSApp.terminate(nil)
             return
@@ -178,18 +178,18 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
     func menuKur() {
         let ana = NSMenu(), uyg = NSMenuItem(), duz = NSMenuItem(), pen = NSMenuItem()
         uyg.submenu = NSMenu()
-        uyg.submenu!.addItem(withTitle: "Sindicate'i Gizle", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        uyg.submenu!.addItem(withTitle: "Sindicate'ten Çık", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        duz.submenu = NSMenu(title: "Düzen")
-        duz.submenu!.addItem(withTitle: "Geri Al", action: Selector(("undo:")), keyEquivalent: "z")
-        duz.submenu!.addItem(withTitle: "Kes", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        duz.submenu!.addItem(withTitle: "Yapıştır", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        duz.submenu!.addItem(withTitle: "Kopyala", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        duz.submenu!.addItem(withTitle: "Tümünü Seç", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
-        pen.submenu = NSMenu(title: "Pencere")
-        pen.submenu!.addItem(withTitle: "Küçült", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        pen.submenu!.addItem(withTitle: "Kapat", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        let tam = pen.submenu!.addItem(withTitle: "Tam Ekran", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        uyg.submenu!.addItem(withTitle: "Hide Sindicate", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        uyg.submenu!.addItem(withTitle: "Quit Sindicate", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        duz.submenu = NSMenu(title: "Edit")
+        duz.submenu!.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        duz.submenu!.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        duz.submenu!.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        duz.submenu!.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        duz.submenu!.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        pen.submenu = NSMenu(title: "Window")
+        pen.submenu!.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        pen.submenu!.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let tam = pen.submenu!.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
         tam.keyEquivalentModifierMask = [.command, .control]
         [uyg, duz, pen].forEach(ana.addItem)
         NSApp.mainMenu = ana

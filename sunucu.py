@@ -461,9 +461,9 @@ class Okuyucu:
         kutu = d.get("answerBox") or {}
         guncel = ozet.get("summarizes_uuid") == d.get("lastAssistantUuid")
         mesgul = (k or {}).get("status") == "busy"
-        soru = next((a["soru"] or "Seçim bekliyor" for a in acik if a["ad"] in SORU_ARACLARI), "")
+        soru = next((a["soru"] or "Waiting for your choice" for a in acik if a["ad"] in SORU_ARACLARI), "")
         if (k or {}).get("status") == "waiting":
-            soru = soru or "İznini bekliyor"
+            soru = soru or "Waiting for your permission"
         if guncel and not mesgul:
             istenen = kutu.get("ask") or ozet.get("needs_action") or ""
         else:
@@ -471,7 +471,7 @@ class Okuyucu:
         bitis = d.get("lastTurnEdgeAt") or (k or {}).get("statusUpdatedAt") or 0
         durum = durum_bul(bool(k), mesgul, soru, bool(istenen), arka, bitis, d.get("lastFocusedAt"))
         son_metin = metinler[-1][1] if metinler else ""
-        ad = d.get("title") or (k or {}).get("name") or os.path.basename((k or {}).get("cwd") or "") or "oturum"
+        ad = d.get("title") or (k or {}).get("name") or os.path.basename((k or {}).get("cwd") or "") or "session"
         if durum == "bekliyor":
             ekran = sade(soru or kutu.get("ask") or son_soru(son_metin) or istenen)
         else:

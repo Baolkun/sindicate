@@ -56,6 +56,8 @@ export function temizle(metin) {
   return s.replace(/ +/g, " ").trim();
 }
 
+export const cogul = (n, ad) => `${n} ${ad}${n === 1 ? "" : "s"}`;
+export const kucult = (metin) => metin.toLowerCase().replace(/\u0307/g, "").replace(/ı/g, "i");
 export const sutunlar = (h) => HARF[h] || HARF["?"];
 export const SATIR = 12;
 
