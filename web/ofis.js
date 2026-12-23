@@ -633,6 +633,7 @@ function kare(t) {
   requestAnimationFrame(kare);
   tabela.ciz(Math.min(60, t - ledZaman));
   ledZaman = t;
+  const haritaOynadi = harita.ciz(t);
   if (!kirli && t - onceki < (sahne.yuruyen || sahne.tutulan || kuslar.size ? 24 : 60)) return;
   if (kirli) { kirli = false; kameraUygula(); }
   const dt = Math.min(200, t - onceki);
@@ -640,10 +641,9 @@ function kare(t) {
   agAdim();
   ses.adim(...sahne.yuru(sakin.matches ? 1e6 : dt));
   g.imageSmoothingEnabled = ug.imageSmoothingEnabled = false;
-  if (!harita.acik || ++atla % 5 === 0) sahne.ciz(g, ug, sakin.matches ? 0 : Date.now() % 1e8, ses.seviye, arsiv.length);
+  if (!harita.acik || (!haritaOynadi && ++atla % 5 === 0)) sahne.ciz(g, ug, sakin.matches ? 0 : Date.now() % 1e8, ses.seviye, arsiv.length);
   kuslariCiz(t, dt);
   tv.ciz(t);
-  harita.ciz(t);
   if (!ilkVeri) kartYaz();
   tur.yerles();
   if (t - resimZaman > 110) { resimZaman = t; resimler(sakin.matches ? 1000 : Date.now() % 1e8); }

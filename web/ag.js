@@ -5,7 +5,7 @@ const rgb = (r) => [1, 3, 5].map((i) => parseInt(r.slice(i, i + 2), 16));
 const YASSI = 1.55, capi = (n) => Math.min(11, 1.7 + Math.sqrt(n) * 1.15);
 
 export class Ag {
-  constructor() { Object.assign(this, { dugum: [], bag: [], gruplar: [], isi: 0, surum: 0 }); }
+  constructor() { Object.assign(this, { dugum: [], bag: [], gruplar: [], isi: 0, surum: 0, yapi: 0, imza: "" }); }
 
   kur(v) {
     const eski = new Map(this.dugum.map((d) => [d.yol, d])), r = zar(7), say = {}, tekrar = {};
@@ -25,7 +25,8 @@ export class Ag {
     });
     this.bag = v.baglar.map(([a, b]) => { const p = this.dugum[a], q = this.dugum[b]; p.derece++; q.derece++; p.komsu.push(q); q.komsu.push(p); return [p, q]; });
     for (const d of this.dugum) { d.r = capi(d.derece); if (eski.size && !eski.has(d.yol) && d.komsu[0] && eski.has(d.komsu[0].yol)) { d.x = d.komsu[0].x + d.h * 9 - 4; d.y = d.komsu[0].y + 7; } }
-    this.isi = eski.size ? Math.max(this.isi, 0.12) : 1;
+    const imza = JSON.stringify([v.gruplar.map((g) => [g.ad, g.renk]), this.dugum.map((d) => d.yol).sort(), this.bag.map(([p, q]) => [p.yol, q.yol].sort().join("|")).sort()]);
+    if (imza !== this.imza) { this.imza = imza; this.yapi++; this.isi = eski.size ? Math.max(this.isi, 0.12) : 1; }
     this.surum++;
   }
 
@@ -77,18 +78,23 @@ export class Ag {
 export class Isik {
   constructor(w, h, g) { this.w = w; this.h = h; this.g = g; this.im = g.createImageData(w, h); this.d = this.im.data; }
   sil([r, g, b] = [0, 0, 0], a = 0) { new Uint32Array(this.d.buffer).fill(((a << 24) | (b << 16) | (g << 8) | r) >>> 0); }
-  nokta(x, y, [r, g, b], a, sayd) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4, d = this.d; d[i] += r * a; d[i + 1] += g * a; d[i + 2] += b * a; if (sayd) d[i + 3] += 255 * a * 1.4; }
-  koy(x, y, [r, g, b]) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4, d = this.d; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; }
+  nokta(x, y, renk, a, sayd) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4, d = this.d; d[i] += renk[0] * a; d[i + 1] += renk[1] * a; d[i + 2] += renk[2] * a; if (sayd) d[i + 3] += 255 * a * 1.4; }
+  koy(x, y, renk) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4, d = this.d; d[i] = renk[0]; d[i + 1] = renk[1]; d[i + 2] = renk[2]; d[i + 3] = 255; }
   cizgi(x0, y0, x1, y1, r0, r1, a, sayd) {
     if (Math.max(x0, x1) < 0 || Math.max(y0, y1) < 0 || Math.min(x0, x1) >= this.w || Math.min(y0, y1) >= this.h) return;
     const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) || 1;
     if (n > 4000) return;
-    for (let i = 0; i <= n; i++) { const o = i / n; this.nokta(Math.round(x0 + (x1 - x0) * o), Math.round(y0 + (y1 - y0) * o), [r0[0] + (r1[0] - r0[0]) * o, r0[1] + (r1[1] - r0[1]) * o, r0[2] + (r1[2] - r0[2]) * o], a, sayd); }
+    const { w, h, d } = this, r = r0[0], g = r0[1], b = r0[2], dr = r1[0] - r, dg = r1[1] - g, db = r1[2] - b;
+    for (let i = 0; i <= n; i++) {
+      const o = i / n, x = Math.round(x0 + (x1 - x0) * o), y = Math.round(y0 + (y1 - y0) * o);
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const k = (y * w + x) * 4; d[k] += (r + dr * o) * a; d[k + 1] += (g + dg * o) * a; d[k + 2] += (b + db * o) * a; if (sayd) d[k + 3] += 255 * a * 1.4;
+    }
   }
-  hale(x, y, r, renk, a, sayd) { for (let j = -Math.floor(r); j <= r; j++) for (let i = -Math.floor(r); i <= r; i++) { const u = 1 - Math.hypot(i, j) / r; if (u > 0) this.nokta(x + i, y + j, renk, Math.round(u * u * a * 14) / 14, sayd); } }
+  hale(x, y, r, renk, a, sayd) { for (let j = -Math.floor(r); j <= r; j++) for (let i = -Math.floor(r); i <= r; i++) { const u = 1 - Math.sqrt(i * i + j * j) / r; if (u > 0) this.nokta(x + i, y + j, renk, Math.round(u * u * a * 14) / 14, sayd); } }
   top(x, y, r, renk, o = 1) {
     const koyu = renk.map((v) => v * 0.55 * o), ana = renk.map((v) => v * o), parlak = renk.map((v) => (v + (255 - v) * 0.6) * o), R = Math.ceil(r) + 1;
-    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const u = Math.hypot(i, j); if (u < r + 0.35) this.koy(x + i, y + j, r >= 2.5 && (i + j) / r > 0.75 ? koyu : r >= 2 && (i + j) / r < -0.8 ? parlak : ana); else if (r >= 2 && u < r + 1.25) this.koy(x + i, y + j, [4, 2, 10]); }
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const u = Math.sqrt(i * i + j * j); if (u < r + 0.35) this.koy(x + i, y + j, r >= 2.5 && (i + j) / r > 0.75 ? koyu : r >= 2 && (i + j) / r < -0.8 ? parlak : ana); else if (r >= 2 && u < r + 1.25) this.koy(x + i, y + j, [4, 2, 10]); }
   }
   bas() { this.g.putImageData(this.im, 0, 0); }
 }

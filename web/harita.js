@@ -60,7 +60,7 @@ export function haritaKur(dis) {
   }
 
   function tabaniCiz(acilis) {
-    const odak = ustte || secili, yakin = odak ? new Set([odak, ...odak.komsu]) : null, q = kucult(temizle(ara.value)), kel = q.split(" "), one = (d) => (yakin ? yakin.has(d) : q ? kel.every((s) => d.ara.includes(s)) : grup === null || d.g === grup), hepsi = !yakin && !q && grup === null;
+    const odak = ustte || secili, yakin = odak ? new Set([odak, ...odak.komsu]) : null, q = kucult(temizle(ara.value)), kel = q.split(" "), hepsi = !yakin && !q && grup === null, acikta = yakin || (hepsi ? null : new Set(ag.dugum.filter((d) => (q ? kel.every((s) => d.ara.includes(s)) : d.g === grup)))), one = (d) => !acikta || acikta.has(d);
     const Y = (d) => { const [x, y] = ekranda(d.x * acilis, d.y * acilis); return [Math.round(x), Math.round(y)]; }, R = (d) => Math.max(d.derece ? 1.1 : 0.9, d.r * Math.min(1.9, 0.35 + kam.k * 0.62));
     isik.sil(ZEMIN, 255);
     const adim = Math.max(10, Math.round(28 * kam.k) % 40 + 14), ox = ((Math.round(kam.x) % adim) + adim) % adim, oy = ((Math.round(kam.y) % adim) + adim) % adim;
@@ -96,14 +96,15 @@ export function haritaKur(dis) {
 
   function ciz(t) {
     if (kok.hidden || !isik) return false;
-    if (t - cizZaman < 40) return true;
-    cizZaman = t;
     if (surum !== ag.surum) { surum = ag.surum; adalar = ag.isi ? [] : ag.adalar(); if (secili) secili = ag.dugum.find((d) => d.yol === secili.yol) || null; ustte = null; if (sigdi && ag.dugum.length) sigdirHepsi(); bosHal(); if (!ag.isi) { altiYaz(); yaniYaz(); } }
     const gecen = dis.sakin.matches ? 1 : Math.min(1, (t - bas) / 620), acilis = 1 - (1 - gecen) ** 3, odak = ustte || secili;
     const ad = [acilis, kam.k, kam.x, kam.y, odak?.yol, grup, ara.value, surum, adalar.length].join("|");
-    if (ad !== tabanAd && ag.dugum.length) { tabanAd = ad; tabaniCiz(acilis); }
+    const oynadi = ad !== tabanAd;
+    if (!oynadi && t - cizZaman < 30) return false;
+    cizZaman = t;
+    if (oynadi && ag.dugum.length) { tabanAd = ad; tabaniCiz(acilis); }
     g.drawImage(taban, 0, 0);
-    if (!ag.dugum.length) { kutu(g, 0, 0, W, H, "#06030f"); return true; }
+    if (!ag.dugum.length) { kutu(g, 0, 0, W, H, "#06030f"); return false; }
     if (acilis === 1 && !dis.sakin.matches) {
       const yol = odak ? ag.bag.filter(([p, q]) => p === odak || q === odak) : ag.bag;
       while (paket.length < Math.min(26, yol.length * 2)) { const b = yol[Math.floor(Math.random() * yol.length)], ters = Math.random() < 0.5; paket.push({ a: b[ters ? 1 : 0], b: b[ters ? 0 : 1], t: t - Math.random() * 300, hiz: 0.045 + Math.random() * 0.05, s: surum }); }
@@ -111,7 +112,7 @@ export function haritaKur(dis) {
       g.globalAlpha = 1;
       for (const d of ag.dugum) if (d.yeni && Date.now() - d.yeni < 9e4) { const [x, y] = ekranda(d.x, d.y), u = (t % 1300) / 1300, r = 4 + u * 16; g.globalAlpha = 1 - u; for (let i = 0; i < 32; i++) kutu(g, x + Math.cos((i / 32) * 6.283) * r, y + Math.sin((i / 32) * 6.283) * r, 1, 1, "#ffffff"); g.globalAlpha = 1; }
     }
-    return true;
+    return oynadi;
   }
 
   function bosHal() {

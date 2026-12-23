@@ -7,7 +7,7 @@ export const ODA = { x: 464, y: 114, w: 112, d: 114, z: 20 };
 const RENK = "#a888ff", M = [ODA.x + 66, ODA.y + 64], KARE = 96, EN = 104, BOY = 82;
 const DOLAP = [...[0, 1, 2, 3, 4].map((i) => ["x", ODA.x + 24 + i * 17, ODA.y + 2]), ...[0, 1, 2, 3, 4].map((i) => ["y", ODA.x + 2, ODA.y + 20 + i * 17])];
 
-const yaprak = { ag: null, surum: -1, kareler: [], dagilim: [] };
+const yaprak = { ag: null, yapi: -1, kareler: [], dagilim: [] };
 
 function dagit(gruplar) {
   if (!gruplar.length) return [];
@@ -17,9 +17,9 @@ function dagit(gruplar) {
 }
 
 function hazirla(ag) {
-  if (yaprak.ag === ag && yaprak.surum === ag.surum) return;
+  if (yaprak.ag === ag && yaprak.yapi === ag.yapi) return;
   const sec = [...ag.dugum].sort((p, q) => q.derece - p.derece).slice(0, 600), kume = new Set(sec), say = ag.gruplar.map((_, g) => sec.filter((n) => n.g === g).length), pay = say.map((n) => Math.sqrt(n)), top = pay.reduce((a, b) => a + b, 0) || 1, bas = pay.map((_, i) => pay.slice(0, i).reduce((a, b) => a + b, 0) / top), sira = {};
-  Object.assign(yaprak, { ag, surum: ag.surum, kareler: [], dagilim: dagit(ag.gruplar) });
+  Object.assign(yaprak, { ag, yapi: ag.yapi, kareler: [], dagilim: dagit(ag.gruplar) });
   yaprak.nokta = sec.map((n) => { const i = (sira[n.g] = (sira[n.g] ?? -1) + 1), o = (i + 0.5) / say[n.g], v = 1 - 2 * ((i * 0.618034 + 0.31) % 1), a = (bas[n.g] + (pay[n.g] / top) * ((i * 0.754878) % 1) * 0.92) * 6.28318, u = 0.45 + 0.55 * Math.sqrt(o), r = Math.sqrt(1 - v * v) * u; return { n, u: Math.cos(a) * r, z: Math.sin(a) * r, v: v * u }; });
   const yer = new Map(yaprak.nokta.map((p) => [p.n, p]));
   yaprak.bag = ag.bag.filter(([p, q]) => kume.has(p) && kume.has(q)).slice(0, 700).map(([p, q]) => [yer.get(p), yer.get(q)]);
@@ -100,7 +100,7 @@ export function sunucuOdasi(sahne) {
   sahne.oynar(M[0] + 16, M[1] + 16, (g, t) => {
     const ag = sahne.ag;
     if (!ag?.dugum.length) { if (t % 1600 < 800) kutu(g, ha - 1, hb - 1, 3, 1, "#ff5c86"); return; }
-    if (!ag.isi || !yaprak.ag) hazirla(ag);
+    hazirla(ag);
     const merkez = hb - 48, i = Math.floor(t / 110) % KARE;
     g.globalCompositeOperation = "lighter";
     for (let j = 0; j < 40; j++) { g.globalAlpha = 0.05 + 0.09 * (1 - j / 40); const u = 10 + j * 0.85; kutu(g, ha - u, hb - 2 - j, 2 * u, 1, "#7858ff"); }

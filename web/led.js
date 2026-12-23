@@ -3,6 +3,7 @@ import { ledSutunlari, temizle } from "./yazi.js";
 const SIRA = 16;
 const KENAR = 6;
 const HIZ = 0.24;
+const DILIM = 128;
 
 const kisaAd = (ad) => temizle(ad).split(" ").slice(0, 3).join(" ");
 
@@ -29,6 +30,7 @@ export class Tabela {
     this.kol = Math.floor(this.t.width / this.a);
     this.zemin = this.zeminCiz();
     this.isik = this.isikCiz();
+    if (this.yazi) this.dilimler = this.dilimCiz();
     this.kirli = true;
   }
 
@@ -75,6 +77,19 @@ export class Tabela {
     return c;
   }
 
+  dilimCiz() {
+    const a = this.a, l = [];
+    for (let b = 0; b < this.yazi.length; b += DILIM) {
+      const c = document.createElement("canvas"), n = Math.min(DILIM, this.yazi.length - b), g = c.getContext("2d");
+      c.width = (n + 2) * a;
+      c.height = (SIRA + 2) * a;
+      g.globalCompositeOperation = "lighter";
+      for (let i = 0; i < n; i++) for (let y = 0; y < SIRA; y++) if (this.yazi[b + i] & (1 << y)) g.drawImage(this.isik, i * a, y * a);
+      l.push(c);
+    }
+    return l;
+  }
+
   akis(liste) {
     this.liste = liste;
     const yeni = liste.filter((m) => !this.gorulen.has(m.kim + m.zaman)).sort((a, b) => a.zaman - b.zaman);
@@ -85,6 +100,7 @@ export class Tabela {
   sonraki() {
     const m = this.sira.pop() || (this.liste.length ? this.liste[this.i++ % this.liste.length] : { kim: "Office", metin: "No session is writing right now." });
     this.yazi = ledSutunlari(kisaAd(m.kim) + " ▸ " + temizle(m.metin));
+    this.dilimler = this.dilimCiz();
     this.x = this.sakin.matches ? 2 : this.kol;
     this.hedef = Math.max(2, Math.floor((this.kol - this.yazi.length) / 2));
     this.dur = 2600 + this.yazi.length * 9;
@@ -105,9 +121,10 @@ export class Tabela {
   }
 
   kaydir(dt, sinir, bekle = 0) {
+    const once = Math.round(this.x);
     this.x = Math.max(sinir, this.x - dt * HIZ);
     if (this.x === sinir && bekle) this.dur = bekle;
-    this.kirli = true;
+    if (Math.round(this.x) !== once) this.kirli = true;
   }
 
   boya() {
@@ -117,9 +134,9 @@ export class Tabela {
     g.drawImage(this.zemin, 0, 0);
     if (!this.yazi) return;
     g.globalCompositeOperation = "lighter";
-    for (let i = Math.max(0, -x0); i < this.yazi.length && x0 + i < this.kol; i++) {
-      const s = this.yazi[i];
-      for (let y = 0; s && y < SIRA; y++) if (s & (1 << y)) g.drawImage(this.isik, (x0 + i - 1) * a, k + (y - 1) * a);
-    }
+    this.dilimler.forEach((c, i) => {
+      const x = (x0 + i * DILIM - 1) * a;
+      if (x < this.t.width && x + c.width > 0) g.drawImage(c, x, k - a);
+    });
   }
 }
