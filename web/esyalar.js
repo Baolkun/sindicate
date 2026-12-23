@@ -81,7 +81,12 @@ export class Esya {
       b(0, 0, 0, w, 2, h, renk); duvarX(k, P, x + 2, w - 4, y + 2, z + 2, h - 4, koyult(renk[2], 0.5)); b(0, 2, 0, 2, 8, h, renk); b(2, 2, 0, w - 4, 8, 2, renk, A);
       for (let j = 2; j < h - 5; j += 11) {
         if (j > 2) b(2, 2, j - 1, w - 4, 8, 1, renk, A);
-        for (let i = 3; i < w - 5;) { const u = r(); if (u < 0.12) { b(i + 1, 5, j, 3, 3, 3, uc(["#ffd040", "#40d0c0", "#ff70b8"][Math.floor(r() * 3)])); b(i + 2, 6, j + 3, 1, 1, 2, uc("#58c040")); i += 6; continue; } const bw = u < 0.6 ? 2 : 3, bh = 5 + Math.floor(r() * 3), c = KITAP[Math.floor(r() * 8)]; b(i, 3, j, bw, 6, bh, [karis(c, "#ffffff", 0.4), c, koyult(c, 0.6)]); duvarX(k, P, x + i, bw, y + 9, z + j + bh - 2, 1, karis(c, "#ffffff", 0.55)); i += bw; }
+        const sira = []; for (let i = 3; i < w - 5;) { const u = r(); if (u < 0.12) { sira.push([6, r()]); i += 6; continue; } const bw = u < 0.6 ? 2 : 3; sira.push([bw, r(), r()]); i += bw; }
+        let i = 3; for (const [bw, p, q] of sira) {
+          if (q === undefined) { if (i + 5 > w - 3) break; b(i + 1, 5, j, 3, 3, 3, uc(["#ffd040", "#40d0c0", "#ff70b8"][Math.floor(p * 3)])); b(i + 2, 6, j + 3, 1, 1, 3, uc("#58c040")); i += 6; continue; }
+          const en = bw + 1, bh = 6 + Math.floor(p * 3), c = KITAP[Math.floor(q * 8)]; if (i + en > w - 3) break;
+          b(i, 3, j, en, 6, bh, [karis(c, "#ffffff", 0.45), c, koyult(c, 0.55)]); duvarX(k, P, x + i + en - 1, 1, y + 9, z + j, bh, koyult(c, 0.72)); duvarX(k, P, x + i, en - 1, y + 9, z + j + bh - 3, 1, karis(c, "#ffffff", 0.6)); i += en;
+        }
       }
       b(w - 2, 2, 0, 2, 8, h, renk); b(0, 0, h - 2, w, 10, 2, renk, A);
     }));
@@ -121,7 +126,7 @@ export class Esya {
   }
   sehpa(x, y, z, w = 20, d = 13) {
     this.esya(x, y, z, w, d, 10, (g, P) => { [[1, 1], [w - 3, 1], [1, d - 3], [w - 3, d - 3]].forEach(([a, b]) => blok(g, P, x + a, y + b, z, 2, 2, 6, uc("#3c3c4c"))); blok(g, P, x, y, z + 6, w, d, 2, ["#c88454", "#7c4020", "#582c14"], "#ffcc98"); const e = Math.round(w * 0.4);
-      blok(g, P, x + 2, y + 3, z + 8, e, 6, 1, ["#ff60b0", "#d04088", "#982c60"], "#ffa8d4"); blok(g, P, x + 3, y + 4, z + 9, e - 1, 5, 1, ["#f8f4ff", "#c8c4d8", "#9894b0"], "#ffffff"); yuzey(g, P, x + 4, y + 5, z + 10, e - 4, 1, "#40a0ff");
+      konturlu(g, (k) => { blok(k, P, x + 2, y + 3, z + 8, e, 6, 1, ["#ff60b0", "#d04088", "#982c60"], null, null); blok(k, P, x + 2, y + 3, z + 9, e - 1, 5, 1, ["#f8f4ff", "#c8c4d8", "#9894b0"], null, null); yuzey(k, P, x + 3, y + 4, z + 10, e - 3, 1, "#40a0ff"); yuzey(k, P, x + 3, y + 6, z + 10, e - 4, 1, "#b8b4cc"); });
       const [a, b] = P(x + w - 4, y + 6, z + 8); konturlu(g, (k) => { kutu(k, a + 3, b - 2, 1, 2, "#d8d8e4"); silindir(k, a, b, 2, 3, ["#ffffff", "#d8d8e4", "#a0a0b4"], "#ffffff", "#5c3018"); }); });
   }
   puf(x, y, z, renk) { const [a, b] = this.P(x, y, z); this.esya(x - 7, y - 7, z, 14, 14, 10, (g) => { kure(g, a, b - 5, 11, 7, [koyult(renk, 0.4), koyult(renk, 0.6), renk, karis(renk, "#ffffff", 0.3)], 3, 0); kure(g, a - 2, b - 8, 6, 3, [koyult(renk, 0.5), koyult(renk, 0.7), renk], 5, 0); const c = g.canvas; void c; }); }
@@ -144,7 +149,7 @@ export class Esya {
     this.isik(x + 18, y + 14, z, 34, "#2050a0", 0.4);
     this.esya(x, y, z, 38, 22, 16, (g, P) => { [[2, 2], [32, 2], [2, 16], [32, 16]].forEach(([a, b]) => blok(g, P, x + a, y + b, z, 4, 4, 8, uc("#38384c"))); blok(g, P, x, y, z + 8, 38, 22, 5, uc("#e83858"), "#ff98a8"); yuzey(g, P, x + 2, y + 2, z + 13, 34, 18, "#e8f8ff"); yuzey(g, P, x + 18.5, y + 2, z + 13, 1, 18, "#e83858"); yuzey(g, P, x + 2, y + 7, z + 13, 3, 8, "#80b8f0"); yuzey(g, P, x + 33, y + 7, z + 13, 3, 8, "#80b8f0"); nokta(g, P(x + 7, y + 11, z + 15), "#ff3c28", 3, 2); nokta(g, P(x + 30, y + 9, z + 15), "#3058e8", 3, 2); [12, 25].forEach((i) => blok(g, P, x + i, y, z + 13, 1, 1, 8, METAL)); blok(g, P, x + 10, y - 1, z + 21, 18, 2, 10, uc("#34344c"), "#8c8cac"); duvarX(g, P, x + 11, 16, y + 1, z + 22, 8, "#0c0c18"); });
     const skor = [0, 0], kap = new Map(); let son = -1;
-    const tabela = () => { const a = skor.join(":"); if (!kap.has(a)) { const c = tuval(16, 8), k = c.getContext("2d"); [[skor[0], 2, "#ff5048"], [skor[1], 10, "#58a8ff"]].forEach(([n, u, r]) => sutunlar("" + n).forEach((s, i) => { for (let j = 0; j < 7; j++) if ((s >> j) & 1) kutu(k, u + i, j, 1, 1, r); })); kutu(k, 8, 2, 1, 1, "#ffd040"); kutu(k, 8, 4, 1, 1, "#ffd040"); kap.set(a, c); } return kap.get(a); };
+    const tabela = () => { const a = skor.join(":"); if (!kap.has(a)) { const c = tuval(16, 8), k = c.getContext("2d"); [[skor[0], 2, "#ff5048"], [skor[1], 10, "#58a8ff"]].forEach(([n, u, r]) => sutunlar("" + n).forEach((s, i) => { for (let j = 0; j < 7; j++) if ((s >> (j + 3)) & 1) kutu(k, u + i, j, 1, 1, r); })); kutu(k, 8, 2, 1, 1, "#ffd040"); kutu(k, 8, 4, 1, 1, "#ffd040"); kap.set(a, c); } return kap.get(a); };
     this.oynar(x + 38, y + 22, (g, t) => {
       const n = Math.floor(t / 700); if (n < son) { son = -1; skor[0] = skor[1] = 0; }
       while (son < n) { son++; const v = ((son * 700) / 31) % 60; if (Math.abs(Math.abs(v - 30) * 0.45 - 7) < 4 && ++skor[son % 2] > 9) skor[0] = skor[1] = 0; }
@@ -178,7 +183,7 @@ export class Esya {
       yuzey(g, P, x + 16, y + 3, z + 22, 4, 9, "#30384c"); yuzey(g, P, x + 17, y + 4, z + 22, 2, 3, "#58c8ff"); yuzey(g, P, x + 17, y + 8, z + 22, 1, 1, "#40ff60"); yuzey(g, P, x + 18, y + 10, z + 22, 1, 1, "#ff8a3c");
     });
   }
-  dosyaDolabi(x, y, z, n = 2) { for (let i = 0; i < n; i++) { const X = x + i * 14; this.blok(X, y, z, 13, 12, 32, ["#90a0b0", "#5c6c80", "#3e4a5c"], "#c0d0e0", (g, P) => { [2, 12, 22].forEach((j) => { duvarX(g, P, X + 1, 11, y + 12, z + j, 9, "#6c7c90"); duvarX(g, P, X + 1, 11, y + 12, z + j, 1, "#38445a"); duvarX(g, P, X + 4, 5, y + 12, z + j + 5, 2, "#d8e0e8"); duvarX(g, P, X + 4, 5, y + 12, z + j + 3, 1, "#303c50"); }); if (i) { duvarX(g, P, X + 1, 11, y + 12, z + 12, 9, "#1c2430"); blok(g, P, X + 1, y + 12, z + 12, 11, 7, 7, ["#283040", "#6c7c90", "#4c5a70"], "#c0d0e0"); [0, 2, 4].forEach((k, n) => { blok(g, P, X + 2, y + 13 + k, z + 19, 9, 1, 2, ["#fff8e0", "#ecdcb0", "#b8a878"], null, null); blok(g, P, X + 3 + n * 2.5, y + 13 + k, z + 21, 2, 1, 1, uc(["#ff7060", "#58c8ff", "#ffd040"][n]), null, null); }); duvarX(g, P, X + 4, 5, y + 19, z + 16, 2, "#d8e0e8"); duvarX(g, P, X + 4, 5, y + 19, z + 15, 1, "#303c50"); } }); } }
+  dosyaDolabi(x, y, z, n = 2) { for (let i = 0; i < n; i++) { const X = x + i * 14; this.blok(X, y, z, 13, 12, 32, ["#90a0b0", "#5c6c80", "#3e4a5c"], "#c0d0e0", (g, P) => { [2, 12, 22].forEach((j) => { duvarX(g, P, X + 1, 11, y + 12, z + j, 9, "#6c7c90"); duvarX(g, P, X + 1, 11, y + 12, z + j, 1, "#38445a"); duvarX(g, P, X + 4, 5, y + 12, z + j + 5, 2, "#d8e0e8"); duvarX(g, P, X + 4, 5, y + 12, z + j + 3, 1, "#303c50"); }); if (i) { duvarX(g, P, X + 1, 11, y + 12, z + 12, 9, "#1c2430"); blok(g, P, X + 1, y + 12, z + 12, 11, 9, 7, ["#1c2430", "#6c7c90", "#4c5a70"], "#c0d0e0"); for (let j = 13; j < 20; j++) yuzey(g, P, X + 2, y + j, z + 19, 9, 1, j % 2 ? "#fff4d0" : "#c89c50"); [[3, 13, "#ff7060"], [7, 17, "#58c8ff"]].forEach(([a, j, r]) => blok(g, P, X + a, y + j, z + 19, 2, 1, 1, uc(r), null, null)); duvarX(g, P, X + 4, 5, y + 21, z + 16, 2, "#d8e0e8"); duvarX(g, P, X + 4, 5, y + 21, z + 15, 1, "#303c50"); cizgi(g, P(X + 12, y + 13, z + 16), P(X + 12, y + 20, z + 16), "#8c9cb0"); } }); } }
   tezgah(x, y, z) {
     this.esya(x, y, z, 40, 14, 26, (g, P) => { blok(g, P, x + 1, y + 1, z, 4, 12, 11, AHSAP); blok(g, P, x + 35, y + 1, z, 4, 12, 11, AHSAP); blok(g, P, x + 6, y + 3, z + 3, 28, 9, 1, AHSAP); this.koli(g, x + 10, y + 4, z + 4, 10, 7, 5); blok(g, P, x, y, z + 11, 40, 14, 3, ["#c88c5c", "#8c5430", "#603818"], "#f0c090"); blok(g, P, x + 5, y + 4, z + 14, 12, 7, 6, uc("#e84030"), "#ff9080"); blok(g, P, x + 9, y + 6, z + 20, 4, 2, 2, METAL); blok(g, P, x + 28, y + 3, z + 14, 8, 8, 3, uc("#40586c")); blok(g, P, x + 30, y + 5, z + 17, 3, 3, 7, METAL); nokta(g, P(x + 22, y + 7, z + 14), "#ffd040", 5, 1); nokta(g, P(x + 21, y + 10, z + 14), "#c8c8d8", 6, 1); });
   }
@@ -197,15 +202,19 @@ export class Esya {
     this.isik(x + 24, y + 22, z, 34, "#c08040", 0.4);
     this.esya(x, y, z, 48, 14, 34, (g, P) => {
       blok(g, P, x, y, z, 48, 14, 14, ["#e8e8f4", "#6c3c20", "#48240e"], "#ffffff"); for (let i = 3; i < 46; i += 6) duvarX(g, P, x + i, 1, y + 14, z + 1, 11, "#8c5430"); duvarX(g, P, x, 48, y + 14, z + 12, 2, "#f8f8ff");
-      blok(g, P, x + 3, y + 2, z + 14, 14, 8, 12, uc("#d83828"), "#ff9080"); duvarX(g, P, x + 4, 12, y + 10, z + 16, 6, "#b8b8cc"); duvarX(g, P, x + 4, 12, y + 10, z + 16, 2, "#9090a8"); duvarX(g, P, x + 4, 12, y + 10, z + 21, 1, "#70708a"); duvarX(g, P, x + 4, 12, y + 10, z + 22, 1, "#701c14"); [5, 7, 9].forEach((i) => nokta(g, P(x + i, y + 10, z + 25), "#ffffff")); nokta(g, P(x + 11, y + 10, z + 25), "#40ff80"); nokta(g, P(x + 13, y + 10, z + 25), "#ffffff", 2, 2);
-      blok(g, P, x + 4, y + 10, z + 14, 12, 3, 2, ["#b8b8cc", "#787890", "#50506a"], "#f0f0f8"); for (let i = 5; i < 16; i += 2) yuzey(g, P, x + i, y + 10.5, z + 16, 1, 2, "#30303c");
-      [7, 13].forEach((i) => { duvarX(g, P, x + i - 1, 3, y + 10, z + 19, 3, "#484858"); duvarX(g, P, x + i - 1, 3, y + 10, z + 19, 1, "#20202c"); cizgi(g, P(x + i + 1, y + 10, z + 20), P(x + i + 1, y + 13, z + 20), "#20202c"); const [a, b] = P(x + i, y + 11.5, z + 16); kutu(g, a - 2, b - 4, 5, 4, S); kutu(g, a - 1, b - 3, 3, 3, "#ffffff"); kutu(g, a - 1, b - 3, 3, 1, "#5c3018"); });
-      [5, 9, 13].forEach((i) => { const [a, b] = P(x + i, y + 5, z + 26); kutu(g, a - 1, b - 3, 4, 4, S); kutu(g, a, b - 2, 2, 2, "#ffffff"); }); cizgi(g, P(x + 3, y + 10, z + 27), P(x + 17, y + 10, z + 27), "#e8e8f4"); cizgi(g, P(x + 17, y + 10, z + 27), P(x + 17, y + 2, z + 27), "#a8a8bc");
-      cizgi(g, P(x + 17, y + 8, z + 22), P(x + 19, y + 10, z + 17), "#e8e8f4"); nokta(g, P(x + 19, y + 10, z + 16), "#50506a");
+      konturlu(g, (k) => {
+        const b = (a, c, e, w, d, h, r, p) => blok(k, P, x + a, y + c, z + e, w, d, h, r, p, null), F = (a, w, e, h, r) => duvarX(k, P, x + a, w, y + 9, z + e, h, r), C = ["#e0e0ec", "#a4a4bc", "#6c6c86"];
+        b(3, 2, 14, 16, 7, 13, uc("#d83828"), "#ff9080"); F(4, 14, 16, 6, "#2c2c3c"); F(4, 14, 22, 3, "#d8d8e4"); F(4, 14, 22, 1, "#9090a8"); [5, 7, 9].forEach((i) => F(i, 1, 23, 1, "#44445c")); F(12, 1, 23, 1, "#30d070"); F(15, 1, 23, 1, "#ffb020");
+        [6, 12].forEach((i) => { F(i, 3, 20, 2, "#c4c4d4"); F(i, 3, 20, 1, "#8c8ca4"); F(i + 1, 1, 19, 1, "#8c8ca4"); });
+        b(4, 9, 14, 14, 3, 2, C, "#ffffff"); yuzey(k, P, x + 5, y + 10, z + 16, 12, 1, "#6c6c86");
+        [6, 12].forEach((i) => { const [p, q] = P(x + i + 1.5, y + 10.5, z + 16); kutu(k, p - 1, q - 3, 3, 3, "#ffffff"); kutu(k, p + 1, q - 2, 1, 2, "#b8b8c8"); kutu(k, p - 1, q - 3, 3, 1, "#6c3c1c"); });
+        [6, 10, 14].forEach((i) => { const [p, q] = P(x + i, y + 5, z + 27); kutu(k, p - 1, q - 2, 3, 2, "#ffffff"); kutu(k, p + 1, q - 2, 1, 2, "#c0c0d0"); kutu(k, p - 1, q, 3, 1, "#a82c20"); });
+        cizgi(k, P(x + 19, y + 8, z + 24), P(x + 20.5, y + 10, z + 18), "#e0e0ec"); nokta(k, P(x + 20.5, y + 10, z + 17), "#6c6c86");
+      });
       blok(g, P, x + 20, y + 3, z + 14, 15, 8, 1, METAL); [22, 26, 30].forEach((i, k) => { nokta(g, P(x + i, y + 7, z + 17), ["#e8a048", "#c06830", "#ff80a8"][k], 3, 2); nokta(g, P(x + i, y + 7, z + 18), "#ffe0a0", 2, 1); }); g.globalAlpha = 0.3; blok(g, P, x + 20, y + 3, z + 15, 15, 8, 7, ["#ffffff", "#c0e8ff", "#90c0e8"], "#ffffff", null); g.globalAlpha = 1;
-      [38, 42].forEach((i) => { const [a, b] = P(x + i, y + 7, z + 14); kutu(g, a - 2, b - 5, 5, 5, S); kutu(g, a - 1, b - 4, 3, 4, "#ffffff"); kutu(g, a - 1, b - 4, 3, 1, "#4c2410"); });
+      konturlu(g, (k) => [38, 44].forEach((i) => { const [a, b] = P(x + i, y + 7, z + 14); kutu(k, a - 1, b - 3, 3, 3, "#ffffff"); kutu(k, a + 1, b - 2, 1, 2, "#b8b8c8"); kutu(k, a - 1, b - 3, 3, 1, "#6c3c1c"); kutu(k, a + 2, b - 2, 1, 1, "#d0d0dc"); }));
     });
-    this.oynar(x + 48, y + 14, (g, t) => { const [a, b] = this.P(x + 19, y + 10, z + 17); for (let i = 0; i < 4; i++) { const u = (t / 900 + i / 4) % 1; g.globalAlpha = 0.5 * (1 - u); nokta(g, [a + Math.round(Math.sin(u * 7 + i) * 2), b - Math.round(u * 14)], "#ffffff", 2, 1); } g.globalAlpha = 1; });
+    this.oynar(x + 48, y + 14, (g, t) => { const [a, b] = this.P(x + 20.5, y + 10, z + 18); for (let i = 0; i < 4; i++) { const u = (t / 900 + i / 4) % 1; g.globalAlpha = 0.5 * (1 - u); nokta(g, [a + Math.round(Math.sin(u * 7 + i) * 2), b - Math.round(u * 14)], "#ffffff", 2, 1); } g.globalAlpha = 1; });
   }
   toplanti(x, y, z) {
     const tab = (a, b) => this.esya(a - 4, b - 4, z, 8, 8, 9, (g, P) => { const [p, q] = P(a, b, z); kutu(g, p, q - 6, 1, 6, "#a0a0b0"); silindir(g, p, q - 6, 5, 2, ["#40c8b8", "#28988c", "#186460"], "#68e8d8"); }, { golge: 0.6 });
