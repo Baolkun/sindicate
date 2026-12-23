@@ -42,7 +42,7 @@ const BAYKUS = {
 const kirp = (l) => l.map((s, y) => (y === 5 ? s.replace(/[yk]/g, "d") : y === 4 || y === 6 ? s.replace(/y/g, "c") : s));
 const BAYKUS_R = { t: "#c88848", m: "#8c5428", d: "#5c3418", c: "#f0d8a8", l: "#a86c38", y: "#ffd830", k: "#101018", b: "#ff9020", o: "#ff9020" };
 const HABER = [
-  ["KEDİ", "BAŞKAN", "OLDU"], ["YAĞMUR", "YİNE", "YAĞDI"], ["ÇORBA", "ERKEN", "BİTTİ"], ["GÜVERCİN", "TERFİ", "ALDI"], ["KAHVE", "ALTIN", "OLDU"], ["MARTI", "SİMİT", "ÇALDI"], ["AY BUGÜN", "İZİNLİ", "ÇIKTI"], ["BALIKLAR", "GREVE", "GİTTİ"],
+  ["CAT", "ELECTED", "MAYOR"], ["RAIN", "RAINS", "AGAIN"], ["SOUP", "SOLD", "OUT"], ["PIGEON", "GETS", "PROMOTED"], ["COFFEE", "TURNS", "GOLD"], ["GULL", "STEALS", "BAGEL"], ["MOON", "TAKES", "DAY OFF"], ["FISH", "GO ON", "STRIKE"],
 ];
 const FOTO = [
   ["..k.k.k.....", "..kgkgk.....", "..kkkkk..k..", "..k.k.k...k.", "..kkgkk...k.", "...kkk...k..", "..kkkkkkkk..", "..kkkkkkkk..", "..k.kk.kkk.."],
@@ -160,7 +160,7 @@ export function surprizler(sahne, dis) {
       }
       if (e < 4500) { kure(g, a - 6, b - 30, 6, 4, G, n + 21, 0.7); kure(g, a + 6, b - 30, 6, 4, G, n + 25, 0.7); kure(g, a, b - 28, 7, 4, G, n + 29, 0.7); }
       for (let j = 0; j < 11; j++) { const u = o.don === null ? ara(e, j * 90, 1500 + j * 130) : (j + 1) / 12; if (u <= 0 || u >= 1) continue; const px = a + (karisik(j, n) - 0.5) * 34 + Math.sin(u * 9 + j) * 4, py = b - 44 + karisik(j, 3) * 16 + u * (30 + karisik(j, 5) * 14), d = Math.floor(u * 8 + j) % 2; kutu(g, px - 1, py - 1, 4 - d, 3 + d, S); kutu(g, px, py, 2 - d, 1 + d, G[2 + (j % 2)]); }
-    }]], (g, e, o) => { if (o.don === null && e > 2300 && e < 3800) balon(g, W, "hu huu", a, b - 48); });
+    }]], (g, e, o) => { if (o.don === null && e > 2300 && e < 3800) balon(g, W, "hoo hoo", a, b - 48); });
   });
 
   hepsi("logar").forEach(([x, y], i) => {
@@ -191,7 +191,7 @@ export function surprizler(sahne, dis) {
         kisi(g, sapkali ? SAPKALI : KEL, px, py, e > 5100 ? gir : cik, yuruyor ? "yuru" : "dur", Math.floor(e / 95)); g.globalAlpha = 1;
         if (!sapkali && e > 2350) { const p = Math.floor(e / 180) % 4; if (p < 2) { const m = px - yon * 1; kutu(g, m, py - 28 - p, 1, 5, "#ffffff"); kutu(g, m - 2, py - 26 - p, 5, 1, "#ffffff"); } }
         if (e > 3100 && !sapkali) { const u = ara(e, 3100, 3700), [qx, qy] = yer(2, 20); sapka(g, Math.round(qx + (px - qx) * u), Math.round(qy + (py - 24 - qy) * u - Math.sin(u * Math.PI) * 16)); }
-      }]], (g, e) => { const [px, py] = yer(15); if (e > 2450 && e < 3200) balon(g, W, "saçım?", px, py - 27); if (e > 3950 && e < 5000) balon(g, W, "oh be!", px, py - 29, "#ffe48c"); });
+      }]], (g, e) => { const [px, py] = yer(15); if (e > 2450 && e < 3200) balon(g, W, "my hair?", px, py - 27); if (e > 3950 && e < 5000) balon(g, W, "phew!", px, py - 29, "#ffe48c"); });
     }
   }
 
@@ -205,7 +205,7 @@ export function surprizler(sahne, dis) {
       else basla(ad, n === 3 ? 1900 : 1500, 700, [[0, n === 3 ? "arkada" : "tus"]], { n });
     }, [], (g, e, o) => {
       const kalp = cikart("kalp", KALP, KALP_R), koy = (bas, dx) => { const u = ara(e, bas, bas + 1300); if (u <= 0 || u >= 1) return; g.globalAlpha = 1 - ara(u, 0.75, 1); g.drawImage(kalp, Math.round(a - 6 + dx + Math.sin(u * 7 + dx) * 3), Math.round(b - 16 - u * 20)); g.globalAlpha = 1; };
-      if (o.n === 3) { balon(g, W, "mırr", a - 2, b - 9, "#ffe0ec", "#a01c50"); return; }
+      if (o.n === 3) { balon(g, W, "purr", a - 2, b - 9, "#ffe0ec", "#a01c50"); return; }
       if (o.n < 5) { for (let i = 0; i < Math.min(3, o.n); i++) koy(i * 90, [0, -9, 8][i]); return; }
       const in1 = yumusak(ara(e, 0, 700)) * (1 - yumusak(ara(e, 2700, 3300))), isirik = e < 1500 ? 0 : e < 1950 ? 1 : e < 2400 ? 2 : 3, py = Math.round(b - 8 - (1 - in1) * 70), px = a - 20 + (o.don === null && e < 1500 ? Math.round(Math.sin(e / 160) * 1.5) : 0), c = cikart("balik", BALIK, BALIK_R), q = cikart("kilcik", KILCIK, KILCIK_R);
       kutu(g, a - 13, 0, 1, Math.max(0, py), "#d0d0e8"); kutu(g, a - 14, py - 1, 3, 2, "#a0a0b8");
@@ -221,7 +221,7 @@ export function surprizler(sahne, dis) {
       if (!acil) { const f = Math.floor((e < 1000 ? e : e - 4950) / 75) % 4, [w, h] = [[17, 11], [11, 9], [5, 13], [11, 9]][f], m = f === 1 ? 0.5 : f === 3 ? -0.5 : 0; for (let i = 0; i < w; i++) { const q = Y + Math.round((i - w / 2) * m); kutu(g, X - w / 2 + i, q - h, 1, h, S); if (i && i < w - 1) { kutu(g, X - w / 2 + i, q - h + 1, 1, h - 2, f % 2 ? "#dccfa8" : "#f8f0d8"); if (f !== 2) { kutu(g, X - w / 2 + i, q - h + 3, 1, 1, "#2c2430"); kutu(g, X - w / 2 + i, q - h + 6, 1, 1, "#8c8474"); } } } return; }
       const s = Y - 38 + (o.don === null ? Math.round(Math.sin(e / 420)) : 0);
       sayfaBas(g, o.sol, X, s, acil, -1); sayfaBas(g, o.sag, X, s, acil, 1); kutu(g, X - 1, s, 2, 70, "#a89c78"); kutu(g, X - 1, s - 1, 2, 1, S); kutu(g, X - 1, s + 69, 2, 1, S);
-      if (acil === 1) { const bas = "GECE", y0 = s - 30; egikYaz(g, bas, X - 60 + Math.round((57 - genislik(bas)) / 2), y0 + 4 + Math.round((57 - genislik(bas)) / 4), "#b01c30", 0.5); HABER[o.n].forEach((m, i) => { const p = Math.round((57 - genislik(m)) / 2); egikYaz(g, m, X - 60 + p, y0 + 20 + i * 12 + Math.round(p / 2), "#201820", 0.5); }); }
+      if (acil === 1) { const bas = "NIGHT", y0 = s - 30; egikYaz(g, bas, X - 60 + Math.round((57 - genislik(bas)) / 2), y0 + 4 + Math.round((57 - genislik(bas)) / 4), "#b01c30", 0.5); HABER[o.n].forEach((m, i) => { const p = Math.round((57 - genislik(m)) / 2); egikYaz(g, m, X - 60 + p, y0 + 20 + i * 12 + Math.round(p / 2), "#201820", 0.5); }); }
     });
     yildizCiz("gazete", a, b - 56);
   });
@@ -253,7 +253,7 @@ export function surprizler(sahne, dis) {
       for (let i = 0; i < 3; i++) { const u = (e / 620 + i / 3) % 1, m = cx - 4 - u * 26, n = cy + 5 - u * 13 + u * u * 26; kutu(g, m - 1, n - 1, 4, 4, S); kutu(g, m, n, 2, 2, "#ffd840"); kutu(g, m, n, 1, 1, "#fff8c0"); }
     });
     kosan(66, (g, p, q, kare, z) => { kisi(g, POLIS, p, q, "gd", "kos", kare); kutu(g, p - 1, q - 14 + z, 2, 2, "#ffd840"); kutu(g, p + 4, q - 19 + z, 3, 2, S); kutu(g, p + 4, q - 19 + z, 2, 1, "#e8e8f4"); });
-    l.push({ ad: "devriye", kutu: null, tik() {}, oynuyor: () => oynuyor("devriye"), ciz: cizer("devriye", (g, e) => { const X = kos(e, 66), [p, q] = P(X, y + 4); if (e > 500 && p > 10 && !biten(X) && (e < 2600 || e > 3600)) balon(g, W, e < 2600 ? "DUR!" : "düüüt!", p, q - 31, "#c8e0ff"); }) });
+    l.push({ ad: "devriye", kutu: null, tik() {}, oynuyor: () => oynuyor("devriye"), ciz: cizer("devriye", (g, e) => { const X = kos(e, 66), [p, q] = P(X, y + 4); if (e > 500 && p > 10 && !biten(X) && (e < 2600 || e > 3600)) balon(g, W, e < 2600 ? "STOP!" : "tweet!", p, q - 31, "#c8e0ff"); }) });
   });
 
   hepsi("posta").slice(0, 1).forEach(([x, y]) => {
@@ -284,7 +284,7 @@ export function surprizler(sahne, dis) {
     }], [P.derin(kx, ky) + 12, (g, e, o) => {
       if (o.disko) return;
       const u = ara(e, 0, 260), yay = u < 1 ? u * 1.25 : 1 + 0.25 * Math.max(0, 1 - (e - 260) / 160), h = Math.round(20 * yay * (1 - yumusak(ara(e, 3700, 4000)))); if (h < 2) return;
-      const [p, q] = [a - 6, b], m = "BASMA!", en = genislik(m) + 12, c = resimler.get("levha") || (() => { const t = tuval(en, 21), k = t.getContext("2d"); kutu(k, 0, 0, en, 21, S); kutu(k, 1, 1, en - 2, 19, "#ffd840"); kutu(k, 1, 1, en - 2, 1, "#fff8c0"); for (let i = 1; i < en - 1; i++) for (const j of [2, 3, 17, 18]) if ((i + j) % 8 < 4) kutu(k, i, j, 1, 1, "#201820"); kutu(k, 1, 19, en - 2, 1, "#b88410"); resimler.set("levha", t); return t; })();
+      const [p, q] = [a - 6, b], m = "DON'T!", en = genislik(m) + 12, c = resimler.get("levha") || (() => { const t = tuval(en, 21), k = t.getContext("2d"); kutu(k, 0, 0, en, 21, S); kutu(k, 1, 1, en - 2, 19, "#ffd840"); kutu(k, 1, 1, en - 2, 1, "#fff8c0"); for (let i = 1; i < en - 1; i++) for (const j of [2, 3, 17, 18]) if ((i + j) % 8 < 4) kutu(k, i, j, 1, 1, "#201820"); kutu(k, 1, 19, en - 2, 1, "#b88410"); resimler.set("levha", t); return t; })();
       kutu(g, p - 2, q - h, 4, h, S); kutu(g, p - 1, q - h, 1, h, "#d8d8e8"); kutu(g, p, q - h, 1, h, "#80809c");
       const sx = Math.round(p - en / 2), sy = q - h - 21 - Math.round(en / 4), n = [sx, sy];
       yapistir(g, Object.assign(() => n, { a: P.a, b: P.b }), c, "x", 0, 0, 0); egikYaz(g, m, sx + 6, sy + 10, "#201820", 0.5);
@@ -318,7 +318,7 @@ export function surprizler(sahne, dis) {
       ad, oynuyor: () => oynuyor(ad),
       kutu: () => { ilk(sonda, dis.sakin.matches ? 0 : Date.now() % 1e8); const v = [sonda.x + 26, sonda.y + 24, 50, 40]; return sahnede(v) ? v : null; },
       tik: () => { if (!oynuyor(ad) || simdi() - oyun.get(ad).t0 > 600) basla(ad, 1500, 300, [[0, "vcrdur"]]); },
-      ciz: cizer(ad, (g) => { if (son[0]) balon(g, W, cesit === "taksi" ? "BOŞ!" : cesit === "van" ? "DAAAT!" : "DÜT!", son[0] + 52, son[1] + 25, cesit === "taksi" ? "#ffe070" : "#fff4dc"); }),
+      ciz: cizer(ad, (g) => { if (son[0]) balon(g, W, cesit === "taksi" ? "TAXI!" : cesit === "van" ? "HOOONK!" : "BEEP!", son[0] + 52, son[1] + 25, cesit === "taksi" ? "#ffe070" : "#fff4dc"); }),
     });
   });
   return l;
