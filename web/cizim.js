@@ -38,9 +38,10 @@ export function cizgi(g, [x0, y0], [x1, y1], renk) {
 
 export function blok(g, P, x, y, z, w, d, h, [u, s, r], parlak, cerceve = S) {
   const A = P(x, y, z + h), B = P(x + w, y, z + h), C = P(x + w, y + d, z + h), D = P(x, y + d, z + h), E = P(x, y + d, z), F = P(x + w, y + d, z), G = P(x + w, y, z);
-  cokgen(g, [A, B, C, D], u); cokgen(g, [D, C, F, E], s); cokgen(g, [C, B, G, F], r);
-  if (cerceve) [[A, B], [B, G], [G, F], [F, E], [E, D], [D, A]].forEach(([p, q]) => cizgi(g, p, q, cerceve));
+  const sag = ([a, b]) => [a + 1, b];
+  cokgen(g, [A, B, sag(B), sag(C), C, D, sag(D), sag(A)], u); cokgen(g, [D, C, F, E], s); cokgen(g, [sag(C), sag(B), B, G, F, C], r);
   if (parlak) { cizgi(g, D, C, parlak); cizgi(g, C, B, parlak); }
+  if (cerceve) [[A, B], [B, G], [G, F], [F, E], [E, D], [D, A]].forEach(([p, q]) => cizgi(g, p, q, cerceve));
 }
 
 export const yuzey = (g, P, x, y, z, w, d, r, r2, o) => cokgen(g, [P(x, y, z), P(x + w, y, z), P(x + w, y + d, z), P(x, y + d, z)], r, r2, o);
