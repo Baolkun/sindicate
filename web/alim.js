@@ -2,6 +2,13 @@ import { ayar, bolumBul } from "./bolumler.js";
 import { cogul, temizle } from "./yazi.js";
 
 const SURE = 3600000;
+const HATA = {
+  izin: "This needs your permission once: turn on Sindicate in System Settings > Privacy & Security > Accessibility, then press Hire again. The task is also on the clipboard.",
+  taslak: "Not hired: there is an unfinished draft on the new session page in Claude. Send or delete it, then try again.",
+  klasor: "Not hired: Claude did not switch to this folder. Check that the folder still exists, then try again.",
+  bulunamadi: "Not hired: the new session page did not open in Claude. Wait a moment and try again.",
+  yarim: "The task was typed in Claude but the session did not start. Check Claude before you try again.",
+};
 const oku = () => { try { const l = JSON.parse(localStorage.getItem("alim")); return Array.isArray(l) ? l : []; } catch { return []; } };
 
 export const adres = (klasor, metin) => "claude://code/new?" + (klasor ? "folder=" + encodeURIComponent(klasor) + "&" : "") + "q=" + encodeURIComponent(metin);
@@ -32,35 +39,36 @@ export function alimKur(dis) {
     secili = id;
     for (const b of secenekler.children) b.setAttribute("aria-pressed", b.dataset.id === id);
     klasor.value = liste.find((k) => k.yol && bolumBul({ id: "", ad: "", klasor: k.ad, proje: "" }) === id)?.yol || "";
+    dugmeler();
   }
-  function dugmeler() { bitti.disabled = suruyor || !metin.value.trim(); }
+  function dugmeler() { bitti.disabled = suruyor || !klasor.value || !metin.value.trim(); metin.disabled = klasor.disabled = suruyor; bitti.textContent = suruyor ? "Hiring…" : "Hire"; }
 
   async function ac() {
     if (!kok.hidden) return kapat();
     dis.acilirken();
     kok.hidden = false; hata.textContent = ""; dis.efekt("ac"); dugmeler();
     secenekler.replaceChildren(...ayar.bolumler.map((b) => { const d = Object.assign(document.createElement("button"), { type: "button", textContent: b.ad }); d.dataset.id = b.id; d.style.setProperty("--g", b.renk); d.onclick = () => { sec(b.id); dis.efekt("ac"); }; return d; }));
-    const doldur = () => { klasor.replaceChildren(new Option("Choose in Claude", ""), ...liste.filter((k) => k.yol).map((k) => new Option(`${temizle(k.ad) || k.ad} (${cogul(k.n, "session")})`, k.yol))); sec(ayar.bolumler.some((b) => b.id === secili) ? secili : ayar.bolumler[0].id); };
+    const doldur = () => { klasor.replaceChildren(new Option("Choose a folder", ""), ...liste.filter((k) => k.yol).map((k) => new Option(`${temizle(k.ad) || k.ad} (${cogul(k.n, "session")})`, k.yol))); sec(ayar.bolumler.some((b) => b.id === secili) ? secili : ayar.bolumler[0].id); };
     doldur(); metin.focus();
     const c = await fetch("/bolumler", { headers: { "X-Kontrol": "1" } }).catch(() => null), v = c?.ok && await c.json().catch(() => null);
-    if (v) { liste = v.klasorler; doldur(); } else hata.textContent = "Could not read your folders. You can still choose one in Claude.";
+    if (v) { liste = v.klasorler; doldur(); } else hata.textContent = "Could not read your folders. Close this panel and try again.";
   }
   function kapat() { if (kok.hidden) return; kok.hidden = true; dis.efekt("kapat"); }
 
   $("form").onsubmit = async (e) => {
     e.preventDefault();
     const m = metin.value.trim(), yol = klasor.value;
-    if (!m || suruyor) return;
+    if (!m || !yol || suruyor) return;
     suruyor = true; dugmeler(); hata.textContent = "";
-    const is = { bolum: secili, klasor: yol.split("/").pop(), damga: dis.damga(m), zaman: Date.now() }, a = adres(yol, m);
-    let s = "acildi";
-    if (dis.kopru) s = await dis.kopru.postMessage({ yeni: a }).catch(() => "hata"); else location.href = a;
+    const is = { bolum: secili, klasor: yol.split("/").pop(), damga: dis.damga(m), zaman: Date.now() };
+    let s = "gonderildi";
+    if (dis.kopru) s = await dis.kopru.postMessage({ klasor: yol, metin: m }).catch(() => "hata"); else location.href = adres(yol, m);
     suruyor = false; dugmeler();
-    if (s !== "acildi") { hata.textContent = "Could not open Claude. Is the Claude app installed?"; return; }
-    localStorage.setItem("alim", JSON.stringify([...oku(), is].slice(-20)));
+    if (s === "gonderildi" || s === "yarim") localStorage.setItem("alim", JSON.stringify([...oku(), is].slice(-20)));
+    if (s !== "gonderildi") { if (kok.hidden) { dis.acilirken(); kok.hidden = false; } hata.textContent = HATA[s] ?? "Not hired. Try again."; return; }
     metin.value = ""; kok.hidden = true; dis.efekt("tamam");
   };
-  metin.oninput = dugmeler;
+  metin.oninput = klasor.onchange = dugmeler;
   metin.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
   $("#avazgec").onclick = kapat;
 
