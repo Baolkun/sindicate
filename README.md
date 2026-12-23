@@ -115,3 +115,7 @@ python3 sunucu.py --kapi 8793
 ```
 
 After the last command, open `http://127.0.0.1:8793` in your browser. The drawings are in `web/`, in plain JavaScript with no packages. File and variable names in the code are in Turkish.
+
+## License
+
+[MIT](LICENSE)
