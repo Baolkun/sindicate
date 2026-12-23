@@ -162,6 +162,11 @@ export function dukkanIci(tur, w, h) {
 }
 
 export function berberDiregi(g, x, y, t) {
-  kutu(g, x - 3, y - 19, 7, 19, S); kutu(g, x - 2, y - 18, 5, 2, "#e8e8f4"); kutu(g, x - 2, y - 3, 5, 2, "#a0a0b8");
-  for (let j = 0; j < 13; j++) for (let i = 0; i < 5; i++) { const k = Math.floor((i + j + t / 130) / 3) % 4; kutu(g, x - 2 + i, y - 16 + j, 1, 1, k === 0 ? "#e83048" : k === 2 ? "#3870e8" : i === 4 ? "#c8d0e8" : "#ffffff"); }
+  const e = [0, 1, 1, 1, 0];
+  for (let i = -3; i <= 3; i++) kutu(g, x + i, y - 20 + (Math.abs(i) === 3 ? 1 : 0), 1, Math.abs(i) === 3 ? 18 : 21, S);
+  for (let i = 0; i < 5; i++) {
+    const u = x - 2 + i, v = y + e[i] - 1;
+    for (let j = 0; j < 13; j++) { const k = Math.floor((i + j + t / 130) / 3) % 4; kutu(g, u, v - 15 + j, 1, 1, k === 0 ? "#e83048" : k === 2 ? "#3870e8" : i === 4 ? "#c8d0e8" : "#ffffff"); }
+    for (const j of [2, 17]) kutu(g, u, v - j, 1, 2, i === 1 ? "#ffffff" : i > 2 ? "#8888a0" : "#c8c8d8"); kutu(g, u, y - 20 + 1 - e[i], 1, 1 + 2 * e[i], "#f4f4fc");
+  }
 }

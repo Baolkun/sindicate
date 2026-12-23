@@ -107,6 +107,10 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
         guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == "127.0.0.1" else { return replyHandler("hata", nil) }
         if m.name == "tv" { return tv.emir(m.body as? [String: Any] ?? [:]) { replyHandler($0, nil) } }
+        if let a = (m.body as? [String: String])?["yeni"] {
+            guard a.hasPrefix("claude://code/new?"), let u = URL(string: a) else { return replyHandler("hata", nil) }
+            return replyHandler(NSWorkspace.shared.open(u) ? "acildi" : "hata", nil)
+        }
         guard let d = m.body as? [String: String], let id = d["id"], let metin = d["metin"] else { return replyHandler("hata", nil) }
         ortme(false)
         sira.async {

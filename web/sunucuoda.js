@@ -1,4 +1,4 @@
-import { S, tuval, kutu, cizgi, blok, yuzey, duvarX, duvarY, yapistir, neon, karis, silindir } from "./cizim.js";
+import { S, tuval, kutu, cizgi, blok, yuzey, duvarX, duvarY, kasali, neon, karis, silindir } from "./cizim.js";
 import { karma, koyult } from "./kisi.js";
 import { karo } from "./esyalar.js";
 import { Isik } from "./ag.js";
@@ -69,7 +69,7 @@ export function sunucuOdasi(sahne) {
   sahne.kenar(x, y, w, d, z, [x + 5, x + 29]); sahne.merdiven(x + 7, 20, y + d, z, 4, 14);
 
   const c = neon("SERVER", RENK), bas = x + w - c.width, [px, py] = P(bas, y, z + 84);
-  sahne.esya(bas, y, z + 84 - c.height, c.width, 1, c.height, (g) => { [0.2, 0.8].forEach((o) => { const u = c.width * o; kutu(g, px + u, py + u * 0.5 + c.height - 8, 2, 14, "#8c8ca4"); }); yapistir(g, P, c, "x", bas, y, z + 84); }, { golge: 0, one: -3 });
+  sahne.esya(bas, y, z + 84 - c.height, c.width, 1, c.height, (g) => { [0.2, 0.8].forEach((o) => { const u = c.width * o; kutu(g, px + u - 1, py + u * 0.5 + c.height - 8, 4, 14, S); kutu(g, px + u, py + u * 0.5 + c.height - 8, 1, 13, "#c8c8dc"); kutu(g, px + u + 1, py + u * 0.5 + c.height - 8, 1, 13, "#606078"); }); kasali(g, P, c, "x", bas, y, z + 84, RENK); }, { golge: 0, one: -3 });
   for (let i = 6; i < c.width - 6; i += 16) sahne.isaretler.push([px + i, py + Math.round(i * 0.5) + 5, Math.min(16, c.width - 6 - i), c.height - 10]);
   const [ha, hb] = P(M[0], M[1], z + 8);
   sahne.isaretler.push([ha - 44, hb - 74, 88, 70]);

@@ -239,8 +239,25 @@ class BolumTesti(unittest.TestCase):
         b = {"id": "a", "ad": "OKUL", "renk": "#ff00aa", "tema": "ogrenme"}
         iyi = {"bolumler": [b], "klasorler": {"tez": "a"}, "varsayilan": "a"}
         self.assertTrue(sunucu.ayar_uygun(iyi))
-        for kotu in (None, [], {}, {**iyi, "bolumler": []}, {**iyi, "bolumler": [b, b]}, {**iyi, "bolumler": [{**b, "renk": "red"}]}, {**iyi, "bolumler": [{**b, "ad": "x" * 13}]}, {**iyi, "klasorler": {"tez": "yok"}}, {**iyi, "varsayilan": "yok"}):
+        for kotu in (None, [], {}, {**iyi, "bolumler": []}, {**iyi, "bolumler": [b, b]}, {**iyi, "bolumler": [{**b, "renk": "red"}]}, {**iyi, "bolumler": [{**b, "ad": "x" * 13}]}, {**iyi, "klasorler": {"tez": "yok"}}, {**iyi, "varsayilan": "yok"}, {**iyi, "kisiler": []}, {**iyi, "kisiler": {"local_1": 3}}):
             self.assertFalse(sunucu.ayar_uygun(kotu), kotu)
+
+    def test_gorev_yalniz_kisiyi_degistirir(self):
+        with tempfile.TemporaryDirectory() as k:
+            yol = os.path.join(k, "bolumler.json")
+            self.assertFalse(sunucu.gorev_yaz(yol, "local_1", "a"))
+            self.assertFalse(os.path.exists(yol))
+            iyi = {"bolumler": [{"id": i, "ad": i, "renk": "#ff00aa", "tema": "oyun"} for i in "ab"], "klasorler": {"tez": "a"}, "varsayilan": "a"}
+            sunucu.yaz_json(yol, iyi)
+            self.assertTrue(sunucu.gorev_yaz(yol, "local_1", "a"))
+            self.assertTrue(sunucu.gorev_yaz(yol, "local_1", "b"))
+            self.assertEqual(sunucu.json_oku(yol), {**iyi, "kisiler": {"local_1": "b"}})
+            for kimlik, bolum in (("local_2", "yok"), ("", "a"), (5, "a"), ("local_2", None)):
+                self.assertFalse(sunucu.gorev_yaz(yol, kimlik, bolum))
+            self.assertEqual(sunucu.json_oku(yol)["kisiler"], {"local_1": "b"})
+            for i in range(510):
+                sunucu.gorev_yaz(yol, f"local_{i}", "a")
+            self.assertEqual(len(sunucu.json_oku(yol)["kisiler"]), 500)
 
     def test_klasor_sayilari(self):
         with tempfile.TemporaryDirectory() as k:
@@ -251,7 +268,7 @@ class BolumTesti(unittest.TestCase):
                         f.write('{"type": "x"}\n' + json.dumps({"cwd": yer}) + "\n")
             eski, sunucu.PROJELER = sunucu.PROJELER, k
             try:
-                self.assertEqual(sunucu.Klasorler().ver([{"proje": "yan"}, {"proje": "tez"}, {"proje": ""}]), [{"ad": "tez", "n": 3}, {"ad": "yan", "n": 1}])
+                self.assertEqual(sunucu.Klasorler().ver([{"proje": "yan"}, {"proje": "tez"}, {"proje": ""}]), [{"ad": "tez", "n": 3, "yol": "/u/Projects/tez"}, {"ad": "yan", "n": 1, "yol": ""}])
             finally:
                 sunucu.PROJELER = eski
 

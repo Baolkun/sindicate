@@ -33,7 +33,7 @@ export function oner(klasorler) {
 
 export function gecerli(a) {
   const metin = (s, n) => typeof s === "string" && s.trim() && s.length <= n;
-  if (!a || !Array.isArray(a.bolumler) || !a.bolumler.length || a.bolumler.length > EN_COK || typeof a.klasorler !== "object" || !a.klasorler) return false;
+  if (!a || !Array.isArray(a.bolumler) || !a.bolumler.length || a.bolumler.length > EN_COK || typeof a.klasorler !== "object" || !a.klasorler || (a.kisiler !== undefined && (typeof a.kisiler !== "object" || !a.kisiler))) return false;
   return a.bolumler.every((b) => b && metin(b.id, 24) && metin(b.ad, 12) && /^#[0-9a-f]{6}$/i.test(b.renk) && Object.hasOwn(TEMA, b.tema)) && a.bolumler.some((b) => b.id === a.varsayilan);
 }
 
@@ -43,7 +43,16 @@ export function bolumKur(a) {
   for (const b of a.bolumler) BOLUM[b.id] = [b.ad, b.renk, b.tema];
 }
 
+export const elle = (id) => (ayar.kisiler && Object.hasOwn(ayar.kisiler, id) && Object.hasOwn(BOLUM, ayar.kisiler[id]) ? ayar.kisiler[id] : null);
+export function ata(id, bolum) {
+  const { [id]: eski, ...kalan } = ayar.kisiler || {};
+  ayar.kisiler = bolum ? { ...kalan, [id]: bolum } : kalan;
+  return eski;
+}
+
 export function bolumBul(o) {
+  const atanmis = elle(o.id);
+  if (atanmis) return atanmis;
   const v = ayar.varsayilan, atanan = (k) => (k && Object.hasOwn(ayar.klasorler, k) && BOLUM[ayar.klasorler[k]] ? ayar.klasorler[k] : null), k = atanan(o.klasor), p = atanan(o.proje);
   if (k && k !== v) return k;
   if (p && p !== v) return p;

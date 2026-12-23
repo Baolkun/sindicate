@@ -46,6 +46,16 @@ export const ARSA = {
   },
 };
 export const BOYA_SIRASI = ["F", "A", "E", "B", "C", "D"];
+export function arsaBul(P, x, y, dolu) {
+  const [ox, oy] = P(0, 0, 0), yer = (z) => { const p = x - ox, q = (y - oy + z) * 2; return [(p + q) / 2, (q - p) / 2]; };
+  for (const ad of [...BOYA_SIRASI].reverse()) {
+    const a = ARSA[ad];
+    if (!dolu[ad] || ![0, a.z / 2, a.z, a.z + 22, a.z + 44].some((z) => { const [i, j] = yer(z); return i >= a.x && i <= a.x + a.w && j >= a.y && j <= a.y + a.d; })) continue;
+    const [i, j] = yer(a.z), sinir = (n, b, u) => Math.max(b + 6, Math.min(b + u - 6, n));
+    return { id: dolu[ad], x: sinir(i, a.x, a.w), y: sinir(j, a.y, a.d), z: a.z };
+  }
+  return null;
+}
 const PAY_SIRASI = ["A", "C", "D", "B", "E", "F"];
 
 export const paylas = () => Object.fromEntries(ayar.bolumler.map((b, i) => [PAY_SIRASI[i], b.id]));

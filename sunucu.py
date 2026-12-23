@@ -529,7 +529,23 @@ def ayar_uygun(a):
     if not all(isinstance(b, dict) and metin(b.get("id"), 24) and metin(b.get("ad"), 12) and metin(b.get("tema"), 24) and re.fullmatch(r"#[0-9a-fA-F]{6}", str(b.get("renk"))) for b in a["bolumler"]):
         return False
     kimler = [b["id"] for b in a["bolumler"]]
+    kisiler = a.get("kisiler", {})
+    if not isinstance(kisiler, dict) or not all(metin(k, 128) and metin(v, 24) for k, v in kisiler.items()):
+        return False
     return len(set(kimler)) == len(kimler) and a.get("varsayilan") in kimler and all(metin(k, 255) and v in kimler for k, v in a["klasorler"].items())
+
+
+def gorev_yaz(yol, kimlik, bolum):
+    with BOLUM_KILIDI:
+        a = json_oku(yol)
+        if not ayar_uygun(a) or bolum not in [b["id"] for b in a["bolumler"]]:
+            return False
+        kisiler = {k: v for k, v in a.get("kisiler", {}).items() if k != kimlik}
+        yeni = {**a, "kisiler": dict([*kisiler.items(), (kimlik, bolum)][-500:])}
+        if not ayar_uygun(yeni):
+            return False
+        yaz_json(yol, yeni)
+        return True
 
 
 class Klasorler:
@@ -557,7 +573,7 @@ class Klasorler:
         return ilk
 
     def ver(self, oturumlar):
-        say = Counter()
+        say, yerler = Counter(), {}
         for yol in glob.glob(os.path.join(PROJELER, "*")):
             dosyalar = []
             for d in glob.glob(os.path.join(glob.escape(yol), "*.jsonl")):
@@ -571,11 +587,13 @@ class Klasorler:
                 self.kap[yol] = self.yeri(yol, dosyalar)
             yer = self.kap[yol].rstrip("/")
             if yer and yer != EV and "/scratch-workspaces/" not in yer and "/worktrees/" not in yer:
-                say[os.path.basename(yer)] += len(dosyalar)
+                ad = os.path.basename(yer)
+                say[ad] += len(dosyalar)
+                yerler[ad] = max(yerler.get(ad, (0, "")), (len(dosyalar), yer))
         for o in oturumlar:
             if o["proje"] and o["proje"] not in say:
                 say[o["proje"]] = 1
-        return [{"ad": k, "n": n} for k, n in say.most_common(200)]
+        return [{"ad": k, "n": n, "yol": yerler.get(k, (0, ""))[1]} for k, n in say.most_common(200)]
 
 
 class Arsiv:
@@ -609,6 +627,7 @@ class Arsiv:
             return {**veri, "oturumlar": [o for o in veri["oturumlar"] if o["id"] not in self.kayit], "arsiv": [{"id": o["id"], "ad": o["ad"]} for o in icerde]}
 
 
+BOLUM_KILIDI = threading.Lock()
 OKUYUCU = Okuyucu()
 ARSIVCI = Arsiv(ARSIV)
 
@@ -629,17 +648,18 @@ class Istek(BaseHTTPRequestHandler):
                 a = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 256 << 10)))
                 if not ayar_uygun(a):
                     return self.send_error(400)
-                yaz_json(BOLUMLER, a)
+                with BOLUM_KILIDI:
+                    yaz_json(BOLUMLER, a)
             except ValueError:
                 return self.send_error(400)
             except OSError:
                 return self.send_error(500)
             return self.ver(b"{}", "application/json")
-        if self.path != "/arsiv":
+        if self.path not in ("/arsiv", "/gorev"):
             return self.send_error(404)
         try:
             d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)))
-            tamam = ARSIVCI.degistir(str(d["id"]), d["ekle"] is True, OKUYUCU.durum()["oturumlar"])
+            tamam = gorev_yaz(BOLUMLER, d["id"], d["bolum"]) if self.path == "/gorev" else ARSIVCI.degistir(str(d["id"]), d["ekle"] is True, OKUYUCU.durum()["oturumlar"])
         except (ValueError, KeyError, TypeError):
             return self.send_error(400)
         except OSError:

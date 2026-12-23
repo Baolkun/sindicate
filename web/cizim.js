@@ -52,16 +52,53 @@ export function yapistir(g, P, c, eksen, bas, sabit, zUst) {
   for (let i = 0; i < c.width; i++) g.drawImage(c, i, 0, 1, c.height, px + i, py + Math.round(i * e), 1, c.height);
 }
 
+export function konturlu(g, ciz) {
+  const c = tuval(g.canvas.width, g.canvas.height), k = c.getContext("2d"); k.setTransform(g.getTransform()); ciz(k); k.resetTransform();
+  g.save(); g.resetTransform(); g.drawImage(cevrele(c), 0, 0); g.restore();
+}
+export function disk3(g, P, eksen, u, sabit, z, r, renk) {
+  const R = Math.ceil(r), f = typeof renk === "function" ? renk : () => renk;
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const n = Math.hypot(i, j), k = n <= r + 0.3 && f(n, i, j); if (k) { const [a, b] = eksen === "x" ? P(u + i, sabit, z) : P(sabit, u + i, z); kutu(g, a, b - j, 1, 1, k); } }
+}
+export function boru(g, P, eksen, u, z, r, bas, son, [acik, orta, koyu], uc, egim = 0) {
+  for (let s = bas; s <= son; s += 0.5) disk3(g, P, eksen, u, s, z + (s - bas) * egim, r, (n, i, j) => (j > r * 0.35 ? acik : j > -r * 0.4 ? orta : koyu));
+  if (uc) disk3(g, P, eksen, u, son, z + (son - bas) * egim, r, uc);
+}
+export function donel(g, x, y, h, cap, renk) {
+  for (let j = 0; j < h; j++) {
+    const r = cap(j), [acik, orta, koyu] = renk(j);
+    for (let i = -Math.floor(r); i <= r; i++) { const e = Math.round(Math.sqrt(Math.max(0, 1 - (i / (r + 0.3)) ** 2)) * r * 0.5), o = r < 1 ? 0.4 : (i + r) / (2 * r); kutu(g, x + i, y - j - e, 1, 2 * e + 1, o < 0.16 ? orta : o < 0.44 ? acik : o < 0.72 ? orta : koyu); }
+  }
+}
+export function levha(g, P, c, eksen, bas, sabit, zUst, kalin, yan) {
+  const d = tuval(c.width, c.height), k = d.getContext("2d"); k.drawImage(c, 0, 0); k.globalCompositeOperation = "source-in"; kutu(k, 0, 0, c.width, c.height, yan);
+  for (let i = kalin; i > 0; i -= 0.5) yapistir(g, P, d, eksen, bas, sabit - i, zUst);
+  yapistir(g, P, c, eksen, bas, sabit, zUst);
+}
+export function ayaklar(g, P, x, y, z, h, r, renk) {
+  for (const [i, j] of [[-0.97, 0.26], [0.26, -0.97], [0.71, 0.71]]) { const p = P(x, y, z + h), q = P(x + i * r, y + j * r, z); cizgi(g, p, q, renk[1]); cizgi(g, [p[0] - 1, p[1]], [q[0] - 1, q[1]], renk[0]); }
+}
+
+export function kasali(g, P, c, eksen, bas, sabit, zUst, renk, kalin = 3, [kx, ky] = [6, 5]) {
+  const m = tuval(c.width, c.height), k = m.getContext("2d"), w = c.width - 2 * kx, h = c.height - 2 * ky;
+  kutu(k, kx + 1, ky, w - 2, h, koyult(renk, 0.32)); kutu(k, kx, ky + 1, w, h - 2, koyult(renk, 0.32)); kutu(k, kx + 1, ky, w - 2, 1, karis(renk, "#ffffff", 0.25));
+  konturlu(g, (q) => { for (let i = kalin; i > 0; i -= 0.5) yapistir(q, P, m, eksen, bas, sabit - i, zUst); });
+  yapistir(g, P, c, eksen, bas, sabit, zUst);
+}
+
 export function neon(metin, renk, kat = 2) {
-  const gw = genislik(metin) * kat, c = tuval(gw + 22, 7 * kat + 20), g = c.getContext("2d"), t = tuval(genislik(metin), 12), k = t.getContext("2d");
+  const gw = genislik(metin) * kat, gh = 7 * kat, c = tuval(gw + 22, gh + 20), g = c.getContext("2d"), t = tuval(genislik(metin), 12), k = t.getContext("2d");
   yaz(k, metin, 0, 3, renk);
-  g.imageSmoothingEnabled = false;
-  [[9, 0.05], [7, 0.08], [5, 0.14]].forEach(([p, a]) => { g.globalAlpha = a; kutu(g, 11 - p, 10 - p, gw + 2 * p, 7 * kat + 2 * p, renk); });
-  g.globalAlpha = 1;
-  kutu(g, 6, 5, gw + 10, 7 * kat + 10, S); kutu(g, 7, 6, gw + 8, 7 * kat + 8, renk); kutu(g, 8, 7, gw + 6, 7 * kat + 6, "#0a0614");
-  g.globalAlpha = 0.3; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([a, b]) => g.drawImage(t, 11 + a, 10 - 3 * kat + b, t.width * kat, 12 * kat));
-  g.globalAlpha = 1; g.drawImage(t, 11, 10 - 3 * kat, t.width * kat, 12 * kat);
-  const b = tuval(t.width, 12); yaz(b.getContext("2d"), metin, 0, 3, "#ffffff"); g.globalAlpha = 0.45; g.drawImage(b, 11, 10 - 3 * kat, t.width * kat, 12 * kat);
+  const px = k.getImageData(0, 0, t.width, 12).data, dolu = (i, j) => i >= 0 && j >= 0 && i < t.width && j < 12 && px[(j * t.width + i) * 4 + 3] > 0, X = 11, Y = 10 - 3 * kat, w = gw + 10, h = gh + 10;
+  const her = (fn) => { for (let j = 0; j < 12; j++) for (let i = 0; i < t.width; i++) if (dolu(i, j)) fn(X + i * kat, Y + j * kat, i, j); };
+  [[9, 0.05], [7, 0.08], [5, 0.14]].forEach(([p, a]) => { g.globalAlpha = a; kutu(g, 11 - p, 10 - p, gw + 2 * p, gh + 2 * p, renk); }); g.globalAlpha = 1;
+  kutu(g, 7, 5, w - 2, h, S); kutu(g, 6, 6, w, h - 2, S);
+  kutu(g, 7, 6, w - 2, h - 2, karis(renk, "#101020", 0.35)); kutu(g, 8, 6, w - 4, 1, karis(renk, "#ffffff", 0.65)); kutu(g, 7, 7, 1, h - 4, karis(renk, "#ffffff", 0.35)); kutu(g, 8, 4 + h - 1, w - 4, 1, karis(renk, "#101020", 0.6));
+  for (let j = 0; j < gh + 6; j++) for (let i = 0; i < gw + 6; i++) kutu(g, 8 + i, 7 + j, 1, 1, esik(i, j) < 0.55 - (j / (gh + 6)) * 0.75 ? karis(renk, "#0a0614", 0.72) : "#0a0614");
+  for (const [i, j] of [[9, 8], [gw + 12, 8], [9, gh + 11], [gw + 12, gh + 11]]) kutu(g, i, j, 1, 1, karis(renk, "#ffffff", 0.5));
+  her((x, y) => kutu(g, x + 1, y + 1, kat, kat, karis(renk, "#0a0614", 0.7)));
+  g.globalAlpha = 0.28; her((x, y) => { kutu(g, x - 1, y, kat + 2, kat, renk); kutu(g, x, y - 1, kat, kat + 2, renk); }); g.globalAlpha = 1;
+  her((x, y, i, j) => { kutu(g, x, y, kat, kat, karis(renk, "#ffffff", kat === 1 ? 0.45 : 0.3)); if (kat === 1) return; if (!dolu(i, j - 1)) kutu(g, x, y, kat, 1, karis(renk, "#ffffff", 0.85)); if (!dolu(i, j + 1)) kutu(g, x, y + kat - 1, kat, 1, renk); });
   return c;
 }
 

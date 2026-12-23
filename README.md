@@ -7,6 +7,8 @@ A Mac app that shows your Claude Code sessions as people working in a pixel art 
 ## What it does
 
 - **Departments.** On first launch it looks at your folders and suggests a city. You pick, name and color the departments. Up to six buildings can open, and the one at the top of the list gets the biggest building.
+- **Move people.** With no panel, map or monitor open, drag a person and drop them on another department. They keep that desk until you move them again.
+- **Hire.** The **hire** button starts a new session: pick a department and folder, write the task, then press Enter in Claude.
 - **Furniture from folder names.** Rooms are furnished by what your folders are called: a folder with `weather` in its name brings a globe, `music` a guitar, `shop` a shopping cart.
 - **Server room.** If you use Obsidian, your notes spin in the middle of the room. Click the room to open a map of your notes.
 - **The line.** Finished work comes to you one by one. Press "OK" and the next one steps up. You can also answer a session right there.
