@@ -2,7 +2,7 @@ import { S, tuval, kutu, karis } from "./cizim.js";
 import { cevrele, koyult } from "./kisi.js";
 import { yaz, genislik } from "./yazi.js";
 
-export const DESTEK = "";
+export const DESTEK = "https://github.com/sponsors/Baolkun";
 const X = 122, Y = 3, EN = 24, YUZ = 20, DIP = 3, PAY = 5;
 const GRUP = [["muzik", "efekt"], ["uzak", "yakin", "tam"], ["tv", "kur", "alim", "tur", "destek"], ["arsiv"]];
 const pencerede = () => !!window.webkit?.messageHandlers?.tv;
