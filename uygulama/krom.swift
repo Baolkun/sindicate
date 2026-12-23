@@ -18,6 +18,7 @@ final class Krom {
     var kod = ""
     var kimlikNo = ""
     var jsHal = "bilinmiyor"
+    var sonHata = 0
     var mesgul = false
     var tam = false
     var fare: Timer?
@@ -46,6 +47,8 @@ final class Krom {
         guard IOPMCopyAssertionsByProcess(&r) == kIOReturnSuccess, let d = r?.takeRetainedValue() as? [NSNumber: [[String: Any]]] else { return false }
         return (d[NSNumber(value: pid)] ?? []).contains { $0["AssertName"] as? String == "Video Wake Lock" }
     }
+
+    static func asil() -> NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: kimlik).first { $0.activationPolicy == .regular } }
 
     static func kutu(_ p: AXUIElement) -> CGRect? {
         guard let k = Gonderici.al(p, "AXPosition"), let b = Gonderici.al(p, "AXSize") else { return nil }
@@ -85,7 +88,7 @@ final class Krom {
             if acma == 1 { NSWorkspace.shared.openApplication(at: yol, configuration: NSWorkspace.OpenConfiguration()) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.getir(bitti) }
         }
-        guard let u = NSRunningApplication.runningApplications(withBundleIdentifier: Self.kimlik).first else { return bekleAc() }
+        guard let u = Self.asil() else { return bekleAc() }
         pid = u.processIdentifier
         let a = AXUIElementCreateApplication(pid)
         guard let p = Gonderici.pencereler(a).first(where: { Gonderici.al($0, "AXSubrole") as? String == "AXStandardWindow" }), let k = Self.kutu(p) else { return bekleAc() }
@@ -129,22 +132,11 @@ final class Krom {
     }
 
     static func sekmeler(_ bitti: @escaping (Any?) -> Void) {
-        guard !NSRunningApplication.runningApplications(withBundleIdentifier: kimlik).isEmpty else { return bitti([String]()) }
+        guard let pid = asil()?.processIdentifier else { return bitti([String]()) }
         DispatchQueue.global(qos: .utility).async {
             var l: [String]?
             let h = NSAppleEventDescriptor(bundleIdentifier: kimlik)
-            if AEDeterminePermissionToAutomateTarget(h.aeDesc, typeWildCard, typeWildCard, false) == noErr {
-                let p = Process(), b = Pipe()
-                p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-                p.arguments = ["-e", "with timeout of 2 seconds", "-e", "tell application id \"\(kimlik)\" to get id of tabs of windows", "-e", "end timeout"]
-                p.standardOutput = b
-                p.standardError = FileHandle.nullDevice
-                if (try? p.run()) != nil {
-                    let v = b.fileHandleForReading.readDataToEndOfFile()
-                    p.waitUntilExit()
-                    if p.terminationStatus == 0 { l = String(decoding: v, as: UTF8.self).components(separatedBy: CharacterSet.decimalDigits.inverted).filter { !$0.isEmpty } }
-                }
-            }
+            if AEDeterminePermissionToAutomateTarget(h.aeDesc, typeWildCard, typeWildCard, false) == noErr, let r = sor(pid, ozellik("ID  ", hepsi("CrTb", hepsi("cwin")))).0 { l = liste(r).flatMap(liste).compactMap(\.stringValue) }
             DispatchQueue.main.async { bitti(l) }
         }
     }
@@ -164,27 +156,59 @@ final class Krom {
         return NSEdgeInsets(top: en.minY - k.minY, left: en.minX - k.minX, bottom: max(0, k.maxY - en.maxY), right: max(0, k.maxX - en.maxX))
     }
 
-    static func betikCalistir(_ s: String) -> (NSAppleEventDescriptor?, Int) {
-        var h: NSDictionary?
-        let r = NSAppleScript(source: "with timeout of 2 seconds\ntell application id \"\(kimlik)\"\n\(s)\nend tell\nend timeout")?.executeAndReturnError(&h)
-        return (r, h?[NSAppleScript.errorNumber] as? Int ?? 0)
+    static func dort(_ s: String) -> FourCharCode { s.utf8.reduce(0) { $0 << 8 | FourCharCode($1) } }
+
+    static func nesne(_ tur: String, _ bicim: String, _ sec: NSAppleEventDescriptor, _ icinde: NSAppleEventDescriptor) -> NSAppleEventDescriptor {
+        let r = NSAppleEventDescriptor.record()
+        r.setDescriptor(NSAppleEventDescriptor(typeCode: dort(tur)), forKeyword: dort("want"))
+        r.setDescriptor(NSAppleEventDescriptor(enumCode: dort(bicim)), forKeyword: dort("form"))
+        r.setDescriptor(sec, forKeyword: dort("seld"))
+        r.setDescriptor(icinde, forKeyword: dort("from"))
+        return r.coerce(toDescriptorType: dort("obj ")) ?? r
     }
 
-    static func numaraBul(_ k: CGRect) -> (String, Int) {
-        let (r, h) = betikCalistir("set l to {}\nrepeat with w in windows\nset b to bounds of w\nset end of l to ((id of w) as text) & \",\" & (item 1 of b) & \",\" & (item 2 of b) & \",\" & (item 3 of b) & \",\" & (item 4 of b)\nend repeat\nreturn l")
-        guard let r, r.numberOfItems > 0 else { return ("", h) }
-        let l = (1...r.numberOfItems).compactMap { i -> (String, CGFloat)? in
-            let p = (r.atIndex(i)?.stringValue ?? "").split(separator: ",").map(String.init)
-            guard p.count == 5, let x = Double(p[1]), let y = Double(p[2]), let x2 = Double(p[3]), let y2 = Double(p[4]) else { return nil }
-            return (p[0], uzaklik(CGRect(x: x, y: y, width: x2 - x, height: y2 - y), k))
+    static func ozellik(_ ad: String, _ n: NSAppleEventDescriptor) -> NSAppleEventDescriptor { nesne("prop", "prop", NSAppleEventDescriptor(typeCode: dort(ad)), n) }
+
+    static func hepsi(_ tur: String, _ icinde: NSAppleEventDescriptor = .null()) -> NSAppleEventDescriptor {
+        var h = dort("all ")
+        return nesne(tur, "indx", NSAppleEventDescriptor(descriptorType: dort("abso"), bytes: &h, length: 4)!, icinde)
+    }
+
+    static func liste(_ d: NSAppleEventDescriptor) -> [NSAppleEventDescriptor] {
+        d.descriptorType == dort("list") ? (0..<d.numberOfItems).compactMap { d.atIndex($0 + 1) } : [d]
+    }
+
+    static func sor(_ pid: pid_t, _ n: NSAppleEventDescriptor, js: String? = nil) -> (NSAppleEventDescriptor?, Int) {
+        let o = NSAppleEventDescriptor(eventClass: dort(js == nil ? "core" : "CrSu"), eventID: dort(js == nil ? "getd" : "ExJa"), targetDescriptor: NSAppleEventDescriptor(processIdentifier: pid), returnID: -1, transactionID: 0)
+        o.setParam(n, forKeyword: dort("----"))
+        if let js { o.setParam(NSAppleEventDescriptor(string: js), forKeyword: dort("JvSc")) }
+        do {
+            let r = try o.sendEvent(options: [.waitForReply, .neverInteract], timeout: 2)
+            let h = Int(r.paramDescriptor(forKeyword: dort("errn"))?.int32Value ?? 0)
+            return (h == 0 ? r.paramDescriptor(forKeyword: dort("----")) : nil, h)
+        } catch { return (nil, (error as NSError).code) }
+    }
+
+    static func numaraBul(_ pid: pid_t, _ k: CGRect) -> (String, Int) {
+        let (n, h) = sor(pid, ozellik("ID  ", hepsi("cwin"))), (b, h2) = sor(pid, ozellik("pbnd", hepsi("cwin")))
+        guard let n, let b else { return ("", h != 0 ? h : h2) }
+        let l = zip(liste(n), liste(b)).compactMap { a, d -> (String, CGFloat)? in
+            guard let no = a.stringValue, let r = dortgen(d) else { return nil }
+            return (no, uzaklik(r, k))
         }
-        return (l.min { $0.1 < $1.1 }?.0 ?? "", h)
+        return (l.min { $0.1 < $1.1 }?.0 ?? "", 0)
+    }
+
+    static func dortgen(_ d: NSAppleEventDescriptor) -> CGRect? {
+        guard let v = d.coerce(toDescriptorType: dort("qdrt"))?.data, v.count == 8 else { return nil }
+        let s = v.withUnsafeBytes { h in (0..<4).map { CGFloat(h.loadUnaligned(fromByteOffset: $0 * 2, as: Int16.self)) } }
+        return CGRect(x: s[1], y: s[0], width: s[3] - s[1], height: s[2] - s[0])
     }
 
     func js(_ s: String) -> String? {
         guard !kimlikNo.isEmpty else { return nil }
-        let k = s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        let (r, h) = Self.betikCalistir("tell active tab of window id \(kimlikNo) to execute javascript \"\(k)\"")
+        let (r, h) = Self.sor(pid, Self.ozellik("acTa", Self.nesne("cwin", "ID  ", NSAppleEventDescriptor(string: kimlikNo), .null())), js: s)
+        sonHata = h
         jsHal = h == 0 ? "acik" : h == -1743 ? "izin" : h == 12 ? "kapali" : jsHal
         return h == 0 ? r?.stringValue ?? "" : nil
     }
@@ -204,12 +228,13 @@ final class Krom {
         if izinli, jsHal == "acik" || Date() > sonDeneme.addingTimeInterval(4) {
             sonDeneme = Date()
             if kimlikNo.isEmpty {
-                let (n, h) = Self.numaraBul(Self.kutu(p) ?? k)
+                let (n, h) = Self.numaraBul(pid, Self.kutu(p) ?? k)
                 kimlikNo = n
                 if h == -1743 { jsHal = "izin" }
             }
             var c = js("window.__sin && __sin.s === 2 ? __sin.hal() : 'yok'")
             if c == "yok" { _ = js(Self.betik); c = js("window.__sin && __sin.s === 2 ? __sin.hal() : 'yok'") }
+            if c == nil, !kimlikNo.isEmpty, [-1712, -600, -609].contains(sonHata) { return }
             if let c, let v = try? JSONSerialization.jsonObject(with: Data(c.utf8)) as? [String: Any] { d = v }
         }
         let o = d["dur"].map { ($0 as? Bool) == false } ?? Self.oynuyor(pid)
@@ -235,7 +260,7 @@ final class Krom {
         guard let e = k.string(forKey: "kromEski"), let y = k.string(forKey: "kromYer") else { return }
         k.removeObject(forKey: "kromEski")
         k.removeObject(forKey: "kromYer")
-        guard AXIsProcessTrusted(), let u = NSRunningApplication.runningApplications(withBundleIdentifier: kimlik).first else { return }
+        guard AXIsProcessTrusted(), let u = asil() else { return }
         let yer = NSRectFromString(y)
         if let p = Gonderici.pencereler(AXUIElementCreateApplication(u.processIdentifier)).first(where: { kutu($0).map { yakin($0, yer) } ?? false }) { tasi(p, NSRectFromString(e)) }
     }
