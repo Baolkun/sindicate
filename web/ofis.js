@@ -501,6 +501,8 @@ function kartYaz() {
   yazilariYenile();
 }
 
+function kartTasma() { const m = kart.querySelector(".m"); kart.classList.toggle("tasan", !kart.classList.contains("acik") && !kart.classList.contains("bos") && m.scrollHeight - m.clientHeight - m.scrollTop > 2); }
+kart.querySelector(".m").onscroll = kartTasma;
 function kartBoy() {
   const k = sahne.kartYeri(), m = kart.querySelector(".m"), buyuk = acik && !kart.classList.contains("bos");
   kart.classList.toggle("acik", buyuk);
@@ -511,6 +513,7 @@ function kartBoy() {
   $("#ac").hidden = !buyuk && fazlasi <= 2 && !kirpik;
   $("#ac").textContent = buyuk ? "Collapse" : "Expand";
   $("#ac").setAttribute("aria-expanded", buyuk);
+  kartTasma();
 }
 
 function resimBoyu(c, w, h) {

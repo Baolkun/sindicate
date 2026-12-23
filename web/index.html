@@ -41,6 +41,7 @@ html, body { height: 100%; overflow: hidden; background: #08060f; font: 14px/1.5
 #kart .m strong { display: block; font-weight: 400; color: var(--r); margin-bottom: calc(4 * var(--p)); }
 #kalan { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #kart.acik { z-index: 2; }
+#kart.tasan .m { -webkit-mask-image: linear-gradient(#000 calc(100% - 14 * var(--p)), #0009 calc(100% - 14 * var(--p)) calc(100% - 7 * var(--p)), #0004 calc(100% - 7 * var(--p))); mask-image: linear-gradient(#000 calc(100% - 14 * var(--p)), #0009 calc(100% - 14 * var(--p)) calc(100% - 7 * var(--p)), #0004 calc(100% - 7 * var(--p))); }
 #kart.bos header, #kart.bos footer { display: none; }
 #kart.bos .ic { justify-content: center; }
 #kart.bos .m { flex: none; padding: 0 calc(9 * var(--p)); color: #c4b8ec; white-space: normal; overflow: hidden; }
@@ -183,7 +184,7 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
 #kurulum ul { list-style: none; margin: 0; padding: 0; }
 #kurulum li { display: flex; align-items: center; gap: calc(3 * var(--p)); background: #221a44; padding: calc(2 * var(--p)) calc(3 * var(--p)); margin-bottom: calc(3 * var(--p)); box-shadow: inset 0 var(--p) 0 #0a0618, inset var(--p) 0 0 #0a0618, inset 0 calc(-1 * var(--p)) 0 #40366c; }
 #kurulum li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#kurulum .bolumler span { color: #b8acec; }
+#kurulum .bolumler span { color: #c4b8ec; }
 #kurulum li button { padding-inline: calc(4 * var(--p)); }
 #kurulum .renk { width: calc(14 * var(--p)); height: calc(14 * var(--p)); padding: 0; background: var(--g); flex: none; }
 #kurulum input, #kurulum select { font: inherit; color: var(--i); background: #050308; border: 0; border-radius: 0; margin: var(--p); padding: calc(2 * var(--p)) calc(4 * var(--p)); box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) #4c4080; outline: 0; appearance: none; -webkit-appearance: none; }
@@ -191,7 +192,7 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
 #kurulum select { width: calc(92 * var(--p)); flex: none; text-overflow: ellipsis; cursor: pointer; }
 :is(#kurulum, #alim) select option { color: #fff4dc; background: #171130; }
 #kurulum input:focus, #kurulum select:focus { box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) var(--i); }
-#kurulum li i { font-style: normal; color: #b8acec; }
+#kurulum li i { font-style: normal; color: #c4b8ec; }
 #kurulum .klasorler li::before { content: ""; flex: none; width: calc(5 * var(--p)); height: calc(5 * var(--p)); background: var(--i); box-shadow: 0 0 0 var(--p) #000; margin-left: calc(2 * var(--p)); }
 #kurulum .bosluk::before { display: none; }
 :is(#kurulum, #alim) .ekler { display: flex; flex-wrap: wrap; gap: calc(2 * var(--p)); }
@@ -208,7 +209,7 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
 #alim textarea { height: calc(74 * var(--p)); }
 #alim textarea::placeholder { color: #8c80c0; }
 #alim select:focus, #alim textarea:focus { box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) var(--r); }
-#alim .not { color: #b8acec; margin: calc(6 * var(--p)) 0 0; }
+#alim .not { color: #c4b8ec; margin: calc(6 * var(--p)) 0 0; }
 #harita { --r: #a888ff; inset: 0 14px auto; z-index: 1; flex-direction: column; }
 #harita:focus { outline: 0; }
 #harita > header { display: flex; align-items: center; gap: calc(8 * var(--p)); background: var(--r); color: #120c1c; padding: calc(2 * var(--p)) calc(6 * var(--p)); border-bottom: var(--p) solid #000; box-shadow: inset 0 var(--p) 0 #ddd0ff, inset 0 calc(-1 * var(--p)) 0 #6c50b8; }
@@ -222,7 +223,7 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
 #harita aside { width: calc(214 * var(--p)); flex: none; display: flex; flex-direction: column; border-left: var(--p) solid #000; box-shadow: inset var(--p) 0 0 #352a60; background: #171130; }
 #harita aside input { font: inherit; color: #fff4dc; background: #050308; border: 0; border-radius: 0; margin: calc(6 * var(--p)); padding: calc(3 * var(--p)) calc(5 * var(--p)); box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) #4c4080; outline: 0; }
 #harita aside input:focus { box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) var(--r); }
-#harita aside input::placeholder { color: #9488c8; }
+#harita aside input::placeholder { color: #8c80c0; }
 #harita aside .m { flex: 1; min-height: 0; padding: 0 calc(6 * var(--p)) calc(6 * var(--p)); white-space: normal; }
 #harita aside h2 { font: inherit; color: var(--r); margin: calc(5 * var(--p)) 0 calc(2 * var(--p)); }
 #harita aside h1 { font: inherit; background: var(--i); color: #0c0818; margin: 0 var(--p) calc(5 * var(--p)); padding: calc(3 * var(--p)) calc(5 * var(--p)); box-shadow: 0 0 0 var(--p) #000; }
