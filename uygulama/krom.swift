@@ -117,11 +117,14 @@ final class Krom {
         bitti("oldu")
     }
 
-    func izinIste() {
+    func izinIste(_ sor: Bool = true) {
         DispatchQueue.global().async {
             let h = NSAppleEventDescriptor(bundleIdentifier: Self.kimlik)
-            let s = AEDeterminePermissionToAutomateTarget(h.aeDesc, typeWildCard, typeWildCard, true)
-            DispatchQueue.main.async { self.izinli = s == noErr; if !self.izinli { self.jsHal = "izin"; self.kod = "" } }
+            let s = AEDeterminePermissionToAutomateTarget(h.aeDesc, typeWildCard, typeWildCard, sor)
+            DispatchQueue.main.async {
+                self.izinli = s == noErr
+                if self.izinli { if self.jsHal == "izin" { self.jsHal = "bilinmiyor" } } else if s != OSStatus(procNotFound) { self.jsHal = "izin" }
+            }
         }
     }
 
@@ -167,18 +170,19 @@ final class Krom {
         return (r, h?[NSAppleScript.errorNumber] as? Int ?? 0)
     }
 
-    static func numaraBul(_ k: CGRect) -> String {
-        let (r, _) = betikCalistir("set l to {}\nrepeat with w in windows\nset b to bounds of w\nset end of l to ((id of w) as text) & \",\" & (item 1 of b) & \",\" & (item 2 of b) & \",\" & (item 3 of b) & \",\" & (item 4 of b)\nend repeat\nreturn l")
-        guard let r, r.numberOfItems > 0 else { return "" }
-        for i in 1...r.numberOfItems {
+    static func numaraBul(_ k: CGRect) -> (String, Int) {
+        let (r, h) = betikCalistir("set l to {}\nrepeat with w in windows\nset b to bounds of w\nset end of l to ((id of w) as text) & \",\" & (item 1 of b) & \",\" & (item 2 of b) & \",\" & (item 3 of b) & \",\" & (item 4 of b)\nend repeat\nreturn l")
+        guard let r, r.numberOfItems > 0 else { return ("", h) }
+        let l = (1...r.numberOfItems).compactMap { i -> (String, CGFloat)? in
             let p = (r.atIndex(i)?.stringValue ?? "").split(separator: ",").map(String.init)
-            if p.count == 5, let x = Double(p[1]), let y = Double(p[2]), let x2 = Double(p[3]), let y2 = Double(p[4]), yakin(CGRect(x: x, y: y, width: x2 - x, height: y2 - y), k) { return p[0] }
+            guard p.count == 5, let x = Double(p[1]), let y = Double(p[2]), let x2 = Double(p[3]), let y2 = Double(p[4]) else { return nil }
+            return (p[0], uzaklik(CGRect(x: x, y: y, width: x2 - x, height: y2 - y), k))
         }
-        return ""
+        return (l.min { $0.1 < $1.1 }?.0 ?? "", h)
     }
 
     func js(_ s: String) -> String? {
-        guard !kimlikNo.isEmpty else { jsHal = "izin"; return nil }
+        guard !kimlikNo.isEmpty else { return nil }
         let k = s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         let (r, h) = Self.betikCalistir("tell active tab of window id \(kimlikNo) to execute javascript \"\(k)\"")
         jsHal = h == 0 ? "acik" : h == -1743 ? "izin" : h == 12 ? "kapali" : jsHal
@@ -193,9 +197,17 @@ final class Krom {
         if gorunur, Gonderici.al(p, "AXFullScreen") as? Bool != true, !Self.yakin(k, sonYer) { yerlestir() }
         guard Date() > bekle else { return }
         var d: [String: Any] = [:]
+        if !izinli, Date() > sonDeneme.addingTimeInterval(4) {
+            sonDeneme = Date()
+            izinIste(false)
+        }
         if izinli, jsHal == "acik" || Date() > sonDeneme.addingTimeInterval(4) {
             sonDeneme = Date()
-            if kimlikNo.isEmpty { kimlikNo = Self.numaraBul(k) }
+            if kimlikNo.isEmpty {
+                let (n, h) = Self.numaraBul(Self.kutu(p) ?? k)
+                kimlikNo = n
+                if h == -1743 { jsHal = "izin" }
+            }
             var c = js("window.__sin && __sin.s === 2 ? __sin.hal() : 'yok'")
             if c == "yok" { _ = js(Self.betik); c = js("window.__sin && __sin.s === 2 ? __sin.hal() : 'yok'") }
             if let c, let v = try? JSONSerialization.jsonObject(with: Data(c.utf8)) as? [String: Any] { d = v }
@@ -214,7 +226,9 @@ final class Krom {
         if gorunur { katman(false) }
     }
 
-    static func yakin(_ a: CGRect, _ b: CGRect, _ pay: CGFloat = 16) -> Bool { abs(a.minX - b.minX) + abs(a.minY - b.minY) + abs(a.width - b.width) + abs(a.height - b.height) < pay }
+    static func uzaklik(_ a: CGRect, _ b: CGRect) -> CGFloat { abs(a.minX - b.minX) + abs(a.minY - b.minY) + abs(a.width - b.width) + abs(a.height - b.height) }
+
+    static func yakin(_ a: CGRect, _ b: CGRect, _ pay: CGFloat = 16) -> Bool { uzaklik(a, b) < pay }
 
     static func kurtar() {
         let k = UserDefaults.standard

@@ -99,7 +99,7 @@ export class Sahne extends Sokak {
       const id = this.arsalar[a], yer = ARSA[a];
       if (id) { this.bina(id, yer); yer.pencere(pen, this, yer.z); } else if (a !== "E" && a !== "F") park(this, yer, a.charCodeAt(0));
     }
-    this.su(150, 176, 20, "#40d8d0"); this.su(300, 176, 18, "#ff58c8"); this.su(225, 262, 14, "#90e048");
+    if (!this.arsalar.C) this.su(150, 176, 20, "#40d8d0"); if (!this.arsalar.D) { this.su(300, 176, 18, "#ff58c8"); this.su(225, 262, 14, "#90e048"); }
     for (const [a, id] of Object.entries(this.arsalar)) {
       const yer = ARSA[a], [eksen, bas, sabit, h, enCok] = yer.isaret, [mx, mw, my, adim, uz] = yer.merdiven;
       this.isaret(id, eksen, bas, sabit, yer.z + h, enCok); duvarlar(this, id, yer, a);
@@ -112,7 +112,7 @@ export class Sahne extends Sokak {
     LAMBA.forEach(([x, y, yon]) => this.lamba(x, y, yon));
     [[424, -8, 5], [420, 196, 6], [420, 330, 7], [-112, 374, 8]].forEach(([x, y, n]) => this.agac(x, y, n));
     [[60, 446, 9], [160, 446, 10], [262, 446, 11], [362, 446, 12], [462, 446, 13]].forEach(([x, y, n]) => this.agac(x, y, n));
-    this.gazete(384, 354); this.posta(404, 346); this.hidrant(334, 378); this.cop(270, 352); this.bank(404, 300); this.bisiklet(402, 140, "#ff5048"); this.cayMasasi(406, 232); this.trafik(203, 379); this.durak(192, 436); this.logar(300, 404); this.logar(226, 220); this.kedi(384, 344, this.arsalar.D ? 24 : 0); if (this.arsalar.C) this.menuTahtasi(-12, 352); this.cayMasasi(-57, 352); this.bitki("egrelti", 398, 10, 0, 0);
+    this.gazete(384, 354); this.posta(404, 346); this.hidrant(334, 378); this.cop(270, 352); this.bank(404, 300); this.bisiklet(402, 140, "#ff5048"); this.cayMasasi(406, 232); this.trafik(203, 379); this.durak(192, 436); this.logar(300, 404); if (!this.arsalar.D) this.logar(226, 220); this.arsalar.D ? this.kedi(384, 344, 24) : this.kedi(300, 300, 0); if (this.arsalar.C) this.menuTahtasi(-12, 352); this.cayMasasi(-57, 352); this.bitki("egrelti", 398, 10, 0, 0);
     if (this.arsalar.B) for (let i = 0; i < 4; i++) this.esya(394, 14 + i * 12, 0, 7, 7, 14, (k) => { const [a, b] = P(398, 18 + i * 12); for (let j = 0; j < 7; j++) { kutu(k, a - 4 + j * 1.4, b - 12 + (j % 3), 1, 6, "#309048"); kutu(k, a - 4 + j * 1.4, b - 13 + (j % 3), 2, 2, [["#ff5890", "#ffc0d8"], ["#ffd840", "#fff0a0"], ["#c070ff", "#e8c8ff"], ["#ff8038", "#ffd0a0"]][i][j % 2]); } kutu(k, a - 4, b - 7, 9, 7, S); kutu(k, a - 3, b - 6, 7, 5, "#8c98b0"); kutu(k, a - 3, b - 6, 2, 5, "#c0d0e0"); });
 
     this.oda = sunucuOdasi(this);
