@@ -1,0 +1,225 @@
+import Cocoa
+import WebKit
+
+final class Pencere: NSWindow {
+    var tam = false
+    var donus = NSRect.zero
+    var degisti: (() -> Void)?
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+
+    override func toggleFullScreen(_ s: Any?) {
+        guard let e = screen ?? NSScreen.main else { return }
+        tam.toggle()
+        let ilk = firstResponder
+        if tam {
+            donus = frame
+            setFrameAutosaveName("")
+            styleMask = [.borderless, .miniaturizable, .closable, .resizable]
+            setFrame(e.frame, display: true)
+        } else {
+            styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            title = "Sindicate"
+            setFrame(donus, display: true)
+            setFrameAutosaveName("ana")
+        }
+        NSApp.presentationOptions = tam ? [.autoHideMenuBar, .autoHideDock] : []
+        makeFirstResponder(ilk)
+        makeKeyAndOrderFront(nil)
+        degisti?()
+    }
+
+    override func performClose(_ s: Any?) { if tam { toggleFullScreen(nil) }; super.performClose(s) }
+    override func performMiniaturize(_ s: Any?) { if tam { toggleFullScreen(nil) }; super.performMiniaturize(s) }
+}
+
+final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
+    let sunucu = Process()
+    let giris = Pipe()
+    let cikis = Pipe()
+    var pencere: Pencere!
+    var web: WKWebView!
+    var tv: Televizyon!
+    var bosta = false
+    let serit = NSView()
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        menuKur()
+        let ayar = WKWebViewConfiguration()
+        ayar.mediaTypesRequiringUserActionForPlayback = []
+        ayar.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "gonder")
+        ayar.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "tv")
+        web = WKWebView(frame: .zero, configuration: ayar)
+        web.navigationDelegate = self
+        web.underPageBackgroundColor = NSColor(red: 0.03, green: 0.02, blue: 0.06, alpha: 1)
+        pencere = Pencere(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),
+                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        pencere.title = "Sindicate"
+        pencere.isReleasedWhenClosed = false
+        pencere.delegate = self
+        pencere.contentMinSize = NSSize(width: 1100, height: 692)
+        pencere.appearance = NSAppearance(named: .darkAqua)
+        let kap = NSView(frame: pencere.contentLayoutRect)
+        web.frame = kap.bounds
+        web.autoresizingMask = [.width, .height]
+        kap.addSubview(web)
+        tv = Televizyon(kap: kap, sahne: web)
+        pencere.contentView = kap
+        pencere.collectionBehavior = [.fullScreenPrimary]
+        pencere.degisti = { [weak self] in
+            guard let self, let k = self.pencere.contentView else { return }
+            let ust = self.pencere.tam ? self.pencere.screen?.safeAreaInsets.top ?? 0 : 0
+            self.serit.frame = NSRect(x: 0, y: k.bounds.height - ust, width: k.bounds.width, height: ust)
+            self.serit.isHidden = ust == 0
+            self.web.frame = NSRect(x: 0, y: 0, width: k.bounds.width, height: k.bounds.height - ust)
+            self.tv.krom.tam = self.pencere.tam
+            self.web.evaluateJavaScript("window.tvYer?.();window.tvTam?.(\(self.pencere.tam));window.tamHal?.(\(self.pencere.tam))")
+        }
+        serit.wantsLayer = true
+        serit.layer?.backgroundColor = NSColor.black.cgColor
+        serit.isHidden = true
+        serit.autoresizingMask = [.width, .minYMargin]
+        kap.addSubview(serit)
+        pencere.center()
+        pencere.setFrameAutosaveName("ana")
+        pencere.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        Krom.kurtar()
+        baslat()
+        Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
+            let sure = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+            let yeni = sure > 900
+            guard let self, yeni != self.bosta else { return }
+            self.bosta = yeni
+            self.web.evaluateJavaScript("window.sesBosta?.(\(yeni))")
+        }
+    }
+
+    let sira = DispatchQueue(label: "gonder")
+    var kok: URL?
+
+    func oturum(_ id: String) -> [String: Any]? {
+        guard let kok, let v = try? Data(contentsOf: kok.appendingPathComponent("durum")),
+              let d = try? JSONSerialization.jsonObject(with: v) as? [String: Any] else { return nil }
+        return (d["oturumlar"] as? [[String: Any]])?.first { $0["id"] as? String == id }
+    }
+
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
+        guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == "127.0.0.1" else { return replyHandler("hata", nil) }
+        if m.name == "tv" { return tv.emir(m.body as? [String: Any] ?? [:]) { replyHandler($0, nil) } }
+        guard let d = m.body as? [String: String], let id = d["id"], let metin = d["metin"] else { return replyHandler("hata", nil) }
+        ortme(false)
+        sira.async {
+            let sonuc = Gonderici.gonder(id, metin, ad: self.oturum(id)?["ad"] as? String ?? "", one: { v in DispatchQueue.main.sync { self.pencere.level = v ? .floating : .normal; if !v { self.tv.krom.katman() } } }, kilitli: { self.oturum(id)?["kilitli"] as? Bool ?? true })
+            DispatchQueue.main.async {
+                self.ortme(true)
+                replyHandler(sonuc, nil)
+            }
+        }
+    }
+
+    func ortme(_ v: Bool) {
+        pencere.alphaValue = v ? 1 : 0.99
+        pencere.isOpaque = v && !tv.krom.gorunur
+    }
+
+    func pythonVar() -> Bool {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
+        p.arguments = ["-p"]
+        p.standardOutput = Pipe()
+        p.standardError = Pipe()
+        do { try p.run() } catch { return false }
+        p.waitUntilExit()
+        return p.terminationStatus == 0
+    }
+
+    func baslat() {
+        guard pythonVar() else {
+            let u = NSAlert()
+            u.messageText = "Apple'ın geliştirici araçları gerekiyor"
+            u.informativeText = "Sindicate oturumları okumak için Apple'ın ücretsiz komut satırı araçlarını kullanır. Kur'a bas, kurulum bitince uygulamayı yeniden aç."
+            u.addButton(withTitle: "Kur")
+            u.addButton(withTitle: "Vazgeç")
+            if u.runModal() == .alertFirstButtonReturn {
+                let p = Process()
+                p.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
+                p.arguments = ["--install"]
+                try? p.run()
+            }
+            NSApp.terminate(nil)
+            return
+        }
+        sunucu.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        sunucu.arguments = [Bundle.main.resourcePath! + "/sunucu.py", "--uygulama", "--kapi", "8792"]
+        sunucu.standardInput = giris
+        sunucu.standardOutput = cikis
+        cikis.fileHandleForReading.readabilityHandler = { [weak self] f in
+            let satir = String(decoding: f.availableData, as: UTF8.self)
+            f.readabilityHandler = nil
+            DispatchQueue.main.async { self?.ac(Int(satir.trimmingCharacters(in: .whitespacesAndNewlines))) }
+        }
+        do { try sunucu.run() } catch { ac(nil) }
+    }
+
+    func ac(_ kapi: Int?) {
+        guard let kapi else {
+            let u = NSAlert()
+            u.messageText = "Sindicate başlatılamadı"
+            u.informativeText = "Oturumları okuyan parça açılmadı. Uygulamayı kapatıp yeniden aç."
+            u.runModal()
+            NSApp.terminate(nil)
+            return
+        }
+        kok = URL(string: "http://127.0.0.1:\(kapi)/")
+        web.load(URLRequest(url: URL(string: "http://127.0.0.1:\(kapi)/?ses")!))
+    }
+
+    func menuKur() {
+        let ana = NSMenu(), uyg = NSMenuItem(), duz = NSMenuItem(), pen = NSMenuItem()
+        uyg.submenu = NSMenu()
+        uyg.submenu!.addItem(withTitle: "Sindicate'i Gizle", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        uyg.submenu!.addItem(withTitle: "Sindicate'ten Çık", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        duz.submenu = NSMenu(title: "Düzen")
+        duz.submenu!.addItem(withTitle: "Geri Al", action: Selector(("undo:")), keyEquivalent: "z")
+        duz.submenu!.addItem(withTitle: "Kes", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        duz.submenu!.addItem(withTitle: "Yapıştır", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        duz.submenu!.addItem(withTitle: "Kopyala", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        duz.submenu!.addItem(withTitle: "Tümünü Seç", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        pen.submenu = NSMenu(title: "Pencere")
+        pen.submenu!.addItem(withTitle: "Küçült", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        pen.submenu!.addItem(withTitle: "Kapat", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let tam = pen.submenu!.addItem(withTitle: "Tam Ekran", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        tam.keyEquivalentModifierMask = [.command, .control]
+        [uyg, duz, pen].forEach(ana.addItem)
+        NSApp.mainMenu = ana
+    }
+
+    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows v: Bool) -> Bool {
+        pencere.makeKeyAndOrderFront(nil)
+        web.evaluateJavaScript("window.sesDurdur?.(false)")
+        return true
+    }
+
+    func windowDidMove(_ n: Notification) { web.evaluateJavaScript("window.tvYer?.()") }
+    func windowDidBecomeKey(_ n: Notification) { tv?.krom.katman() }
+    func windowDidDeminiaturize(_ n: Notification) { tv.krom.katman() }
+    func windowWillMiniaturize(_ n: Notification) { web.evaluateJavaScript("window.tvBirak?.()") }
+    func applicationWillHide(_ n: Notification) { web.evaluateJavaScript("window.tvBirak?.()") }
+
+    func windowWillClose(_ n: Notification) {
+        web.evaluateJavaScript("window.tvBirak?.()")
+        tv.web.pauseAllMediaPlayback {}
+        web.evaluateJavaScript("window.sesDurdur?.(true)")
+    }
+
+    func applicationWillTerminate(_ n: Notification) {
+        tv?.krom.birak()
+        if sunucu.isRunning { sunucu.terminate() }
+    }
+}
+
+let temsilci = Uygulama()
+NSApplication.shared.delegate = temsilci
+NSApplication.shared.setActivationPolicy(.regular)
+NSApplication.shared.run()

@@ -1,0 +1,264 @@
+import json
+import os
+import tempfile
+import unittest
+
+import islem
+import notlar
+import sunucu
+
+
+def satir(tur, icerik, sn, **ek):
+    return json.dumps({"type": tur, "timestamp": f"2026-01-01T00:00:{sn:02d}Z", "message": {"content": icerik}, **ek}) + "\n"
+
+
+def arac(kimlik, ad, **girdi):
+    return [{"type": "tool_use", "id": kimlik, "name": ad, "input": girdi}]
+
+
+def cevap(kimlik):
+    return [{"type": "tool_result", "tool_use_id": kimlik, "content": ""}]
+
+
+class IslemTesti(unittest.TestCase):
+    def test_komut_turu(self):
+        for komut, tur in (
+            ("cd ~/a; cat scripts/test.sh; grep -n xcodebuild b | head", "oku"),
+            ("~/.claude/araclar/xcb test -scheme A -destination 'platform=iOS Simulator'", "test"),
+            ("cd ~/a && ~/.claude/araclar/xcb build-for-testing -scheme A", "derle"),
+            ("scripts/testflight.sh 21; date", "yukle"),
+            ("xcrun simctl list devices booted | grep Booted", "oku"),
+            ("xcrun simctl boot X", "sim"),
+            ("cd ~/a; git add -A && git commit -m 'test'", "git"),
+            ("git log --oneline | head", "oku"),
+            ("python3 - <<'E'\nopen('a','w').write('xcodebuild test')\nE", "kod"),
+            ("cat > a.py <<'E'\nx\nE", "kod"),
+            ("sleep 20", "bekle"),
+            ("python3 rapor.py", "terminal"),
+        ):
+            self.assertEqual(islem.komut_turu(komut), tur, komut)
+
+    def test_canli_surec_komuttan_onceliklidir(self):
+        komut = {1: "zsh -c x", 2: "/bin/bash /u/.claude/araclar/xcb test -destination platform=iOS Simulator", 3: "sleep 5", 4: "/usr/bin/xcodebuild -jobs 4 test -scheme A"}
+        self.assertEqual(islem.canli_tur(1, "", komut, {1: [2], 2: [3]}), ("bekle", "simulator"))
+        self.assertEqual(islem.canli_tur(1, "", komut, {1: [2], 2: [4]}), ("test", ""))
+
+    def test_is_listesi(self):
+        plan = islem.plan_guncelle([], "mcp__ccd_turn__update_plan", {"items": [{"content": "a", "status": "in_progress"}, {"content": "b", "status": "pending"}]})
+        self.assertEqual([p["hal"] for p in islem.plan_guncelle(plan, "mcp__ccd_turn__update_plan", {"advance": True})], ["completed", "in_progress"])
+        self.assertEqual([p["hal"] for p in islem.plan_guncelle(plan, "mcp__ccd_turn__wrap_up", {})], ["completed", "completed"])
+
+    def test_gizli_deger_maskelenir(self):
+        self.assertNotIn("abcdef123456", islem.maske("API_KEY=abcdef123456 curl -H 'Authorization: Bearer abcdef123456'"))
+
+
+class DokumTesti(unittest.TestCase):
+    def setUp(self):
+        self.f = tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False)
+        self.addCleanup(os.unlink, self.f.name)
+        self.d = sunucu.Dokum(self.f.name, 0, 1 << 20)
+
+    def ekle(self, *satirlar):
+        self.f.write("".join(satirlar))
+        self.f.flush()
+        self.d.oku()
+
+    def test_arka_plan_isi_bildirim_gelince_biter(self):
+        self.ekle(satir("assistant", arac("t1", "Bash", description="Derle"), 1), satir("user", cevap("t1"), 2, toolUseResult={"backgroundTaskId": "b1"}))
+        self.assertEqual([a["is"] for a in self.d.arkadakiler(1)], ["Derle"])
+        self.assertEqual(self.d.arkadakiler(0), [])
+        self.ekle(json.dumps({"type": "queue-operation", "content": "<task-id>b1</task-id>"}) + "\n")
+        self.assertEqual(self.d.arkadakiler(1), [])
+
+    def test_son_istek_kullanicinin_sozudur(self):
+        self.ekle(satir("user", "ilk istek", 1), satir("user", "This session is being continued", 2, isCompactSummary=True))
+        self.assertEqual(self.d.istek, "ilk istek")
+        self.ekle(json.dumps({"type": "attachment", "attachment": {"type": "queued_command", "commandMode": "prompt", "prompt": "araya giren istek"}}) + "\n")
+        self.assertEqual(self.d.istek, "ilk istek\naraya giren istek")
+        self.ekle(json.dumps({"type": "attachment", "attachment": {"type": "queued_command", "commandMode": "task-notification", "prompt": "bildirim"}}) + "\n")
+        self.assertEqual(self.d.istek, "ilk istek\naraya giren istek")
+
+    def test_kisa_cevap_neye_verildigini_tasir(self):
+        self.ekle(satir("user", "ödeme ekranını sadeleştir ve bütün dillerde dene lütfen", 1))
+        self.assertIsNone(self.d.oncesi)
+        self.ekle(satir("assistant", [{"type": "text", "text": "Bitti. Yayına göndereyim mi? Dosyalar hazır."}], 2), satir("user", "evet", 3))
+        self.assertEqual((self.d.istek, self.d.oncesi), ("evet", {"kim": "claude", "metin": "Yayına göndereyim mi?"}))
+        self.ekle(satir("assistant", arac("w1", "mcp__ccd_turn__wrap_up", ask="Hangisi önce?"), 4), satir("user", "ilki", 5))
+        self.assertEqual(self.d.oncesi["metin"], "Hangisi önce?")
+        self.ekle(satir("assistant", [{"type": "text", "text": "Tamam."}], 6), satir("user", "sağ ol", 7))
+        self.assertEqual(self.d.oncesi, {"kim": "sen", "metin": "ilki"})
+
+    def test_gonderilen_mesajin_ulastigi_kayittan_gorulur(self):
+        kuyruk = lambda islem, sn, **ek: json.dumps({"type": "queue-operation", "operation": islem, "timestamp": f"2026-01-01T00:00:{sn:02d}Z", **ek}) + "\n"
+        self.ekle(kuyruk("enqueue", 1))
+        self.assertTrue(self.d.kuyruk["acik"])
+        self.ekle(kuyruk("enqueue", 2, content="<task-notification>x"), kuyruk("remove", 3, content="iki satır\n👍"))
+        self.assertEqual((self.d.kuyruk["zaman"] % 60000, self.d.kuyruk["acik"], self.d.gelen), (1000, False, []))
+        self.ekle(satir("user", "iki satır\n👍", 3))
+        self.assertEqual((self.d.gelen[0][0] % 60000, *self.d.gelen[0][1:]), (3000, 9, "ikisatır👍"))
+
+    def test_en_cok_dokunulan_proje(self):
+        yol = os.path.join(sunucu.EV, "Desktop")
+        self.ekle(*[satir("assistant", arac(f"p{i}", "Read", file_path=f"{yol}/defter/a.md"), i) for i in range(3)])
+        self.assertEqual(self.d.proje(), "")
+        self.ekle(*[satir("assistant", arac(f"q{i}", "Bash", command=f"cd ~/Desktop/yelken/ && ls {yol}/yelken/x"), i + 5) for i in range(5)])
+        self.assertEqual(self.d.proje(), "yelken")
+
+    def sekme_sonucu(self, kimlik, sn, *metinler, resim=None):
+        parcalar = [{"type": "text", "text": m} for m in metinler]
+        if resim:
+            parcalar.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": resim}})
+        return satir("user", [{"type": "tool_result", "tool_use_id": kimlik, "content": parcalar}], sn)
+
+    def test_actigi_sekme_ve_goruntusu(self):
+        k, liste = "mcp__claude-in-chrome__", '\n\nTab Context:\n- Executed on tabId: 7\n- Available tabs:\n  • tabId 7: "Bir "tırnaklı" sayfa" ("https://www.ornek.com/a/b?gizli=1#x")'
+        self.ekle(satir("assistant", arac("n", k + "navigate", url="https://ornek.com"), 1), self.sekme_sonucu("n", 2, "Navigated", liste))
+        s = self.d.sekme_ver()
+        self.assertEqual((s["no"], s["ad"], s["adres"], s["resim"], s["suruyor"]), ("7", 'Bir "tırnaklı" sayfa', "ornek.com/a/b", 0, False))
+        toplu = [{"name": "computer", "input": {"action": "left_click", "coordinate": [100, 50]}}, {"name": "computer", "input": {"action": "screenshot"}}]
+        self.ekle(satir("assistant", arac("b", k + "browser_batch", actions=toplu), 3))
+        self.assertEqual((self.d.sekme_ver()["hareket"], self.d.sekme_ver()["suruyor"]), ("tıklıyor, ekrana bakıyor", True))
+        self.ekle(self.sekme_sonucu("b", 4, "[computer:left_click] Clicked", "[computer:screenshot] Successfully captured screenshot (1000x500, jpeg)", resim="QUJD"))
+        self.assertEqual((self.d.sekme_ver()["imlec"], self.d.goruntu[1]), ([0.1, 0.1], "QUJD"))
+        self.ekle(satir("assistant", arac("z", k + "computer", action="zoom"), 5), self.sekme_sonucu("z", 6, "zoom (300x200, jpeg)", resim="WFla"))
+        self.assertEqual(self.d.goruntu[1], "QUJD")
+        self.ekle(satir("assistant", arac("c", k + "tabs_close_mcp", tabId=7), 7), self.sekme_sonucu("c", 8, "Closed tab 7. Group is now empty (auto-removed).", "\n\nTab Context:\n- Available tabs:\n"))
+        self.assertIsNone(self.d.sekme_ver())
+
+    def test_ajan_kabuk_olmadan_da_sayilir(self):
+        self.ekle(satir("assistant", arac("t1", "Agent"), 1), satir("user", cevap("t1"), 2, toolUseResult={"status": "async_launched", "agentId": "a1", "description": "Araştır"}))
+        self.assertEqual([a["tur"] for a in self.d.arkadakiler(0)], ["ajan"])
+
+    def test_onceki_surecten_kalan_is_sayilmaz(self):
+        self.d.baslangic = sunucu.ms("2026-01-01T00:00:30Z")
+        self.d.arka["eski"] = {"tur": "komut", "is": "x", "zaman": sunucu.ms("2026-01-01T00:00:01Z")}
+        self.assertEqual(self.d.arkadakiler(3), [])
+
+    def test_yarim_satir_tamamlaninca_okunur(self):
+        s = satir("assistant", [{"type": "text", "text": "Merhaba"}], 1)
+        self.ekle(s[:20])
+        self.assertEqual(self.d.metinler, [])
+        self.ekle(s[20:])
+        self.assertEqual(self.d.metinler[-1][1], "Merhaba")
+
+    def test_bozuk_satir_atlanir(self):
+        self.ekle('{"type":"user", bozuk\n', satir("assistant", [{"type": "text", "text": "Sürüyor"}], 1))
+        self.assertEqual(len(self.d.metinler), 1)
+
+
+class DurumTesti(unittest.TestCase):
+    def test_oncelik(self):
+        b = sunucu.durum_bul
+        self.assertEqual(b(True, True, "Hangisi?", False, [], 5, 1), "bekliyor")
+        self.assertEqual(b(True, True, "", False, [1], 5, 1), "calisiyor")
+        self.assertEqual(b(True, False, "", False, [1], 5, 1), "arkada")
+        self.assertEqual(b(False, False, "", True, [], 5, 9), "bekliyor")
+        self.assertEqual(b(False, False, "", False, [], 5, 1), "bitti")
+        self.assertEqual(b(False, False, "", False, [], 5, 9), "bosta")
+
+    def test_cumle_ortadan_kesilmez(self):
+        m = "1.0.4 kuruldu. Testler sürüyor. Sonra bakacağım."
+        self.assertEqual(sunucu.cumleler(m), "1.0.4 kuruldu.")
+        self.assertEqual(sunucu.cumleler(m, 32), "1.0.4 kuruldu. Testler sürüyor.")
+
+    def test_sade_metin(self):
+        self.assertEqual(sunucu.sade("**Bitti.** [a.md](x/a.md) ve `kod_adi`"), "Bitti. a.md ve kod_adi")
+
+
+class ArsivTesti(unittest.TestCase):
+    def test_gider_kalir_ve_yeni_iste_doner(self):
+        with tempfile.TemporaryDirectory() as k:
+            yol = os.path.join(k, "alt", "arsiv.json")
+            o = lambda durum, bitis: {"id": "a", "ad": "A", "durum": durum, "bitis": bitis}
+            a = sunucu.Arsiv(yol)
+            self.assertFalse(a.degistir("a", True, [o("calisiyor", 5)]))
+            self.assertFalse(a.degistir("yok", True, [o("bosta", 5)]))
+            self.assertTrue(a.degistir("a", True, [o("bitti", 5)]))
+            a = sunucu.Arsiv(yol)
+            v = a.ayir({"oturumlar": [o("bosta", 5)], "akis": []})
+            self.assertEqual((v["oturumlar"], v["arsiv"]), ([], [{"id": "a", "ad": "A"}]))
+            self.assertEqual(len(a.ayir({"oturumlar": [o("calisiyor", 5)]})["oturumlar"]), 1)
+            self.assertEqual(sunucu.Arsiv(yol).kayit, {})
+            a.degistir("a", True, [o("bitti", 5)])
+            self.assertEqual(a.ayir({"oturumlar": [o("bitti", 9)]})["arsiv"], [])
+            a.degistir("a", True, [o("bitti", 9)])
+            a.degistir("a", False, [])
+            self.assertEqual(a.kayit, {})
+
+
+class NotTesti(unittest.TestCase):
+    def setUp(self):
+        k = tempfile.TemporaryDirectory()
+        self.addCleanup(k.cleanup)
+        self.kasa = os.path.join(k.name, "kasa")
+        self.yaz("a/bir.md", "[[iki]] [[b/iki#baslik|ad]] `[[uc]]` ![x](https://x.y/uc.md)")
+        self.yaz("b/iki.md", "[git](../a/bir.md) [git](<uc bir.md>) [git](uc%20bir.md)")
+        self.yaz("b/uc bir.md", "[[yok]]")
+        self.yaz("uc.md", "```\n[[iki]]\n```")
+        self.yaz(".obsidian/graph.json", json.dumps({"colorGroups": [{"query": "path:b", "color": {"rgb": 0x102030}}]}))
+        self.yaz(".gizli/sir.md", "[[iki]]")
+        with open(os.path.join(k.name, "sir.md"), "w") as f:
+            f.write("disarida")
+        self.n = notlar.Notlar(self.kasa)
+
+    def yaz(self, yol, metin):
+        tam = os.path.join(self.kasa, yol)
+        os.makedirs(os.path.dirname(tam), exist_ok=True)
+        with open(tam, "w") as f:
+            f.write(metin)
+
+    def test_ag(self):
+        v = self.n.ver()
+        ad = [n[0] for n in v["notlar"]]
+        self.assertEqual(sorted(ad), ["a/bir.md", "b/iki.md", "b/uc bir.md", "uc.md"])
+        self.assertEqual({frozenset((ad[a], ad[b])) for a, b in v["baglar"]}, {frozenset(("a/bir.md", "b/iki.md")), frozenset(("b/iki.md", "b/uc bir.md"))})
+        g = {x["ad"]: x for x in v["gruplar"]}
+        self.assertEqual((g["b"]["renk"], g["b"]["n"], g[""]["n"]), ("#102030", 2, 1))
+
+    def test_karma_adli_notun_basligi_metinden_gelir(self):
+        self.assertEqual(notlar.basligi("r/" + "ab12" * 8 + ".md", "ek satir\n---\n{\"a\": 1}\n---\n\n# Bitti *oldu*\n"), "Bitti oldu")
+        self.assertEqual(notlar.basligi("r/Durum.md", "# x"), "Durum")
+
+    def test_yalniz_kasadaki_not_okunur(self):
+        self.assertEqual(self.n.oku("b/uc bir.md"), "[[yok]]")
+        for yol in ("../sir.md", ".gizli/sir.md", "/etc/hosts", ""):
+            self.assertIsNone(self.n.oku(yol), yol)
+        os.symlink(os.path.join(self.kasa, "..", "sir.md"), os.path.join(self.kasa, "bag.md"))
+        self.n.son = (0, None)
+        self.assertIsNone(self.n.oku("bag.md"))
+
+    def test_kasa_yoksa(self):
+        self.assertEqual(notlar.Notlar(self.kasa + "x").ver(), {"hal": "yok"})
+        self.assertIsNone(notlar.kasa_bul(self.kasa + "/yok.json"))
+        self.yaz("o.json", json.dumps({"vaults": {"1": {"path": "/x", "ts": 9}, "2": {"path": "/y", "ts": 1, "open": True}}}))
+        self.assertEqual(notlar.kasa_bul(os.path.join(self.kasa, "o.json")), "/y")
+
+
+class BolumTesti(unittest.TestCase):
+    def test_ayar_denetimi(self):
+        b = {"id": "a", "ad": "OKUL", "renk": "#ff00aa", "tema": "ogrenme"}
+        iyi = {"bolumler": [b], "klasorler": {"tez": "a"}, "varsayilan": "a"}
+        self.assertTrue(sunucu.ayar_uygun(iyi))
+        for kotu in (None, [], {}, {**iyi, "bolumler": []}, {**iyi, "bolumler": [b, b]}, {**iyi, "bolumler": [{**b, "renk": "red"}]}, {**iyi, "bolumler": [{**b, "ad": "x" * 13}]}, {**iyi, "klasorler": {"tez": "yok"}}, {**iyi, "varsayilan": "yok"}):
+            self.assertFalse(sunucu.ayar_uygun(kotu), kotu)
+
+    def test_klasor_sayilari(self):
+        with tempfile.TemporaryDirectory() as k:
+            for ad, yer, n in (("p1", "/u/Projects/tez", 2), ("p2", "/x/tez", 1), ("p3", sunucu.EV, 4), ("p4", "/u/scratch-workspaces/a/b", 1)):
+                os.makedirs(os.path.join(k, ad))
+                for i in range(n):
+                    with open(os.path.join(k, ad, f"{i}.jsonl"), "w") as f:
+                        f.write('{"type": "x"}\n' + json.dumps({"cwd": yer}) + "\n")
+            eski, sunucu.PROJELER = sunucu.PROJELER, k
+            try:
+                self.assertEqual(sunucu.Klasorler().ver([{"proje": "yan"}, {"proje": "tez"}, {"proje": ""}]), [{"ad": "tez", "n": 3}, {"ad": "yan", "n": 1}])
+            finally:
+                sunucu.PROJELER = eski
+
+    def test_proje_her_klasorde_bulunur(self):
+        for metin, ad in ((f"{sunucu.EV}/Documents/kod/a.py", "kod"), ("cd ~/Developer/oyun/src", "oyun"), ("$HOME/code/web/x", "web"), (f"{sunucu.EV}/Library/Caches/x/", ""), ("~/.claude/skills/x/", "")):
+            self.assertEqual(next((a for a in sunucu.PROJE.findall(metin)), ""), ad, metin)
+
+
+if __name__ == "__main__":
+    unittest.main()

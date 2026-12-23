@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sindicate</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #08060f; font: 14px/1.5 -apple-system, system-ui, sans-serif; color: #f4efff; }
+#ofis, #yazi { display: block; image-rendering: pixelated; position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#sayac { position: absolute; top: 9px; right: 16px; display: flex; gap: 7px; }
+#sayac button { background: none; border: 0; padding: 0; display: block; cursor: default; }
+#sayac canvas { display: block; image-rendering: pixelated; }
+#sayac button:focus-visible { outline: 3px solid #fff; }
+#led { position: absolute; left: 0; bottom: 0; width: 100%; display: block; }
+#dugmeler { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+#dugmeler button, #sesler button { position: absolute; background: none; border: 0; cursor: pointer; border-radius: 6px; }
+.gizli { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+#dugmeler button:focus-visible, #sesler button:focus-visible { outline: 3px solid #fff; }
+.cer { --p: 1.5px; position: absolute; display: flex; border: calc(6 * var(--p)) solid transparent; border-image: var(--cer) var(--dilim, 18); image-rendering: pixelated; background: #171130; background-clip: padding-box; color: #fff4dc; font: calc(10 * var(--p))/calc(13 * var(--p)) Ofis, ui-monospace, monospace; -webkit-font-smoothing: none; box-shadow: 0 0 calc(14 * var(--p)) color-mix(in srgb, var(--r, #8c7cff) 34%, transparent); }
+.cer[hidden], .cer [hidden] { display: none !important; }
+.cer canvas { display: block; flex: none; image-rendering: pixelated; }
+.cer .m { overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.cer .m::-webkit-scrollbar { width: calc(7 * var(--p)); }
+.cer .m::-webkit-scrollbar-track { background: #0c0820; border-left: var(--p) solid #000; }
+.cer .m::-webkit-scrollbar-thumb { background: #7c70b8; border: var(--p) solid #000; box-shadow: inset var(--p) var(--p) 0 #c8bcf4; }
+.cer button { --z: #40366c; --i: #7c70b8; --k: #261d48; position: relative; font: inherit; color: #fff4dc; white-space: nowrap; border: 0; margin: var(--p); padding: calc(2 * var(--p)) calc(7 * var(--p)) calc(2 * var(--p)); cursor: pointer; background: var(--z); box-shadow: inset 0 var(--p) 0 var(--i), inset 0 calc(-1 * var(--p)) 0 var(--k), 0 calc(-1 * var(--p)) 0 #000, 0 var(--p) 0 #000, calc(-1 * var(--p)) 0 0 #000, var(--p) 0 0 #000; }
+.cer button.ana { --z: var(--r); --i: color-mix(in srgb, var(--r) 45%, #fff); --k: color-mix(in srgb, var(--r) 60%, #000); color: #120c1c; }
+.cer button:hover { --z: #54488a; }
+.cer button.ana:hover { --z: color-mix(in srgb, var(--r) 78%, #fff); }
+.cer button:active { top: var(--p); --i: var(--k); }
+.cer button:focus-visible { outline: calc(2 * var(--p)) solid #fff; outline-offset: var(--p); }
+.cer button:disabled { opacity: .5; }
+.cer footer { display: flex; align-items: center; gap: calc(5 * var(--p)); padding: calc(3 * var(--p)) calc(6 * var(--p)); background: #0e0922; border-top: var(--p) solid #000; box-shadow: inset 0 var(--p) 0 #352a60; }
+#kart .ic { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#kart header { background: var(--r); color: #120c1c; padding: var(--p) calc(6 * var(--p)); display: flex; gap: calc(8 * var(--p)); border-bottom: var(--p) solid #000; box-shadow: inset 0 var(--p) 0 color-mix(in srgb, var(--r) 45%, #fff), inset 0 calc(-1 * var(--p)) 0 color-mix(in srgb, var(--r) 65%, #000); }
+#kad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#kart.acik #kad { white-space: normal; }
+#kdurum { margin-left: auto; white-space: nowrap; }
+#kart .m { flex: 1; min-height: 0; padding: calc(4 * var(--p)) calc(6 * var(--p)); }
+#kart .m strong { display: block; font-weight: 400; color: var(--r); margin-bottom: calc(4 * var(--p)); }
+#kalan { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#kart.acik { z-index: 2; }
+#kart.bos header, #kart.bos footer { display: none; }
+#kart.bos .ic { justify-content: center; }
+#kart.bos .m { flex: none; padding: 0 calc(9 * var(--p)); color: #c4b8ec; white-space: normal; overflow: hidden; }
+#kart.bos .m b { display: block; font: calc(20 * var(--p))/calc(23 * var(--p)) Ofis, ui-monospace, monospace; color: #ffd24a; text-shadow: calc(2 * var(--p)) calc(2 * var(--p)) 0 #000; margin-bottom: calc(5 * var(--p)); }
+#kutu { right: 16px; width: min(calc(296 * var(--p)), calc(100% - 32px)); flex-direction: column; z-index: 3; animation: gir .2s steps(5); }
+@keyframes gir { from { transform: translateX(calc(60 * var(--p))); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #kutu { animation: none; } }
+#kutu .bas { display: flex; border-bottom: var(--p) solid #000; background: #0e0922; }
+#kutu .kunye { flex: 1; min-width: 0; padding: calc(7 * var(--p)) calc(8 * var(--p)); display: flex; flex-direction: column; justify-content: center; gap: calc(6 * var(--p)); }
+#kutu h1 { font: inherit; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+#kutu h1.iri { font: calc(20 * var(--p))/calc(23 * var(--p)) Ofis, ui-monospace, monospace; text-shadow: calc(2 * var(--p)) calc(2 * var(--p)) 0 #000; -webkit-line-clamp: 2; }
+#kutu .d { align-self: flex-start; background: var(--r); color: #120c1c; padding: 0 calc(5 * var(--p)); box-shadow: 0 0 0 var(--p) #000; }
+#kutu .d.duz { background: none; box-shadow: none; color: #c4b8ec; padding: 0; }
+#kutu .m { flex: 1; min-height: 0; padding: calc(9 * var(--p)) calc(8 * var(--p)); }
+#kutu .m section { margin-bottom: calc(11 * var(--p)); }
+#kutu h2 { font: inherit; color: var(--r); display: flex; align-items: center; gap: calc(5 * var(--p)); margin-bottom: calc(3 * var(--p)); }
+#kutu h2::after { content: ""; flex: 1; height: calc(2 * var(--p)); background: repeating-linear-gradient(90deg, #4c4080 0 calc(2 * var(--p)), transparent 0 calc(4 * var(--p))); }
+#kutu .simdi { display: flex; align-items: flex-end; background: #0c0820; box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) color-mix(in srgb, var(--i) 45%, #000); margin: var(--p); }
+#kutu .bilgi { flex: 1; align-self: stretch; min-width: 0; padding: calc(5 * var(--p)) calc(7 * var(--p)); display: flex; flex-direction: column; gap: calc(2 * var(--p)); }
+#kutu .bilgi b { font: calc(20 * var(--p))/calc(21 * var(--p)) Ofis, ui-monospace, monospace; color: var(--i); text-shadow: calc(2 * var(--p)) calc(2 * var(--p)) 0 #000; }
+#kutu .m .bilgi p, #kutu .m .is p, #kutu .m .acik { background: none; box-shadow: none; padding: 0; }
+#kutu .m .acik { color: #c4b8ec; margin-bottom: calc(5 * var(--p)); }
+#kutu .m .ne { margin-top: calc(4 * var(--p)); }
+.sayan { color: #a89cdc; }
+#kutu .monitor { white-space: normal; }
+#kutu .monitor .kasa { margin: var(--p); padding: calc(5 * var(--p)) calc(5 * var(--p)) 0; background: #3a3458; box-shadow: 0 0 0 var(--p) #000, inset 0 var(--p) 0 #6c6098, inset var(--p) 0 0 #544a7c, inset calc(-1 * var(--p)) calc(-1 * var(--p)) 0 #1c1634; }
+#kutu .monitor .cam { display: flex; justify-content: center; align-items: center; min-height: calc(60 * var(--p)); background: #050308; box-shadow: 0 0 0 var(--p) #000; }
+#kutu .monitor .yer { position: relative; display: flex; }
+#kutu .monitor img { display: block; max-width: 100%; max-height: calc(190 * var(--p)); image-rendering: auto; }
+#kutu .monitor .imlec { position: absolute; width: calc(9 * var(--p)); height: calc(13 * var(--p)); background: #ffd24a; clip-path: polygon(0 0, 100% 62%, 58% 64%, 82% 100%, 56% 100%, 36% 70%, 0 88%); filter: drop-shadow(0 0 var(--p) #000); }
+#kutu .monitor.surer .imlec { animation: bas 1s steps(2) infinite; }
+@keyframes bas { 50% { transform: scale(0.8); } }
+#kutu .m .monitor p { background: none; box-shadow: none; }
+#kutu .m .monitor .yok { color: #8c80c0; text-align: center; }
+#kutu .m .monitor .hareket { display: flex; align-items: center; gap: calc(4 * var(--p)); padding: calc(3 * var(--p)) 0; color: #c4b8ec; }
+#kutu .monitor .isik { flex: none; width: calc(4 * var(--p)); height: calc(4 * var(--p)); background: #ffd24a; box-shadow: 0 0 0 var(--p) #000; }
+#kutu .monitor.surer .isik { background: #4ff0b0; }
+#kutu .monitor .ayak { width: calc(70 * var(--p)); height: calc(9 * var(--p)); margin: 0 auto calc(5 * var(--p)); background: linear-gradient(#2a2444, #2a2444) center top / calc(24 * var(--p)) calc(6 * var(--p)) no-repeat, linear-gradient(#544a7c, #544a7c) center bottom / 100% calc(3 * var(--p)) no-repeat; box-shadow: 0 var(--p) 0 #000; }
+#kutu .monitor .etiket b { display: block; font-weight: 400; color: #ffb040; overflow-wrap: anywhere; }
+#kutu .monitor .etiket span { display: block; color: #a89cdc; overflow-wrap: anywhere; }
+#kutu .monitor .etiket .sayan { display: inline; }
+@media (prefers-reduced-motion: reduce) { #kutu .monitor.surer .imlec { animation: none; } }
+#kutu .konsol { background: #050308; color: #9cf0b4; padding: calc(4 * var(--p)) calc(6 * var(--p)); margin-top: calc(4 * var(--p)); box-shadow: inset 0 0 0 var(--p) #2c4838; white-space: normal; }
+#kutu .konsol .k { color: #fff4dc; word-break: break-all; }
+#kutu .is { display: flex; gap: calc(6 * var(--p)); background: #221a44; padding: calc(4 * var(--p)) calc(5 * var(--p)); margin-bottom: calc(4 * var(--p)); box-shadow: inset calc(2 * var(--p)) 0 0 var(--i); padding-left: calc(7 * var(--p)); white-space: normal; }
+#kutu .is > div { flex: 1; min-width: 0; }
+#kutu .ust { display: flex; gap: calc(6 * var(--p)); }
+#kutu .ust b { font-weight: 400; color: var(--i); }
+#kutu .ust .sayan { margin-left: auto; white-space: nowrap; }
+#kutu .is .soluk { color: #a89cdc; }
+#kutu .is .alt { display: flex; gap: calc(4 * var(--p)); align-items: center; color: #c4b8ec; margin-top: calc(2 * var(--p)); }
+#kutu .cubuk { display: flex; gap: calc(2 * var(--p)); margin: 0 var(--p) calc(5 * var(--p)); }
+#kutu .cubuk i { flex: 1; height: calc(6 * var(--p)); background: #2c2450; box-shadow: 0 0 0 var(--p) #000; }
+#kutu .cubuk .completed { background: #4ff0b0; box-shadow: 0 0 0 var(--p) #000, inset 0 var(--p) 0 #b8ffe0, inset 0 calc(-1 * var(--p)) 0 #1c8c60; }
+#kutu .cubuk .in_progress { background: repeating-linear-gradient(90deg, #ffd24a 0 calc(3 * var(--p)), #b88018 0 calc(6 * var(--p))); }
+#kutu .plan li { position: relative; padding-left: calc(14 * var(--p)); color: #a89cdc; white-space: normal; margin-bottom: calc(2 * var(--p)); }
+#kutu .plan li::before { content: "·"; position: absolute; left: calc(3 * var(--p)); }
+#kutu .plan .completed::before { content: "✓"; color: #4ff0b0; }
+#kutu .plan .in_progress { color: #ffd24a; }
+#kutu .plan .in_progress::before { content: "▸"; }
+#kutu .adimlar { display: flex; flex-wrap: wrap; gap: calc(4 * var(--p)) calc(6 * var(--p)); white-space: normal; }
+#kutu .adimlar span { display: flex; align-items: center; gap: calc(2 * var(--p)); color: #c4b8ec; }
+#kart.liste .m { padding: 0 calc(6 * var(--p)); align-self: stretch; }
+#kart.liste .m > b { font: inherit; text-shadow: none; margin: 0 0 calc(2 * var(--p)) var(--p); }
+.cer button.satir { display: flex; align-items: center; gap: calc(4 * var(--p)); width: 100%; margin: 0; padding: 0 var(--p); background: none; box-shadow: none; text-align: left; }
+.cer button.satir:hover { background: #2c2450; }
+.satir .kim { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.satir .ne { color: var(--i); }
+#kart .fazla { color: #a89cdc; margin-left: calc(20 * var(--p)); }
+#kutu .m p, #kutu .m ul:not(.liste):not(.isler) { background: #221a44; padding: calc(4 * var(--p)) calc(6 * var(--p)); box-shadow: inset 0 var(--p) 0 #0a0618, inset var(--p) 0 0 #0a0618, inset 0 calc(-1 * var(--p)) 0 #40366c; }
+.yaz { display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(4 * var(--p)); padding: calc(3 * var(--p)) calc(6 * var(--p)); background: #0e0922; border-top: var(--p) solid #000; box-shadow: inset 0 var(--p) 0 #352a60; }
+.yaz[hidden], .yaz textarea[hidden], .yaz .haber:empty, #kart.bos .yaz { display: none; }
+.yaz textarea { flex: 1; min-width: 0; box-sizing: border-box; min-height: calc(19 * var(--p)); font: inherit; color: #fff4dc; background: #050308; border: 0; border-radius: 0; margin: var(--p); padding: calc(3 * var(--p)) calc(5 * var(--p)); box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) #4c4080; resize: none; outline: 0; max-height: calc(71 * var(--p)); }
+.yaz textarea:focus { box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) #4ff0b0; }
+.yaz textarea::placeholder { color: #8c80c0; }
+.yaz .haber.iyi { color: #4ff0b0; }
+.yaz .haber.sirada { color: #74bdff; }
+.yaz .yol { flex-basis: 100%; display: block; margin: var(--p); width: calc(100% - 2 * var(--p)); height: calc(46 * var(--p)); box-shadow: 0 0 0 var(--p) #000; image-rendering: pixelated; }
+.yaz .yol[hidden], .yaz button[hidden] { display: none; }
+.yaz .haber { order: -1; flex-basis: 100%; margin: 0 var(--p); color: #ffd24a; }
+.istegim { background: #fff0cc; color: #1c1420; box-shadow: inset 0 calc(-1 * var(--p)) 0 #c8a878, 0 0 0 var(--p) #000; margin: var(--p); padding: calc(3 * var(--p)) calc(6 * var(--p)) calc(4 * var(--p)); }
+#kart .istegim { margin-bottom: calc(6 * var(--p)); }
+.cer:is(#kart, #kutu) .m .istegim p { background: none; box-shadow: none; padding: 0; margin: 0; }
+.cer:is(#kart, #kutu) .m .istegim b { font: inherit; color: #a03c18; }
+.cer:is(#kart, #kutu) .m .istegim .oncesi { color: #6c5440; margin-bottom: calc(3 * var(--p)); }
+#kart:not(.acik) .istegim p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+#kutu ul { list-style: none; padding: 0; }
+#kutu .liste li { display: flex; align-items: center; gap: calc(6 * var(--p)); padding: calc(3 * var(--p)) calc(4 * var(--p)); margin-bottom: calc(4 * var(--p)); background: #221a44; box-shadow: inset 0 var(--p) 0 #0a0618, inset var(--p) 0 0 #0a0618, inset 0 calc(-1 * var(--p)) 0 #40366c; white-space: normal; }
+#kutu .liste span { flex: 1; min-width: 0; }
+#kutu footer button { flex: 1; }
+#tv { --r: #ff70d0; display: block; border: 0; background: none; box-shadow: none; z-index: 2; }
+#tv::before { content: ""; position: absolute; inset: calc(26 * var(--p)) calc(2 * var(--p)) calc(6 * var(--p)); box-shadow: 0 calc(6 * var(--p)) calc(30 * var(--p)) calc(4 * var(--p)) #000c, 0 0 calc(40 * var(--p)) #ff70d055; }
+#tv .kasa { position: absolute; left: 0; top: 0; }
+#tv .ekran { position: absolute; overflow: hidden; background: #000; }
+#tv .ekran > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+#tv .kal { object-fit: fill; image-rendering: auto; }
+#tv .osd { image-rendering: pixelated; }
+#tv .ekran:not([data-hal=bos]) .bosta { display: none; }
+#tv .ilk { top: auto; height: auto; bottom: calc(12 * var(--p)); display: flex; flex-wrap: wrap; justify-content: center; gap: calc(6 * var(--p)); padding: 0 calc(12 * var(--p)); text-align: center; }
+#tv .ilk p { flex-basis: 100%; color: #ffb0c4; }
+#tv .ilk p:empty { display: none; }
+#tv #tvson { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@keyframes tvinis { from { transform: translateY(0); } to { transform: translateY(calc(100% + 40px)); } }
+#tv.iniyor { animation: tvinis 420ms steps(14, end) forwards; pointer-events: none; }
+#tv.cikiyor { animation: tvinis 420ms steps(14, end) reverse both; pointer-events: none; }
+#tv .guverte { position: absolute; display: flex; flex-direction: column; gap: calc(3 * var(--p)); }
+#tv .sira { display: flex; align-items: center; gap: calc(3 * var(--p)); }
+#tv .adres { flex: 1; min-width: 0; display: flex; align-items: center; gap: calc(3 * var(--p)); }
+#tv .adres input { flex: 1; min-width: 0; font: inherit; color: #58f0e0; background: #04161a; border: 0; margin: var(--p); padding: calc(2 * var(--p)) calc(5 * var(--p)); outline: 0; box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) #14444a; }
+#tv .adres input:focus { box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) #58f0e0; }
+#tv .adres input::placeholder { color: #3c9c98; }
+#tv .vfd { flex: 1; min-width: 0; width: 0; height: calc(15 * var(--p)); }
+#tv button[data-i] { height: calc(17 * var(--p)); padding: 0 calc(6 * var(--p)); display: grid; place-items: center; }
+#tv #tvhep::before { content: ""; display: inline-block; width: calc(5 * var(--p)); height: calc(5 * var(--p)); margin-right: calc(4 * var(--p)); background: #1c1430; box-shadow: 0 0 0 var(--p) #000; vertical-align: middle; }
+#tv #tvhep[aria-pressed=true]::before { background: #ff5c86; box-shadow: 0 0 0 var(--p) #000, 0 0 calc(4 * var(--p)) #ff5c86; }
+#tv #tvbak { --z: #ffb040; --i: #ffe0a0; --k: #a86414; color: #120c1c; }
+#tv.kucuk .ust, #tv.kucuk #tvsayfa, #tv.kucuk #tvkrom, #tv.kucuk #tvizin, #tv.kucuk #tvtam, #tv.kucuk #tvhep { display: none; }
+#tv .sohbet { display: flex; flex-direction: column; background: #100b24; }
+#tv .sohbet header { background: var(--r); color: #120c1c; padding: calc(2 * var(--p)) calc(8 * var(--p)); display: flex; gap: calc(8 * var(--p)); border-bottom: var(--p) solid #000; }
+#tv .sad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tv .govde { flex: 1; min-height: 0; display: flex; }
+#tv .sresim { border-right: var(--p) solid #000; }
+#tv.kucuk .sresim { display: none; }
+#tv .sohbet .m { flex: 1; min-width: 0; padding: calc(9 * var(--p)) calc(12 * var(--p)); }
+#tv .sohbet { font: calc(10 * var(--p))/calc(14 * var(--p)) Ofis, ui-monospace, monospace; }
+#tv .sohbet .m strong { display: block; font-weight: 400; color: var(--r); margin-bottom: calc(5 * var(--p)); }
+#tv .istegim { margin-bottom: calc(7 * var(--p)); }
+#tv .istegim b { font: inherit; color: #a03c18; }
+#tv .istegim .oncesi { color: #6c5440; margin-bottom: calc(3 * var(--p)); }
+#tv .sohbet footer { justify-content: flex-end; }
+#tv .sonuyor { animation: sonus .34s steps(9) forwards; }
+#tv .yaniyor { animation: sonus .34s steps(9) reverse both; }
+@keyframes sonus { 60% { transform: scale(1, .012); filter: brightness(3); } 100% { transform: scale(.01, .006); filter: brightness(4); } }
+body[data-tv=buyuk] #kart { visibility: hidden; }
+#kurulum { --r: #a888ff; right: 16px; width: min(calc(306 * var(--p)), calc(100% - 32px)); flex-direction: column; z-index: 4; }
+#kurulum > header { background: var(--r); color: #120c1c; padding: calc(3 * var(--p)) calc(8 * var(--p)); border-bottom: var(--p) solid #000; box-shadow: inset 0 var(--p) 0 #ddd0ff, inset 0 calc(-1 * var(--p)) 0 #6c50b8; }
+#kurulum .m { flex: 1; min-height: 0; padding: calc(6 * var(--p)) calc(7 * var(--p)); white-space: normal; }
+#kurulum .m p { margin: 0 0 calc(5 * var(--p)); }
+#kurulum h2 { font: inherit; color: var(--r); margin: calc(7 * var(--p)) 0 calc(3 * var(--p)); }
+#kurulum ul { list-style: none; margin: 0; padding: 0; }
+#kurulum li { display: flex; align-items: center; gap: calc(3 * var(--p)); background: #221a44; padding: calc(2 * var(--p)) calc(3 * var(--p)); margin-bottom: calc(3 * var(--p)); box-shadow: inset 0 var(--p) 0 #0a0618, inset var(--p) 0 0 #0a0618, inset 0 calc(-1 * var(--p)) 0 #40366c; }
+#kurulum li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#kurulum .bolumler span { color: #b8acec; }
+#kurulum li button { padding-inline: calc(4 * var(--p)); }
+#kurulum .renk { width: calc(14 * var(--p)); height: calc(14 * var(--p)); padding: 0; background: var(--g); flex: none; }
+#kurulum input, #kurulum select { font: inherit; color: var(--i); background: #050308; border: 0; border-radius: 0; margin: var(--p); padding: calc(2 * var(--p)) calc(4 * var(--p)); box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) #4c4080; outline: 0; appearance: none; -webkit-appearance: none; }
+#kurulum input { width: calc(82 * var(--p)); flex: none; }
+#kurulum select { width: calc(92 * var(--p)); flex: none; text-overflow: ellipsis; cursor: pointer; }
+#kurulum select option { color: #fff4dc; background: #171130; }
+#kurulum input:focus, #kurulum select:focus { box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) var(--i); }
+#kurulum li i { font-style: normal; color: #b8acec; }
+#kurulum .klasorler li::before { content: ""; flex: none; width: calc(5 * var(--p)); height: calc(5 * var(--p)); background: var(--i); box-shadow: 0 0 0 var(--p) #000; margin-left: calc(2 * var(--p)); }
+#kurulum .bosluk::before { display: none; }
+#kurulum .ekler { display: flex; flex-wrap: wrap; gap: calc(2 * var(--p)); }
+#kurulum .ekler button { color: var(--i); }
+#kurulum .hata { color: #ff8aa8; margin: 0; }
+#kurulum .hata:empty { display: none; }
+#kurulum footer { flex-wrap: wrap; }
+#harita { --r: #a888ff; inset: 0 14px auto; z-index: 1; flex-direction: column; }
+#harita:focus { outline: 0; }
+#harita > header { display: flex; align-items: center; gap: calc(8 * var(--p)); background: var(--r); color: #120c1c; padding: calc(2 * var(--p)) calc(6 * var(--p)); border-bottom: var(--p) solid #000; box-shadow: inset 0 var(--p) 0 #ddd0ff, inset 0 calc(-1 * var(--p)) 0 #6c50b8; }
+#harita > header b { font-weight: 400; }
+#harita > header span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#harita > header button { padding-block: 0; }
+#harita .orta { flex: 1; min-height: 0; display: flex; }
+#harita .alan { flex: 1; min-width: 0; position: relative; overflow: hidden; background: #06030f; }
+#harita .alan canvas { position: absolute; left: 0; top: 0; touch-action: none; }
+#harita .alan .bosnot { position: absolute; inset: 0; margin: auto; height: fit-content; width: fit-content; max-width: 80%; text-align: center; color: #c4b8ec; }
+#harita aside { width: calc(214 * var(--p)); flex: none; display: flex; flex-direction: column; border-left: var(--p) solid #000; box-shadow: inset var(--p) 0 0 #352a60; background: #171130; }
+#harita aside input { font: inherit; color: #fff4dc; background: #050308; border: 0; border-radius: 0; margin: calc(6 * var(--p)); padding: calc(3 * var(--p)) calc(5 * var(--p)); box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) #4c4080; outline: 0; }
+#harita aside input:focus { box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) var(--r); }
+#harita aside input::placeholder { color: #9488c8; }
+#harita aside .m { flex: 1; min-height: 0; padding: 0 calc(6 * var(--p)) calc(6 * var(--p)); white-space: normal; }
+#harita aside h2 { font: inherit; color: var(--r); margin: calc(5 * var(--p)) 0 calc(2 * var(--p)); }
+#harita aside h1 { font: inherit; background: var(--i); color: #0c0818; margin: 0 var(--p) calc(5 * var(--p)); padding: calc(3 * var(--p)) calc(5 * var(--p)); box-shadow: 0 0 0 var(--p) #000; }
+#harita aside .yer { color: #a89cdc; margin: 0 0 calc(4 * var(--p)); }
+#harita aside .metin { background: #221a44; padding: calc(4 * var(--p)) calc(6 * var(--p)); white-space: pre-wrap; box-shadow: inset 0 var(--p) 0 #0a0618, inset var(--p) 0 0 #0a0618; }
+#harita .cer-satir { display: flex; align-items: center; gap: calc(4 * var(--p)); width: 100%; margin: 0; padding: var(--p) calc(2 * var(--p)); background: none; box-shadow: none; text-align: left; }
+#harita .cer-satir::before { content: ""; flex: none; width: calc(5 * var(--p)); height: calc(5 * var(--p)); background: var(--i); box-shadow: 0 0 0 var(--p) #000; }
+#harita .cer-satir:hover { background: #2c2450; }
+#harita .cer-satir span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#harita .cer-satir i { font-style: normal; color: #a89cdc; }
+#harita footer { flex-wrap: wrap; row-gap: 0; }
+#harita footer button { display: flex; align-items: center; gap: calc(4 * var(--p)); }
+#harita footer button::before { content: ""; width: calc(6 * var(--p)); height: calc(6 * var(--p)); background: var(--g); box-shadow: 0 0 0 var(--p) #000; }
+#harita footer button[aria-pressed=true] { --z: #6c58b0; }
+#hata { --r: #ff5c86; left: 50%; top: 45%; transform: translate(-50%, -50%); padding: calc(5 * var(--p)) calc(9 * var(--p)); z-index: 4; }
+</style>
+</head>
+<body>
+<canvas id="ofis" aria-hidden="true"></canvas>
+<canvas id="yazi" aria-hidden="true"></canvas>
+<div id="dugmeler"></div>
+<button id="oda" class="gizli">Sunucu odası: not haritasını aç</button>
+<div id="sesler"><button id="muzik"></button><button id="efekt"></button><button id="uzak" aria-label="Uzaklaştır" title="Uzaklaştır (−)"></button><button id="yakin" aria-label="Yakınlaştır" title="Yakınlaştır (+)"></button><button id="monitor" aria-label="Monitör" title="Monitör: çalışırken video izle" hidden></button><button id="kur" aria-label="Departmanlar" title="Departmanlarını düzenle"></button><button id="tam" aria-label="Tam ekran" title="Tam ekran (Esc ile çıkılır)"></button><button id="arsiv" title="Arşivi aç" hidden></button></div>
+<div id="sayac"></div>
+<canvas id="led" aria-hidden="true"></canvas>
+<section id="kart" class="cer bos">
+  <canvas id="kresim" aria-hidden="true"></canvas>
+  <div class="ic" aria-live="polite">
+    <header><span id="kad"></span><span id="kdurum" aria-live="off"></span></header>
+    <div class="m"><b>Açılıyor</b>Oturumlar okunuyor…</div>
+    <form class="yaz" id="kyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Oturuma mesaj" placeholder="Buradan yaz, oturuma gitsin"></textarea><button>Gönder</button><p class="haber" role="status"></p></form>
+    <footer><button id="tamam" class="ana">Tamam</button><button id="ac" aria-expanded="false">Büyüt</button><button id="karsiv">Arşive gönder</button><span id="kalan"></span></footer>
+  </div>
+</section>
+<section id="tv" class="cer" aria-label="Monitör" hidden>
+  <canvas class="kasa" aria-hidden="true"></canvas>
+  <div class="ekran" data-hal="bos">
+    <canvas class="bosta" aria-hidden="true"></canvas>
+    <div class="ilk"><p class="neden" role="status"></p><button type="button" class="ana" id="tvyt">YouTube'u aç</button><button type="button" id="tvkrom1">Chrome'umu getir</button><button type="button" id="tvson"></button></div>
+    <img class="kal" alt="" hidden>
+    <canvas class="osd" aria-hidden="true" hidden></canvas>
+    <div class="sohbet" hidden>
+      <header><span class="sad"></span><span class="sdurum"></span></header>
+      <div class="govde"><canvas class="sresim" aria-hidden="true"></canvas><div class="m"></div></div>
+      <form class="yaz" id="tyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Oturuma mesaj" placeholder="Cevabını yaz, video kaldığı yerden sürsün"></textarea><button>Gönder</button><p class="haber" role="status"></p></form>
+      <footer><button type="button" id="tvdon">10 dk sonra</button><button type="button" id="tvgec" class="ana"></button></footer>
+    </div>
+  </div>
+  <div class="guverte">
+    <div class="sira ust"><button type="button" id="tvsol" data-i="sol" aria-label="Önceki sayfa" title="Önceki sayfa"></button><form class="adres"><input type="text" autocomplete="off" spellcheck="false" aria-label="Video adresi ya da YouTube araması" placeholder="Video adresi yapıştır ya da YouTube'da ara"><button>Aç</button></form><button type="button" id="tvizin" class="ana" hidden>Videoyu yaymak için izin</button><button type="button" id="tvkrom">Chrome'umu getir</button><button type="button" id="tvsayfa" hidden></button><button type="button" id="tvhep" aria-pressed="false" title="Kapalıyken yalnız soru gelince keser, bitenleri 10 dakikada bir toplar">Her işte kes</button></div>
+    <div class="sira"><button type="button" id="tvgeri" data-i="geri" aria-label="10 saniye geri" title="10 saniye geri (←)"></button><button type="button" id="tvoynat" data-i="oynat"></button><button type="button" id="tvileri" data-i="ileri" aria-label="10 saniye ileri" title="10 saniye ileri (→)"></button><canvas class="vfd" aria-hidden="true"></canvas><button type="button" id="tvbak" hidden></button><button type="button" id="tvtam">Tam ekran</button><button type="button" id="tvboy"></button><button type="button" id="tvkapat" data-i="cikar" aria-label="Monitörü kapat" title="Monitörü kapat"></button></div>
+  </div>
+</section>
+<section id="kurulum" class="cer" aria-label="Departmanlar" hidden>
+  <header>ŞEHRİNİ KUR</header>
+  <div class="m"><p class="giris"></p><h2>Departmanlar</h2><ul class="bolumler"></ul><div class="ekler"></div><h2>Klasörler</h2><ul class="klasorler"></ul></div>
+  <footer><button type="button" class="ana" id="kbitti">Şehri kur</button><button type="button" id="kvazgec">Vazgeç</button><button type="button" id="koner">Öneriye dön</button><p class="hata" role="alert"></p></footer>
+</section>
+<section id="harita" class="cer" aria-label="Sunucu odası, not haritası" tabindex="-1" hidden>
+  <header><b>SUNUCU ODASI</b><span id="hbilgi"></span><button type="button" id="hsigdir">Sığdır</button><button type="button" id="hkapat">Kapat</button></header>
+  <div class="orta"><div class="alan"><canvas aria-hidden="true"></canvas><p class="bosnot" hidden></p></div><aside><input type="search" autocomplete="off" spellcheck="false" aria-label="Notlarda ara" placeholder="Notlarda ara"><div class="m"></div></aside></div>
+  <footer aria-label="Klasörler"></footer>
+</section>
+<section id="kutu" class="cer" hidden>
+  <div class="bas"><canvas id="presim" aria-hidden="true"></canvas><div class="kunye"><h1></h1><p class="d"></p></div></div>
+  <div class="m"></div>
+    <form class="yaz" id="pyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Oturuma mesaj" placeholder="Buradan yaz, oturuma gitsin"></textarea><button>Gönder</button><p class="haber" role="status"></p></form>
+  <footer><button class="ana" id="gordum">Gördüm</button><button id="yolla">Arşive gönder</button><button id="kapat">Kapat</button></footer>
+</section>
+<p id="hata" class="cer" hidden>Oturumlar okunamıyor. Yeniden deneniyor…</p>
+<script type="module" src="ofis.js"></script>
+</body>
+</html>

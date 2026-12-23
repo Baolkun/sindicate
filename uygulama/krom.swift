@@ -1,0 +1,354 @@
+import Cocoa
+import IOKit.pwr_mgt
+
+final class Krom {
+    static let kimlik = "com.google.Chrome"
+    let haber: ([String: Any]) -> Void
+    weak var pencere: NSWindow?
+    weak var sahne: NSView?
+    var sonYer = CGRect.zero
+    var sonDeneme = Date.distantPast
+    var elleYay = true
+    var pid: pid_t = 0
+    var hedef: AXUIElement?
+    var eski = CGRect.zero
+    var alan = CGRect.zero
+    var pay = NSEdgeInsets()
+    var yay = false
+    var kod = ""
+    var kimlikNo = ""
+    var jsHal = "bilinmiyor"
+    var mesgul = false
+    var tam = false
+    var fare: Timer?
+    var izleyen: NSObjectProtocol?
+    static let kenar: CGFloat = 8
+    static let betik = (try? String(contentsOf: Bundle.main.resourceURL!.appendingPathComponent("krom.js"), encoding: .utf8)) ?? ""
+    var gorunur = false
+    var bizDurdurduk = false
+    var bekle = Date.distantPast
+    var saat: Timer?
+    var yerlesti = false
+    var acma = 0
+    let baslik = NSView()
+    var izinli = false
+    var acik: Bool { hedef != nil }
+
+    init(pencere: NSWindow?, sahne: NSView?, haber: @escaping ([String: Any]) -> Void) {
+        self.pencere = pencere
+        self.sahne = sahne
+        self.haber = haber
+        izleyen = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in self?.katman() }
+    }
+
+    static func oynuyor(_ pid: pid_t) -> Bool {
+        var r: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsByProcess(&r) == kIOReturnSuccess, let d = r?.takeRetainedValue() as? [NSNumber: [[String: Any]]] else { return false }
+        return (d[NSNumber(value: pid)] ?? []).contains { $0["AssertName"] as? String == "Video Wake Lock" }
+    }
+
+    static func kutu(_ p: AXUIElement) -> CGRect? {
+        guard let k = Gonderici.al(p, "AXPosition"), let b = Gonderici.al(p, "AXSize") else { return nil }
+        var n = CGPoint.zero, s = CGSize.zero
+        AXValueGetValue(k as! AXValue, .cgPoint, &n)
+        AXValueGetValue(b as! AXValue, .cgSize, &s)
+        return CGRect(origin: n, size: s)
+    }
+
+    static func tasi(_ p: AXUIElement, _ r: CGRect) {
+        var n = r.origin, s = r.size
+        let k = AXValueCreate(.cgPoint, &n)!, b = AXValueCreate(.cgSize, &s)!
+        AXUIElementSetAttributeValue(p, "AXSize" as CFString, b)
+        AXUIElementSetAttributeValue(p, "AXPosition" as CFString, k)
+        AXUIElementSetAttributeValue(p, "AXSize" as CFString, b)
+    }
+
+    static func ekranaCevir(_ r: NSRect) -> CGRect {
+        CGRect(x: r.minX, y: (NSScreen.screens.first?.frame.maxY ?? 0) - r.maxY, width: r.width, height: r.height)
+    }
+
+    static func medyaTusu() {
+        for a in [0xa, 0xb] {
+            NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: NSEvent.ModifierFlags(rawValue: UInt(a << 8)), timestamp: 0, windowNumber: 0, context: nil, subtype: 8, data1: (16 << 16) | (a << 8), data2: -1)?.cgEvent?.post(tap: .cghidEventTap)
+        }
+    }
+
+    func getir(_ bitti: @escaping (String) -> Void, _ deneme: Int = 0) {
+        guard AXIsProcessTrusted() else {
+            _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+            return bitti("izin")
+        }
+        guard let yol = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.kimlik) else { return bitti("yok") }
+        let bekleAc = { [self] in
+            if acma > 12 { acma = 0; return bitti("penceresiz") }
+            acma += 1
+            if acma == 1 { NSWorkspace.shared.openApplication(at: yol, configuration: NSWorkspace.OpenConfiguration()) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.getir(bitti) }
+        }
+        guard let u = NSRunningApplication.runningApplications(withBundleIdentifier: Self.kimlik).first else { return bekleAc() }
+        pid = u.processIdentifier
+        let a = AXUIElementCreateApplication(pid)
+        guard let p = Gonderici.pencereler(a).first(where: { Gonderici.al($0, "AXSubrole") as? String == "AXStandardWindow" }), let k = Self.kutu(p) else { return bekleAc() }
+        acma = 0
+        if Gonderici.al(p, "AXFullScreen") as? Bool == true {
+            if deneme > 5 { return bitti("tam") }
+            if deneme == 0 { AXUIElementSetAttributeValue(p, "AXFullScreen" as CFString, kCFBooleanFalse) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.getir(bitti, deneme + 1) }
+            return
+        }
+        if deneme > 0 && !yerlesti {
+            yerlesti = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { self.getir(bitti, 1) }
+            return
+        }
+        yerlesti = false
+        AXUIElementSetAttributeValue(p, "AXMinimized" as CFString, kCFBooleanFalse)
+        hedef = p
+        eski = k
+        bizDurdurduk = false
+        yay = false
+        kod = ""
+        jsHal = "bilinmiyor"
+        kimlikNo = ""
+        izinIste()
+        pay = Self.payBul(p, k)
+        saat = Timer.scheduledTimer(withTimeInterval: 0.7, repeats: true) { [weak self] _ in self?.bak() }
+        fare = Timer.scheduledTimer(withTimeInterval: 0.04, repeats: true) { [weak self] _ in self?.fareBak() }
+        bitti("oldu")
+    }
+
+    func izinIste() {
+        DispatchQueue.global().async {
+            let h = NSAppleEventDescriptor(bundleIdentifier: Self.kimlik)
+            let s = AEDeterminePermissionToAutomateTarget(h.aeDesc, typeWildCard, typeWildCard, true)
+            DispatchQueue.main.async { self.izinli = s == noErr; if !self.izinli { self.jsHal = "izin"; self.kod = "" } }
+        }
+    }
+
+    static func sekmeler(_ bitti: @escaping (Any?) -> Void) {
+        guard !NSRunningApplication.runningApplications(withBundleIdentifier: kimlik).isEmpty else { return bitti([String]()) }
+        DispatchQueue.global(qos: .utility).async {
+            var l: [String]?
+            let h = NSAppleEventDescriptor(bundleIdentifier: kimlik)
+            if AEDeterminePermissionToAutomateTarget(h.aeDesc, typeWildCard, typeWildCard, false) == noErr {
+                let p = Process(), b = Pipe()
+                p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+                p.arguments = ["-e", "with timeout of 2 seconds", "-e", "tell application id \"\(kimlik)\" to get id of tabs of windows", "-e", "end timeout"]
+                p.standardOutput = b
+                p.standardError = FileHandle.nullDevice
+                if (try? p.run()) != nil {
+                    let v = b.fileHandleForReading.readDataToEndOfFile()
+                    p.waitUntilExit()
+                    if p.terminationStatus == 0 { l = String(decoding: v, as: UTF8.self).components(separatedBy: CharacterSet.decimalDigits.inverted).filter { !$0.isEmpty } }
+                }
+            }
+            DispatchQueue.main.async { bitti(l) }
+        }
+    }
+
+    static func payBul(_ p: AXUIElement, _ k: CGRect) -> NSEdgeInsets {
+        var en = CGRect.zero
+        func gez(_ e: AXUIElement, _ derin: Int) {
+            if derin > 8 { return }
+            for c in Gonderici.al(e, "AXChildren") as? [AXUIElement] ?? [] {
+                guard let r = kutu(c), r.width > k.width * 0.5, r.height > k.height * 0.5 else { continue }
+                if r.minY > k.minY + 20, en == .zero || r.minY >= en.minY { en = r }
+                if Gonderici.al(c, "AXRole") as? String != "AXWebArea" { gez(c, derin + 1) }
+            }
+        }
+        gez(p, 0)
+        if en == .zero { return NSEdgeInsets(top: 87, left: 0, bottom: 0, right: 0) }
+        return NSEdgeInsets(top: en.minY - k.minY, left: en.minX - k.minX, bottom: max(0, k.maxY - en.maxY), right: max(0, k.maxX - en.maxX))
+    }
+
+    static func betikCalistir(_ s: String) -> (NSAppleEventDescriptor?, Int) {
+        var h: NSDictionary?
+        let r = NSAppleScript(source: "with timeout of 2 seconds\ntell application id \"\(kimlik)\"\n\(s)\nend tell\nend timeout")?.executeAndReturnError(&h)
+        return (r, h?[NSAppleScript.errorNumber] as? Int ?? 0)
+    }
+
+    static func numaraBul(_ k: CGRect) -> String {
+        let (r, _) = betikCalistir("set l to {}\nrepeat with w in windows\nset b to bounds of w\nset end of l to ((id of w) as text) & \",\" & (item 1 of b) & \",\" & (item 2 of b) & \",\" & (item 3 of b) & \",\" & (item 4 of b)\nend repeat\nreturn l")
+        guard let r, r.numberOfItems > 0 else { return "" }
+        for i in 1...r.numberOfItems {
+            let p = (r.atIndex(i)?.stringValue ?? "").split(separator: ",").map(String.init)
+            if p.count == 5, let x = Double(p[1]), let y = Double(p[2]), let x2 = Double(p[3]), let y2 = Double(p[4]), yakin(CGRect(x: x, y: y, width: x2 - x, height: y2 - y), k) { return p[0] }
+        }
+        return ""
+    }
+
+    func js(_ s: String) -> String? {
+        guard !kimlikNo.isEmpty else { jsHal = "izin"; return nil }
+        let k = s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        let (r, h) = Self.betikCalistir("tell active tab of window id \(kimlikNo) to execute javascript \"\(k)\"")
+        jsHal = h == 0 ? "acik" : h == -1743 ? "izin" : h == 12 ? "kapali" : jsHal
+        return h == 0 ? r?.stringValue ?? "" : nil
+    }
+
+    func bak() {
+        guard let p = hedef, !mesgul else { return }
+        guard let k = Self.kutu(p) else { sil(); return haber(["konukGitti": true]) }
+        mesgul = true
+        defer { mesgul = false }
+        if gorunur, Gonderici.al(p, "AXFullScreen") as? Bool != true, !Self.yakin(k, sonYer) { yerlestir() }
+        guard Date() > bekle else { return }
+        var d: [String: Any] = [:]
+        if izinli, jsHal == "acik" || Date() > sonDeneme.addingTimeInterval(4) {
+            sonDeneme = Date()
+            if kimlikNo.isEmpty { kimlikNo = Self.numaraBul(k) }
+            var c = js("window.__sin && __sin.s === 2 ? __sin.hal() : 'yok'")
+            if c == "yok" { _ = js(Self.betik); c = js("window.__sin && __sin.s === 2 ? __sin.hal() : 'yok'") }
+            if let c, let v = try? JSONSerialization.jsonObject(with: Data(c.utf8)) as? [String: Any] { d = v }
+        }
+        let o = d["dur"].map { ($0 as? Bool) == false } ?? Self.oynuyor(pid)
+        if o { bizDurdurduk = false }
+        d["dur"] = !o
+        d["konuk"] = true
+        d["js"] = jsHal
+        d["t"] = d["t"] ?? -1
+        d["sure"] = d["sure"] ?? 0
+        let y = d["yay"] as? Bool ?? (jsHal == "acik" ? false : elleYay)
+        d["yay"] = y
+        if y != yay { yay = y; yerlestir() }
+        if let v = try? JSONSerialization.data(withJSONObject: d, options: .sortedKeys) { let s = String(decoding: v, as: UTF8.self); if s != kod { kod = s; haber(d) } }
+        if gorunur { katman(false) }
+    }
+
+    static func yakin(_ a: CGRect, _ b: CGRect, _ pay: CGFloat = 16) -> Bool { abs(a.minX - b.minX) + abs(a.minY - b.minY) + abs(a.width - b.width) + abs(a.height - b.height) < pay }
+
+    static func kurtar() {
+        let k = UserDefaults.standard
+        guard let e = k.string(forKey: "kromEski"), let y = k.string(forKey: "kromYer") else { return }
+        k.removeObject(forKey: "kromEski")
+        k.removeObject(forKey: "kromYer")
+        guard AXIsProcessTrusted(), let u = NSRunningApplication.runningApplications(withBundleIdentifier: kimlik).first else { return }
+        let yer = NSRectFromString(y)
+        if let p = Gonderici.pencereler(AXUIElementCreateApplication(u.processIdentifier)).first(where: { kutu($0).map { yakin($0, yer) } ?? false }) { tasi(p, NSRectFromString(e)) }
+    }
+
+    func yerlestir() {
+        guard let p = hedef, gorunur, alan.width > 0, Gonderici.al(p, "AXFullScreen") as? Bool != true else { return }
+        let n = Self.kenar
+        let r = yay ? CGRect(x: alan.minX - pay.left - n, y: alan.minY - pay.top, width: alan.width + pay.left + pay.right + 2 * n, height: alan.height + pay.top + pay.bottom + n) : alan.insetBy(dx: -n, dy: -n)
+        if let k = Self.kutu(p), !Self.yakin(k, r, 3) { Self.tasi(p, r) }
+        sonYer = Self.kutu(p) ?? r
+        UserDefaults.standard.set(NSStringFromRect(eski), forKey: "kromEski")
+        UserDefaults.standard.set(NSStringFromRect(sonYer), forKey: "kromYer")
+    }
+
+    static func ekrandakiler() -> [[String: Any]] {
+        CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+    }
+
+    static func cerceve(_ w: [String: Any]) -> CGRect { (w["kCGWindowBounds"] as? [String: Any]).flatMap { CGRect(dictionaryRepresentation: $0 as CFDictionary) } ?? .zero }
+
+    func delik(_ v: Bool) {
+        guard let w = pencere, let s = sahne else { return }
+        if v, let c = w.contentView?.superview {
+            let b = w.styleMask.contains(.titled) ? w.frame.height - w.contentLayoutRect.height : 0
+            baslik.wantsLayer = true
+            baslik.layer?.backgroundColor = NSColor(white: 0.16, alpha: 1).cgColor
+            baslik.frame = NSRect(x: 0, y: c.isFlipped ? 0 : c.bounds.height - b, width: c.bounds.width, height: b)
+            c.addSubview(baslik, positioned: .below, relativeTo: nil)
+        } else { baslik.removeFromSuperview() }
+        w.isOpaque = !v
+        w.backgroundColor = v ? .clear : .windowBackgroundColor
+        s.wantsLayer = true
+        guard v, let kat = s.layer else { s.layer?.mask = nil; w.invalidateShadow(); return }
+        let m = CAShapeLayer(), y = CGMutablePath()
+        let d = s.convert(w.convertFromScreen(NSRect(x: alan.minX, y: (NSScreen.screens.first?.frame.maxY ?? 0) - alan.maxY, width: alan.width, height: alan.height)), from: nil)
+        y.addRect(s.bounds)
+        y.addRect(kat.contentsAreFlipped() == s.isFlipped ? d : NSRect(x: d.minX, y: s.bounds.height - d.maxY, width: d.width, height: d.height))
+        m.frame = s.bounds
+        m.path = y
+        m.fillRule = .evenOdd
+        kat.mask = m
+        w.invalidateShadow()
+    }
+
+    func fareBak() {
+        guard let w = pencere else { return }
+        let f = NSEvent.mouseLocation, ust = NSScreen.screens.first?.frame.maxY ?? 0
+        let v = gorunur && alan.contains(CGPoint(x: f.x, y: ust - f.y))
+        if w.ignoresMouseEvents != v, NSEvent.pressedMouseButtons == 0 { w.ignoresMouseEvents = v }
+    }
+
+    func katman(_ cagri: Bool = true) {
+        guard let w = pencere else { return }
+        let on = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        guard acik, gorunur, on == pid || on == getpid() else {
+            if w.level != .normal {
+                w.level = .normal
+                if let on, on != getpid() { for t in [0, 0.15] { DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.altina(on) } } }
+            }
+            return
+        }
+        let k: NSWindow.Level = tam && on == pid ? NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 1) : .floating
+        if w.level != k { w.level = k }
+        guard let p = hedef else { return }
+        let ic = alan.insetBy(dx: 20, dy: 20)
+        let ilk = Self.ekrandakiler().first { ($0["kCGWindowLayer"] as? Int) == 0 && ($0["kCGWindowOwnerPID"] as? pid_t) != getpid() && Self.cerceve($0).intersects(ic) }
+        if cagri || (ilk?["kCGWindowOwnerPID"] as? pid_t) != pid { AXUIElementPerformAction(p, "AXRaise" as CFString) }
+    }
+
+    func altina(_ on: pid_t) {
+        guard let w = pencere, w.level == .normal, NSWorkspace.shared.frontmostApplication?.processIdentifier == on else { return }
+        if let n = Self.ekrandakiler().last(where: { ($0["kCGWindowOwnerPID"] as? pid_t) == on && ($0["kCGWindowLayer"] as? Int) == 0 && Self.cerceve($0).height > 100 })?["kCGWindowNumber"] as? Int { w.order(.below, relativeTo: n) }
+    }
+
+    func goster(_ v: Bool) {
+        guard acik else { return }
+        let once = gorunur, on = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        gorunur = v
+        if v { yerlestir(); delik(true); katman(); fareBak(); return }
+        delik(false)
+        pencere?.ignoresMouseEvents = false
+        katman()
+        if once, on == pid || on == getpid() { pencere?.makeKeyAndOrderFront(nil); Gonderici.oneGel() }
+    }
+
+    func sayfa(_ v: Bool) {
+        if jsHal == "acik" { _ = js("__sin.cevir()"); kod = "" } else { elleYay = !elleYay }
+        bak()
+    }
+
+    func sar(_ n: Int) { _ = js("__sin.sar(\(n))") }
+
+    func cevir(_ dur: Bool, geri: Int = 0) {
+        if acik, jsHal == "acik", js(dur ? "'' + __sin.dur()" : "'' + __sin.oynat(\(geri))") == "true" { kod = ""; return bak() }
+        guard acik, Self.oynuyor(pid) == dur else { return }
+        if !dur && !bizDurdurduk { return haber(["konukTikla": true]) }
+        bekle = Date().addingTimeInterval(4)
+        Self.medyaTusu()
+        kod = ""
+        haber(["konuk": true, "js": jsHal, "yay": yay, "t": -1, "sure": 0, "dur": dur])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self, self.acik else { return }
+            let o = Self.oynuyor(self.pid)
+            self.bizDurdurduk = dur && !o
+            if o == dur {
+                Self.medyaTusu()
+                self.haber(["konukHata": true])
+            }
+        }
+        if dur { bizDurdurduk = true }
+    }
+
+    func sil() {
+        saat?.invalidate()
+        fare?.invalidate()
+        saat = nil
+        fare = nil
+        if hedef != nil { for a in ["kromEski", "kromYer"] { UserDefaults.standard.removeObject(forKey: a) } }
+        gorunur = false
+        if hedef != nil { delik(false); katman(); pencere?.ignoresMouseEvents = false }
+        hedef = nil
+    }
+
+    func birak() {
+        guard let p = hedef else { return }
+        if jsHal == "acik" { _ = js("window.__sin && __sin.ac(false)") }
+        Self.tasi(p, eski)
+        sil()
+    }
+}
