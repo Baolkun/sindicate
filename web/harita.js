@@ -1,5 +1,5 @@
 import { tuval, kutu, karis, esik } from "./cizim.js";
-import { yaz, genislik, sigdir, temizle } from "./yazi.js";
+import { yaz, genislik, sigdir, temizle, cogul, kucult } from "./yazi.js";
 import { Isik } from "./ag.js";
 
 const ZEMIN = [6, 3, 15];
@@ -35,21 +35,21 @@ export function haritaKur(dis) {
 
   const listele = (baslik, l, ek) => (l.length ? [el("h2", "", baslik), ...l.map((d) => satir(d, ek(d)))] : []);
   async function yaniYaz() {
-    const q = temizle(ara.value).toLocaleLowerCase("tr"), ad = `${q}|${secili?.yol}|${secili?.zaman}|${surum}`;
+    const q = kucult(temizle(ara.value)), ad = `${q}|${secili?.yol}|${secili?.zaman}|${surum}`;
     if (ad === panelAd) return;
     panelAd = ad;
     if (q) {
       const k = q.split(" "), l = ag.dugum.filter((d) => k.every((s) => d.ara.includes(s))).sort((a, b) => b.derece - a.derece);
-      yan.replaceChildren(...(l.length ? listele(`${l.length} not bulundu`, l.slice(0, 60), (d) => d.derece || "") : [el("p", "yer", "Bu adda bir not yok.")]));
+      yan.replaceChildren(...(l.length ? listele(`${cogul(l.length, "note")} found`, l.slice(0, 60), (d) => d.derece || "") : [el("p", "yer", "No note by that name.")]));
       return;
     }
-    if (!secili) return yan.replaceChildren(...listele("Son değişenler", ag.dugum.slice(0, 8), (d) => dis.sure(Date.now() - d.zaman)), ...listele("En çok bağlananlar", [...ag.dugum].sort((a, b) => b.derece - a.derece).slice(0, 12).filter((d) => d.derece), (d) => d.derece));
-    const d = secili, ust = el("h1", "", temizle(d.ad) || d.ad), metin = el("div", "metin", "Okunuyor…"), geri = el("button", "", "Listeye dön");
+    if (!secili) return yan.replaceChildren(...listele("Recently changed", ag.dugum.slice(0, 8), (d) => dis.sure(Date.now() - d.zaman)), ...listele("Most connected", [...ag.dugum].sort((a, b) => b.derece - a.derece).slice(0, 12).filter((d) => d.derece), (d) => d.derece));
+    const d = secili, ust = el("h1", "", temizle(d.ad) || d.ad), metin = el("div", "metin", "Reading…"), geri = el("button", "", "Back to list");
     ust.style.setProperty("--i", ag.gruplar[d.g].renk); geri.type = "button"; geri.onclick = () => sec(null);
-    yan.replaceChildren(ust, el("p", "yer", `${temizle(d.yol)} · ${dis.sure(Date.now() - d.zaman)}`), geri, ...listele(`${d.komsu.length} bağlı not`, [...d.komsu].sort((a, b) => b.derece - a.derece).slice(0, 40), (e) => e.derece), el("h2", "", "Notun içi"), metin);
+    yan.replaceChildren(ust, el("p", "yer", `${temizle(d.yol)} · ${dis.sure(Date.now() - d.zaman)}`), geri, ...listele(`${cogul(d.komsu.length, "linked note")}`, [...d.komsu].sort((a, b) => b.derece - a.derece).slice(0, 40), (e) => e.derece), el("h2", "", "Inside the note"), metin);
     yan.scrollTop = 0;
     const cevap = await fetch("/not?yol=" + encodeURIComponent(d.yol), { headers: { "X-Kontrol": "1" } }).catch(() => null), t = cevap?.ok ? await cevap.text().catch(() => null) : null;
-    if (metin.isConnected) metin.textContent = t === null ? "Bu not şu an okunamadı." : sadelestir(t) || "Bu not boş.";
+    if (metin.isConnected) metin.textContent = t === null ? "This note could not be read right now." : sadelestir(t) || "This note is empty.";
   }
   const sadelestir = (t) => t.replace(/^\s*(?:[^\n]{0,200}\n){0,3}?---\n[\s\S]*?\n---\n/, "").replace(/<!--[\s\S]*?-->/g, "").replace(/\[\[([^\]|]+\|)?([^\]]+)\]\]/g, "$2").replace(/^#+\s*/gm, "").replace(/\*\*|`/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 12000);
 
@@ -60,7 +60,7 @@ export function haritaKur(dis) {
   }
 
   function tabaniCiz(acilis) {
-    const odak = ustte || secili, yakin = odak ? new Set([odak, ...odak.komsu]) : null, q = temizle(ara.value).toLocaleLowerCase("tr"), kel = q.split(" "), one = (d) => (yakin ? yakin.has(d) : q ? kel.every((s) => d.ara.includes(s)) : grup === null || d.g === grup), hepsi = !yakin && !q && grup === null;
+    const odak = ustte || secili, yakin = odak ? new Set([odak, ...odak.komsu]) : null, q = kucult(temizle(ara.value)), kel = q.split(" "), one = (d) => (yakin ? yakin.has(d) : q ? kel.every((s) => d.ara.includes(s)) : grup === null || d.g === grup), hepsi = !yakin && !q && grup === null;
     const Y = (d) => { const [x, y] = ekranda(d.x * acilis, d.y * acilis); return [Math.round(x), Math.round(y)]; }, R = (d) => Math.max(d.derece ? 1.1 : 0.9, d.r * Math.min(1.9, 0.35 + kam.k * 0.62));
     isik.sil(ZEMIN, 255);
     const adim = Math.max(10, Math.round(28 * kam.k) % 40 + 14), ox = ((Math.round(kam.x) % adim) + adim) % adim, oy = ((Math.round(kam.y) % adim) + adim) % adim;
@@ -117,8 +117,8 @@ export function haritaKur(dis) {
   function bosHal() {
     const hal = dis.hal(), n = ag.dugum.length;
     bos.hidden = n > 0; $("aside").hidden = alt.hidden = !n; $("#hsigdir").hidden = !n;
-    bos.textContent = !hal ? "Notlar okunuyor…" : hal === "izin" ? "Not klasörünü okumak için izin gerekiyor. Sistem Ayarları, Gizlilik ve Güvenlik, Dosyalar ve Klasörler bölümünden Sindicate'e izin ver." : hal === "yok" ? "Bu Mac'te bir Obsidian kasası bulunamadı. Obsidian'da bir kasa açınca notların burada bir ağ olarak görünür." : "Bu kasada henüz not yok.";
-    $("#hbilgi").textContent = n ? `${ag.kasa} · ${ag.toplam > n ? `${ag.toplam} notun son ${n} tanesi` : `${n} not`} · ${ag.bag.length} bağlantı` : "";
+    bos.textContent = !hal ? "Reading notes…" : hal === "izin" ? "Sindicate needs permission to read your notes folder. Allow it in System Settings > Privacy & Security > Files & Folders." : hal === "yok" ? "No Obsidian vault was found on this Mac. Open a vault in Obsidian and your notes will show up here as a network." : "This vault has no notes yet.";
+    $("#hbilgi").textContent = n ? `${ag.kasa} · ${ag.toplam > n ? `latest ${n} of ${ag.toplam} notes` : cogul(n, "note")} · ${cogul(ag.bag.length, "link")}` : "";
   }
 
   function ac() {

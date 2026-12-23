@@ -16,10 +16,10 @@ YAZ = re.compile(r"sed\s+-i|(?:cat|tee)\s*>|\btee\s|\bpatch\b|write_text|open\([
 AG = re.compile(r"\b(?:curl|wget)\b[^\n]*https?://(?!localhost|127\.)|yt-dlp|agent-reach")
 OKU = re.compile(r"^(?:cd|ls|cat|head|tail|sed|grep|rg|find|wc|pwd|echo|stat|file|tree|awk|sort|uniq|cut|diff|git|true|date|S=\S*|du|which|jq|for|do|done)$")
 
-EKRAN = {"tap": "ekrana dokunuyor", "swipe": "ekranı kaydırıyor", "touch_path": "parmağıyla sürüklüyor", "touch2_path": "iki parmakla deniyor", "text": "yazı yazıyor", "press_key": "tuşa basıyor",
-         "screenshot": "ekran görüntüsü alıyor", "inspect": "ekrandakileri okuyor", "launch": "uygulamayı açıyor", "attach": "simülatöre bağlanıyor", "detach": "simülatörü bırakıyor", "button": "cihaz düğmesine basıyor",
-         "rotate": "cihazı çeviriyor", "open_url": "bağlantı açıyor", "set_appearance": "açık/koyu görünümü değiştiriyor"}
-FARE = {"left_click": "tıklıyor", "double_click": "çift tıklıyor", "type": "yazı yazıyor", "key": "tuşa basıyor", "screenshot": "ekran görüntüsü alıyor", "scroll": "sayfayı kaydırıyor", "zoom": "yakından bakıyor", "wait": "sayfayı bekliyor", "hover": "üstüne geliyor"}
+EKRAN = {"tap": "tapping the screen", "swipe": "swiping the screen", "touch_path": "dragging a finger", "touch2_path": "trying two fingers", "text": "typing", "press_key": "pressing a key",
+         "screenshot": "taking a screenshot", "inspect": "reading the screen", "launch": "opening the app", "attach": "connecting to the simulator", "detach": "leaving the simulator", "button": "pressing a device button",
+         "rotate": "rotating the device", "open_url": "opening a link", "set_appearance": "switching light or dark mode"}
+FARE = {"left_click": "clicking", "double_click": "double-clicking", "type": "typing", "key": "pressing a key", "screenshot": "taking a screenshot", "scroll": "scrolling the page", "zoom": "taking a closer look", "wait": "waiting for the page", "hover": "hovering"}
 SESSIZ = re.compile(r"ToolSearch|update_plan|wrap_up|mark_chapter|MarkChapter|ScheduleWakeup|TaskStop|TaskCreate|TaskUpdate|TaskList|TaskGet|TodoWrite|Skill|AskUserQuestion|ExitPlanMode|EnterPlanMode|SendUserFile|ccd_|ListAgents|SendMessage|dismiss_task|request_access|visualize|Cron")
 
 
@@ -74,7 +74,7 @@ def islem(ad, g):
     if "iOS_Simulator" in ad:
         if ad.endswith("build"):
             return "derle", ""
-        is_ = EKRAN.get(metin("action"), "simülatörü kullanıyor")
+        is_ = EKRAN.get(metin("action"), "using the simulator")
         return "sim", is_ + (f": {g.get('element') or g.get('marker')}" if g.get("element") or g.get("marker") else "")
     if "laude-in-chrome" in ad or "Claude_Browser" in ad:
         if g.get("url"):
@@ -91,13 +91,13 @@ def islem(ad, g):
 
 
 HAREKET = {
-    "navigate": "sayfa açıyor", "preview_start": "sayfa açıyor", "tabs_create_mcp": "yeni sekme açıyor", "tabs_create": "yeni sekme açıyor",
-    "screenshot": "ekrana bakıyor", "zoom": "yakından bakıyor", "left_click": "tıklıyor", "right_click": "sağ tıklıyor", "double_click": "çift tıklıyor",
-    "triple_click": "tıklıyor", "left_click_drag": "sürüklüyor", "hover": "üstüne geliyor", "type": "yazı yazıyor", "key": "tuşa basıyor",
-    "scroll": "kaydırıyor", "scroll_to": "kaydırıyor", "wait": "sayfayı bekliyor", "find": "sayfada arıyor", "read_page": "sayfayı okuyor",
-    "get_page_text": "sayfayı okuyor", "javascript_tool": "sayfada kod çalıştırıyor", "form_input": "form dolduruyor", "file_upload": "dosya yüklüyor",
-    "resize_window": "pencereyi boyutluyor", "read_console_messages": "hatalara bakıyor", "read_network_requests": "ağ isteklerine bakıyor",
-    "tabs_close_mcp": "sekmeyi kapatıyor", "tabs_close": "sekmeyi kapatıyor",
+    "navigate": "opening a page", "preview_start": "opening a page", "tabs_create_mcp": "opening a new tab", "tabs_create": "opening a new tab",
+    "screenshot": "looking at the screen", "zoom": "taking a closer look", "left_click": "clicking", "right_click": "right-clicking", "double_click": "double-clicking",
+    "triple_click": "clicking", "left_click_drag": "dragging", "hover": "hovering", "type": "typing", "key": "pressing a key",
+    "scroll": "scrolling", "scroll_to": "scrolling", "wait": "waiting for the page", "find": "searching the page", "read_page": "reading the page",
+    "get_page_text": "reading the page", "javascript_tool": "running code on the page", "form_input": "filling in a form", "file_upload": "uploading a file",
+    "resize_window": "resizing the window", "read_console_messages": "checking for errors", "read_network_requests": "checking network requests",
+    "tabs_close_mcp": "closing the tab", "tabs_close": "closing the tab",
 }
 
 

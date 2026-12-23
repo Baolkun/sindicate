@@ -1,5 +1,5 @@
 import { zar } from "./cizim.js";
-import { temizle } from "./yazi.js";
+import { kucult, temizle } from "./yazi.js";
 
 const rgb = (r) => [1, 3, 5].map((i) => parseInt(r.slice(i, i + 2), 16));
 const YASSI = 1.55, capi = (n) => Math.min(11, 1.7 + Math.sqrt(n) * 1.15);
@@ -10,7 +10,7 @@ export class Ag {
   kur(v) {
     const eski = new Map(this.dugum.map((d) => [d.yol, d])), r = zar(7), say = {}, tekrar = {};
     for (const [, , , ad] of v.notlar) tekrar[ad] = (tekrar[ad] || 0) + 1;
-    this.gruplar = v.gruplar.map((g) => ({ ...g, ad: temizle(g.ad) || "kasa", rgb: rgb(g.renk), alan: 0 }));
+    this.gruplar = v.gruplar.map((g) => ({ ...g, ad: temizle(g.ad) || "vault", rgb: rgb(g.renk), alan: 0 }));
     const der = new Array(v.notlar.length).fill(0);
     for (const [a, b] of v.baglar) { der[a]++; der[b]++; }
     v.notlar.forEach(([, g], i) => { this.gruplar[g].alan += (capi(der[i]) + 6.2) ** 2; });
@@ -19,7 +19,7 @@ export class Ag {
     this.dugum = v.notlar.map(([yol, g, zaman, ad], i) => {
       const e = eski.get(yol), k = this.gruplar[g], n = (say[g] = (say[g] || 0) + 1) - 1, a = n * 2.39996, u = Math.sqrt((n + 0.5) / k.n) * k.R * 0.9, ust = yol.split("/").at(-2);
       const d = { i, yol, g, zaman, ad: tekrar[ad] > 1 && ust ? `${ad} · ${ust}` : ad, renk: k.rgb, derece: 0, komsu: [], x: k.x + Math.cos(a) * u * YASSI ** 0.5, y: k.y + (Math.sin(a) * u) / YASSI ** 0.5, vx: 0, vy: 0, h: r() };
-      d.ara = temizle(`${d.ad} ${yol}`).toLocaleLowerCase("tr");
+      d.ara = kucult(temizle(`${d.ad} ${yol}`));
       if (e) { d.x = e.x; d.y = e.y; d.yeni = e.yeni; if (zaman > e.zaman) d.yeni = Date.now(); } else if (eski.size) d.yeni = Date.now();
       return d;
     });

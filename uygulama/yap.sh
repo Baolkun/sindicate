@@ -25,7 +25,7 @@ cat > "$A/Contents/Info.plist" <<'P'
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
-<key>NSAppleEventsUsageDescription</key><string>Monitörde Chrome videosunu durdurup başlatmak için.</string>
+<key>NSAppleEventsUsageDescription</key><string>To pause and play Chrome videos on the monitor.</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>

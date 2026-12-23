@@ -1,28 +1,26 @@
 # Sindicate
 
-Claude Code oturumlarını piksel bir şehirde çalışan insanlar olarak gösteren Mac uygulaması. Çalışan masasında yazar, işi biten ya da soru soran merdivenden inip kaldırımda sıraya girer.
+A Mac app that shows your Claude Code sessions as people working in a pixel art city. A busy session types at its desk. One that finishes or has a question walks down the stairs and waits in line on the sidewalk.
 
-*A Mac app that shows your Claude Code sessions as people working in a pixel art city. The interface is in Turkish for now.*
+![Office](docs/resim/ofis.png)
 
-![Ofis](docs/resim/ofis.png)
+## What it does
 
-## Neler yapar
+- **Departments.** On first launch it looks at your folders and suggests a city. You pick, name and color the departments. Up to six buildings can open, and the one at the top of the list gets the biggest building.
+- **Furniture from folder names.** Rooms are furnished by what your folders are called: a folder with `weather` in its name brings a globe, `music` a guitar, `shop` a shopping cart.
+- **Server room.** If you use Obsidian, your notes spin in the middle of the room. Click the room to open a map of your notes.
+- **The line.** Finished work comes to you one by one. Press "OK" and the next one steps up. You can also answer a session right there.
+- **Monitor.** Watch a video while you work. It pauses when a session needs you.
 
-- **Departmanlar.** İlk açılışta klasörlerine bakıp bir şehir önerir. Departmanları sen seçer, adlandırır, renklendirirsin; en çok altı bina açılır, listede üstte olan en büyük binaya oturur.
-- **Klasöre göre eşya.** Odalar klasör adlarından döşenir: `weather` geçen klasör küre, `music` gitar, `shop` alışveriş arabası getirir.
-- **Sunucu odası.** Obsidian kullanıyorsan notların odanın ortasında döner. Odaya tıklayınca notların haritası açılır.
-- **Sıra.** Biten işler sırayla önüne gelir, "Tamam" deyince sıradaki gelir. Oturuma buradan cevap da yazabilirsin.
-- **Monitör.** Çalışırken video izlersin, bir oturum seni beklediğinde video durur.
+![Note map](docs/resim/harita.png)
 
-![Not haritası](docs/resim/harita.png)
+## Requirements
 
-## Gerekenler
+- macOS 14 or later
+- The Claude desktop app (Code tab) or Claude Code in the terminal
+- Apple's command line tools: `xcode-select --install`
 
-- macOS 14 ya da yenisi
-- Claude masaüstü uygulaması (Code sekmesi) ya da terminaldeki Claude Code
-- Apple'ın komut satırı araçları: `xcode-select --install`
-
-## Kurulum
+## Install
 
 ```bash
 git clone https://github.com/Baolkun/sindicate.git
@@ -31,23 +29,23 @@ cd sindicate
 open ~/Applications/Sindicate.app
 ```
 
-`yap.sh` uygulamayı kendi Mac'inde derler ve `~/Applications` klasörüne koyar.
+`yap.sh` builds the app on your own Mac and puts it in `~/Applications`.
 
-## İzinler
+## Permissions
 
-Mac bunları ilk gerektiğinde sorar. Vermezsen yalnız o özellik çalışmaz.
+macOS asks for these the first time they are needed. If you say no, only that feature stops working.
 
-| İzin | Ne için |
+| Permission | What it is for |
 | --- | --- |
-| Erişilebilirlik | Oturuma buradan mesaj göndermek, Chrome penceresini monitöre yerleştirmek |
-| Masaüstü ya da Belgeler | Obsidian notların o klasördeyse haritayı çizmek |
-| Chrome otomasyonu | Monitördeki Chrome videosunu durdurup başlatmak |
+| Accessibility | Sending a message to a session from here, placing the Chrome window on the monitor |
+| Desktop or Documents | Drawing the map if your Obsidian notes are in that folder |
+| Chrome automation | Pausing and playing the Chrome video on the monitor |
 
-## Gizlilik
+## Privacy
 
-Oturumların ve notların Mac'inden çıkmaz. Uygulama `~/.claude` içindeki oturum kayıtlarını ve Obsidian notlarını yalnız okur, değiştirmez. Kendi ayarlarını `~/Library/Application Support/Kontrol Merkezi/` klasöründe tutar. Sunucu yalnız `127.0.0.1` adresinde açılır.
+Your sessions and notes never leave your Mac. The app only reads the session records in `~/.claude` and your Obsidian notes, it does not change them. It keeps its own settings in `~/Library/Application Support/Kontrol Merkezi/`. The server only listens on `127.0.0.1`.
 
-## Geliştirme
+## Development
 
 ```bash
 python3 test_sunucu.py
@@ -56,4 +54,4 @@ node test_televizyon.mjs
 python3 sunucu.py --kapi 8793
 ```
 
-Son komuttan sonra tarayıcıda `http://127.0.0.1:8793` adresini aç. Çizimler `web/` içinde, düz JavaScript; ek paket yok.
+After the last command, open `http://127.0.0.1:8793` in your browser. The drawings are in `web/`, in plain JavaScript with no packages. File and variable names in the code are in Turkish.

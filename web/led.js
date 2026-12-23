@@ -83,7 +83,7 @@ export class Tabela {
   }
 
   sonraki() {
-    const m = this.sira.pop() || (this.liste.length ? this.liste[this.i++ % this.liste.length] : { kim: "Ofis", metin: "Şu an yazan oturum yok." });
+    const m = this.sira.pop() || (this.liste.length ? this.liste[this.i++ % this.liste.length] : { kim: "Office", metin: "No session is writing right now." });
     this.yazi = ledSutunlari(kisaAd(m.kim) + " ▸ " + temizle(m.metin));
     this.x = this.sakin.matches ? 2 : this.kol;
     this.hedef = Math.max(2, Math.floor((this.kol - this.yazi.length) / 2));

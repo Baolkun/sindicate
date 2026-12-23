@@ -1,5 +1,5 @@
 import { TEMA, EN_COK, ayar, bolumAc, bolumKur, oner, gecerli } from "./bolumler.js";
-import { temizle } from "./yazi.js";
+import { cogul, temizle } from "./yazi.js";
 
 const RENKLER = ["#40f0e0", "#ff48c8", "#90f040", "#ff8a3c", "#ffd24a", "#6ea8ff", "#ff6f5c", "#c08aff"];
 
@@ -16,26 +16,26 @@ export function kurulumKur(dis) {
   function yaz() {
     const say = (id) => liste.filter((k) => taslak.klasorler[k.ad] === id), odak = document.activeElement?.dataset?.odak;
     bolumler.replaceChildren(...taslak.bolumler.map((b, i) => {
-      const s = el("li"), ad = el("input"), k = say(b.id), n = k.reduce((a, d) => a + d.n, 0), renk = dugme("", `${b.ad} rengini değiştir`, () => { b.renk = RENKLER[(RENKLER.indexOf(b.renk) + 1) % RENKLER.length]; dis.efekt("ac"); degis(); }, "renk");
+      const s = el("li"), ad = el("input"), k = say(b.id), n = k.reduce((a, d) => a + d.n, 0), renk = dugme("", `Change the color of ${b.ad}`, () => { b.renk = RENKLER[(RENKLER.indexOf(b.renk) + 1) % RENKLER.length]; dis.efekt("ac"); degis(); }, "renk");
       s.style.setProperty("--i", b.renk); s.style.setProperty("--g", b.renk); renk.dataset.odak = "renk" + b.id;
-      ad.value = b.ad; ad.maxLength = 12; ad.setAttribute("aria-label", "Departman adı"); ad.dataset.odak = "ad" + b.id;
-      ad.oninput = () => { const t = temizle(ad.value).toLocaleUpperCase("tr"); if (t) { b.ad = t; onizle(); for (const o of klasorler.querySelectorAll(`option[value="${CSS.escape(b.id)}"]`)) o.textContent = t; } };
+      ad.value = b.ad; ad.maxLength = 12; ad.setAttribute("aria-label", "Department name"); ad.dataset.odak = "ad" + b.id;
+      ad.oninput = () => { const t = temizle(ad.value).toUpperCase(); if (t) { b.ad = t; onizle(); for (const o of klasorler.querySelectorAll(`option[value="${CSS.escape(b.id)}"]`)) o.textContent = t; } };
       ad.onblur = () => { ad.value = b.ad; };
-      const yukari = dugme("▲", `${b.ad} binasını büyüt`, () => { const l = taslak.bolumler; [l[i - 1], l[i]] = [l[i], l[i - 1]]; dis.efekt("ac"); degis(); }), sil = dugme("×", `${b.ad} departmanını kapat`, () => { taslak.bolumler.splice(i, 1); if (taslak.varsayilan === b.id) taslak.varsayilan = (taslak.bolumler.find((d) => d.tema === "atolye") || taslak.bolumler.at(-1)).id; for (const a of Object.keys(taslak.klasorler)) if (taslak.klasorler[a] === b.id) taslak.klasorler[a] = taslak.varsayilan; dis.efekt("kapat"); degis(); });
+      const yukari = dugme("▲", `Give ${b.ad} a bigger building`, () => { const l = taslak.bolumler; [l[i - 1], l[i]] = [l[i], l[i - 1]]; dis.efekt("ac"); degis(); }), sil = dugme("×", `Close the ${b.ad} department`, () => { taslak.bolumler.splice(i, 1); if (taslak.varsayilan === b.id) taslak.varsayilan = (taslak.bolumler.find((d) => d.tema === "atolye") || taslak.bolumler.at(-1)).id; for (const a of Object.keys(taslak.klasorler)) if (taslak.klasorler[a] === b.id) taslak.klasorler[a] = taslak.varsayilan; dis.efekt("kapat"); degis(); });
       yukari.disabled = !i; sil.disabled = taslak.bolumler.length < 2; yukari.dataset.odak = "yukari" + b.id;
-      s.append(renk, ad, el("span", "", k.length ? `${k.length} klasör · ${n} oturum` : b.id === taslak.varsayilan ? "geri kalan her şey" : "klasör yok"), yukari, sil);
+      s.append(renk, ad, el("span", "", k.length ? `${cogul(k.length, "folder")} · ${cogul(n, "session")}` : b.id === taslak.varsayilan ? "everything else" : "no folders"), yukari, sil);
       return s;
     }));
     const dolu = taslak.bolumler.length >= EN_COK;
-    ekler.replaceChildren(...Object.entries(TEMA).filter(([t]) => !taslak.bolumler.some((b) => b.tema === t)).map(([t, v]) => { const b = dugme("+ " + v.soz, `${v.soz} departmanı aç`, () => { const y = bolumAc(t); while (taslak.bolumler.some((d) => d.id === y.id)) y.id += "2"; taslak.bolumler.push(y); for (const k of liste) if (v.bul.test(k.ad.replace(/[-_.]/g, " "))) taslak.klasorler[k.ad] = y.id; dis.efekt("ac"); degis(); }); b.disabled = dolu; b.style.setProperty("--i", v.renk); return b; }));
+    ekler.replaceChildren(...Object.entries(TEMA).filter(([t]) => !taslak.bolumler.some((b) => b.tema === t)).map(([t, v]) => { const b = dugme("+ " + v.soz, `Open the ${v.soz} department`, () => { const y = bolumAc(t); while (taslak.bolumler.some((d) => d.id === y.id)) y.id += "2"; taslak.bolumler.push(y); for (const k of liste) if (v.bul.test(k.ad.replace(/[-_.]/g, " "))) taslak.klasorler[k.ad] = y.id; dis.efekt("ac"); degis(); }); b.disabled = dolu; b.style.setProperty("--i", v.renk); return b; }));
     klasorler.replaceChildren(...(liste.length ? liste.map((k) => {
       const s = el("li"), secim = el("select"), b = taslak.bolumler.find((d) => d.id === taslak.klasorler[k.ad]);
-      s.style.setProperty("--i", b?.renk || "#77718f"); secim.setAttribute("aria-label", `${k.ad} klasörünün departmanı`); secim.dataset.odak = "k" + k.ad;
+      s.style.setProperty("--i", b?.renk || "#77718f"); secim.setAttribute("aria-label", `Department for the ${k.ad} folder`); secim.dataset.odak = "k" + k.ad;
       secim.append(...taslak.bolumler.map((d) => { const o = el("option", "", d.ad); o.value = d.id; return o; })); secim.value = b?.id || taslak.varsayilan;
       secim.onchange = () => { taslak.klasorler[k.ad] = secim.value; dis.efekt("ac"); degis(); };
       s.append(el("span", "", temizle(k.ad) || k.ad), el("i", "", k.n), secim);
       return s;
-    }) : [el("li", "bosluk", "Henüz oturumun yok. Klasörlerin açıldıkça uygun departmana kendisi gider.")]));
+    }) : [el("li", "bosluk", "You have no sessions yet. New folders will find the right department on their own.")]));
     if (odak) kok.querySelector(`[data-odak="${CSS.escape(odak)}"]`)?.focus();
   }
 
@@ -53,14 +53,14 @@ export function kurulumKur(dis) {
     taslak = kopya(ayar); eski = kopya(ayar);
     const yeni = oner(liste);
     for (const k of liste) if (!Object.hasOwn(taslak.klasorler, k.ad)) { const t = yeni.bolumler.find((b) => b.id === yeni.klasorler[k.ad])?.tema; taslak.klasorler[k.ad] = taslak.bolumler.find((b) => b.tema === t)?.id || taslak.varsayilan; }
-    hata.textContent = ""; $(".giris").textContent = ilk ? (liste.length ? "Hoş geldin. Klasörlerine baktım, sana bir şehir önerdim." : "Hoş geldin.") + " Departmanlarını seç, adlarını değiştir, klasörleri istediğin yere taşı." : "Departmanlarını aç, kapat, adlarını değiştir ya da klasörleri başka yere taşı.";
+    hata.textContent = ""; $(".giris").textContent = ilk ? (liste.length ? "Welcome. I looked at your folders and suggested a city." : "Welcome.") + " Pick your departments, rename them and move folders wherever you like." : "Open, close or rename departments, or move folders between them.";
     $("#kvazgec").hidden = ilk;
     dis.acilirken(); kok.hidden = false; dis.efekt("ac"); yaz(); $("#kbitti").focus();
   }
   async function kaydet(a) {
     hata.textContent = "";
     const c = await fetch("/bolumler", { method: "POST", headers: { "Content-Type": "application/json", "X-Kontrol": "1" }, body: JSON.stringify(a) }).catch(() => null);
-    if (!c?.ok) { hata.textContent = "Kaydedemedim. Bir daha dener misin?"; return; }
+    if (!c?.ok) { hata.textContent = "Could not save. Please try again."; return; }
     clearTimeout(zaman); bolumKur(a); kok.hidden = true; dis.efekt("tamam"); dis.yenile();
   }
   function vazgec() { clearTimeout(zaman); kok.hidden = true; dis.efekt("kapat"); bolumKur(eski); dis.yenile(); }

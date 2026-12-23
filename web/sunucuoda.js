@@ -68,7 +68,7 @@ export function sunucuOdasi(sahne) {
   sahne.blok(x + 88, y + 84, z, 14, 18, 12, ["#484474", "#302c54", "#242044"], "#8c88c0", (g) => { yuzey(g, P, x + 90, y + 86, z + 12, 10, 14, "#0c1a2c"); for (let i = 0; i < 4; i++) yuzey(g, P, x + 91, y + 88 + i * 3, z + 12, 4 + ((i * 3) % 5), 1, i % 2 ? "#58f0e0" : RENK); });
   sahne.kenar(x, y, w, d, z, [x + 5, x + 29]); sahne.merdiven(x + 7, 20, y + d, z, 4, 14);
 
-  const c = neon("SUNUCU", RENK), bas = x + w - c.width, [px, py] = P(bas, y, z + 84);
+  const c = neon("SERVER", RENK), bas = x + w - c.width, [px, py] = P(bas, y, z + 84);
   sahne.esya(bas, y, z + 84 - c.height, c.width, 1, c.height, (g) => { [0.2, 0.8].forEach((o) => { const u = c.width * o; kutu(g, px + u, py + u * 0.5 + c.height - 8, 2, 14, "#8c8ca4"); }); yapistir(g, P, c, "x", bas, y, z + 84); }, { golge: 0, one: -3 });
   for (let i = 6; i < c.width - 6; i += 16) sahne.isaretler.push([px + i, py + Math.round(i * 0.5) + 5, Math.min(16, c.width - 6 - i), c.height - 10]);
   const [ha, hb] = P(M[0], M[1], z + 8);

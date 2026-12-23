@@ -117,7 +117,7 @@ class DokumTesti(unittest.TestCase):
         self.assertEqual((s["no"], s["ad"], s["adres"], s["resim"], s["suruyor"]), ("7", 'Bir "tırnaklı" sayfa', "ornek.com/a/b", 0, False))
         toplu = [{"name": "computer", "input": {"action": "left_click", "coordinate": [100, 50]}}, {"name": "computer", "input": {"action": "screenshot"}}]
         self.ekle(satir("assistant", arac("b", k + "browser_batch", actions=toplu), 3))
-        self.assertEqual((self.d.sekme_ver()["hareket"], self.d.sekme_ver()["suruyor"]), ("tıklıyor, ekrana bakıyor", True))
+        self.assertEqual((self.d.sekme_ver()["hareket"], self.d.sekme_ver()["suruyor"]), ("clicking, looking at the screen", True))
         self.ekle(self.sekme_sonucu("b", 4, "[computer:left_click] Clicked", "[computer:screenshot] Successfully captured screenshot (1000x500, jpeg)", resim="QUJD"))
         self.assertEqual((self.d.sekme_ver()["imlec"], self.d.goruntu[1]), ([0.1, 0.1], "QUJD"))
         self.ekle(satir("assistant", arac("z", k + "computer", action="zoom"), 5), self.sekme_sonucu("z", 6, "zoom (300x200, jpeg)", resim="WFla"))

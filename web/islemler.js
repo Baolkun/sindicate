@@ -3,28 +3,28 @@ import { koyult } from "./kisi.js";
 import { masaustu } from "./masaustu.js";
 
 export const ISLEM = {
-  dusun: ["Düşünüyor", "düşünüyor", "#c8a8ff", "Sıradaki adıma karar veriyor ya da sana cevap yazıyor."],
-  oku: ["Dosya okuyor", "dosya okuyor", "#8cc8ff", "Dosyalara bakıyor, bu adımda bir şey değiştirmiyor."],
-  kod: ["Kod yazıyor", "kod yazıyor", "#ffd24a", "Dosyaları değiştiriyor ya da yeni dosya yazıyor."],
-  terminal: ["Terminalde", "terminalde", "#58ff90", "Mac'inde bir terminal komutu çalıştırıyor."],
-  derle: ["Derliyor", "derliyor", "#ff9a4c", "Kodu çalışan uygulamaya çeviriyor."],
-  test: ["Test ediyor", "test ediyor", "#40f0e0", "Kodun doğru çalıştığını otomatik testlerle deniyor."],
-  sim: ["Simülatörde", "simülatörde", "#ff70c0", "Uygulamayı Mac'teki sanal telefonda açıp deniyor."],
-  yukle: ["Yüklüyor", "yüklüyor", "#ff7a6c", "Sürümü Apple'a ya da internete gönderiyor."],
-  ajan: ["Yardımcıda", "yardımcıda", "#a0b4ff", "İşi yardımcı ajana verdi, sonucunu bekliyor."],
-  web: ["Araştırıyor", "araştırıyor", "#5cd0ff", "İnternetten bilgi alıyor."],
-  tarayici: ["Tarayıcıda", "tarayıcıda", "#ffb040", "Tarayıcıda bir sayfayı açıp kullanıyor."],
-  mac: ["Mac'te", "mac'te", "#d0d4e8", "Mac'indeki bir uygulamayı kullanıyor."],
-  roblox: ["Roblox'ta", "roblox'ta", "#90f040", "Roblox Studio'da çalışıyor."],
-  bekle: ["Bekliyor", "bekliyor", "#d8c090", "Bir şeyin bitmesini bekliyor."],
-  git: ["Kaydediyor", "kaydediyor", "#ff9070", "Değişiklikleri Git geçmişine kaydediyor."],
-  baglanti: ["Bağlı araçta", "bağlı araçta", "#c8bcf4", "Claude'a bağlı bir aracı kullanıyor."],
+  dusun: ["Thinking", "thinking", "#c8a8ff", "Deciding the next step or writing you a reply."],
+  oku: ["Reading files", "reading files", "#8cc8ff", "Looking through files. This step changes nothing."],
+  kod: ["Writing code", "writing code", "#ffd24a", "Editing files or creating new ones."],
+  terminal: ["In the terminal", "in terminal", "#58ff90", "Running a terminal command on your Mac."],
+  derle: ["Building", "building", "#ff9a4c", "Turning the code into a working app."],
+  test: ["Testing", "testing", "#40f0e0", "Checking the code with automated tests."],
+  sim: ["In the simulator", "in simulator", "#ff70c0", "Trying the app on a virtual phone on your Mac."],
+  yukle: ["Uploading", "uploading", "#ff7a6c", "Sending the build to Apple or to the web."],
+  ajan: ["With a helper", "with a helper", "#a0b4ff", "Gave the work to a helper agent and is waiting for the result."],
+  web: ["Researching", "researching", "#5cd0ff", "Getting information from the web."],
+  tarayici: ["In the browser", "in browser", "#ffb040", "Opening and using a web page."],
+  mac: ["On the Mac", "on the Mac", "#d0d4e8", "Using an app on your Mac."],
+  roblox: ["In Roblox", "in Roblox", "#90f040", "Working in Roblox Studio."],
+  bekle: ["Waiting", "waiting", "#d8c090", "Waiting for something to finish."],
+  git: ["Saving to Git", "saving to Git", "#ff9070", "Saving the changes to the Git history."],
+  baglanti: ["Using a tool", "using a tool", "#c8bcf4", "Using a tool connected to Claude."],
 };
 
 export function islemAdi(i, adet = 1) {
   const [ad, kisa, renk, ac] = ISLEM[i.tur] || ISLEM.terminal;
-  if (i.tur === "ajan" && adet > 1) return { ad: `${adet} yardımcı`, kisa: `${adet} yardımcı`, renk, ac: "İşi yardımcı ajanlara bölüştürdü, sonuçlarını bekliyor." };
-  if (i.tur === "bekle" && i.neden) return { ad: "Sıra bekliyor", kisa: "sıra bekliyor", renk, ac: i.neden === "derleme" ? "Başka derlemeler sürüyor, sırası gelince başlayacak." : i.tutan ? `Simülatörü şu an "${i.tutan}" kullanıyor. Boşalınca başlayacak.` : "Simülatör boşalınca başlayacak." };
+  if (i.tur === "ajan" && adet > 1) return { ad: `${adet} helpers`, kisa: `${adet} helpers`, renk, ac: "Split the work between helper agents and is waiting for the results." };
+  if (i.tur === "bekle" && i.neden) return { ad: "Waiting in line", kisa: "in line", renk, ac: i.neden === "derleme" ? "Other builds are running. It starts when its turn comes." : i.tutan ? `"${i.tutan}" is using the simulator. It starts when the simulator is free.` : "It starts when the simulator is free." };
   return { ad, kisa, renk, ac };
 }
 

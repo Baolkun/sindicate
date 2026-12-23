@@ -153,13 +153,13 @@ final class Televizyon: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMe
     func kromIzin() {
         let u = NSAlert()
         if krom.jsHal == "izin" {
-            u.messageText = "macOS izni gerekiyor"
-            u.informativeText = "Sistem Ayarları > Gizlilik ve Güvenlik > Otomasyon bölümünde Sindicate'in altındaki Google Chrome'u aç."
+            u.messageText = "macOS permission needed"
+            u.informativeText = "In System Settings > Privacy & Security > Automation, turn on Google Chrome under Sindicate."
         } else {
-            u.messageText = "Chrome'da bir ayar gerekiyor"
-            u.informativeText = "Chrome öndeyken ekranın üstündeki menüden Görünüm > Geliştirici > Apple Events'ten JavaScript'e izin ver'i aç.\n\nBu ayar, Otomasyon izni verdiğin uygulamaların Chrome sayfalarında komut çalıştırmasını sağlar. İstediğin zaman aynı yerden kapatabilirsin."
+            u.messageText = "A Chrome setting is needed"
+            u.informativeText = "With Chrome in front, turn on View > Developer > Allow JavaScript from Apple Events in the menu bar.\n\nThis setting lets apps with Automation permission run commands on Chrome pages. You can turn it off in the same place at any time."
         }
-        u.addButton(withTitle: "Tamam")
+        u.addButton(withTitle: "OK")
         if let p = sahne.window { u.beginSheetModal(for: p) }
     }
 
@@ -188,7 +188,7 @@ final class Televizyon: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMe
     }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { hata(e) }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { hata(e) }
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { kare = nil; haber(["hata": "Sayfa kapandı"]) }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { kare = nil; haber(["hata": "The page closed"]) }
 
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
         let uc = { (u: URL?) in u?.host?.split(separator: ".").suffix(2).joined(separator: ".") }
