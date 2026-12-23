@@ -88,29 +88,28 @@ function ofis(w, h, renk, bolum) {
   duvarX(g, P, 0, U, 0, 0, Z, acik, karis(acik, "#ffffff", 0.06), 0.4); duvarX(g, P, 0, U, 0, 0, 22, koyult(acik, 0.72)); duvarX(g, P, 0, U, 0, 22, 2, cizgiR);
   duvarY(g, P, 0, U, 0, 0, Z, orta, koyu, 0.5); duvarY(g, P, 0, U, 0, 0, 22, koyu); duvarY(g, P, 0, U, 0, 22, 2, karis(bolum, "#120c2c", 0.35));
   for (let i = 8; i < U; i += 10) { duvarX(g, P, i, 1, 0, 0, 22, koyult(acik, 0.55)); duvarY(g, P, i, 1, 0, 0, 22, koyult(koyu, 0.7)); }
-  const pen = tuval(30, pb), k = pen.getContext("2d");
-  kutu(k, 0, 0, 30, pb, "#0c0820"); for (let y = 0; y < pb; y++) for (let x = 0; x < 30; x++) if (y / pb > esik(x, y) * 0.8 + 0.25) kutu(k, x, y, 1, 1, "#3c2068");
-  for (let x = 0; x < 30;) { const e = 5 + Math.floor(r() * 5), b = Math.round(pb * (0.3 + r() * 0.45)); kutu(k, x, pb - b, e, b, "#07041a"); kutu(k, x, pb - b, e, 1, "#4c3c88"); for (let i = 1; i < e - 1; i += 2) for (let j = 3; j < b; j += 3) if (r() < 0.5) kutu(k, x + i, pb - b + j, 1, 2, r() < 0.7 ? "#ffc850" : "#58d8f0"); x += e + 1; }
-  kutu(k, 23, 4, 4, 4, "#fff4d0"); kutu(k, 22, 5, 1, 2, "#fff4d0"); kutu(k, 27, 5, 1, 2, "#d8c8a0");
-  kutu(k, 0, 0, 30, 2, "#e8e0ff"); kutu(k, 0, pb - 2, 30, 2, "#a89cdc"); for (const x of [0, 14, 28]) kutu(k, x, 0, 2, pb, "#c8bcf4"); kutu(k, 0, Math.round(pb / 2) - 2, 30, 1, "#8c80c0"); for (let i = 0; i < 4; i++) kutu(k, 2, 3 + i * 2, 26, 1, "#d8d0f4");
-  yapistir(g, P, pen, "y", 40, 0, Z - 8);
+  const PE = 20, pen = tuval(PE, pb), k = pen.getContext("2d");
+  kutu(k, 0, 0, PE, pb, "#0c0820"); for (let y = 0; y < pb; y++) for (let x = 0; x < PE; x++) if (y / pb > esik(x, y) * 0.8 + 0.25) kutu(k, x, y, 1, 1, "#3c2068");
+  for (let x = 0; x < PE;) { const e = 5 + Math.floor(r() * 5), b = Math.round(pb * (0.3 + r() * 0.45)); kutu(k, x, pb - b, e, b, "#07041a"); kutu(k, x, pb - b, e, 1, "#4c3c88"); for (let i = 1; i < e - 1; i += 2) for (let j = 3; j < b; j += 3) if (r() < 0.5) kutu(k, x + i, pb - b + j, 1, 2, r() < 0.7 ? "#ffc850" : "#58d8f0"); x += e + 1; }
+  kutu(k, 12, 4, 4, 4, "#fff4d0"); kutu(k, 11, 5, 1, 2, "#fff4d0"); kutu(k, 16, 5, 1, 2, "#d8c8a0");
+  kutu(k, 0, 0, PE, 2, "#e8e0ff"); kutu(k, 0, pb - 2, PE, 2, "#a89cdc"); for (const x of [0, 9, PE - 2]) kutu(k, x, 0, 2, pb, "#c8bcf4"); kutu(k, 0, Math.round(pb / 2) - 2, PE, 1, "#8c80c0"); for (let i = 0; i < 4; i++) kutu(k, 2, 3 + i * 2, PE - 4, 1, "#d8d0f4");
+  yapistir(g, P, pen, "y", cx, 0, Z - 8);
   const raf = (x, z, en) => { blok(g, P, x, 0, z, en, 6, 2, ["#c88c50", "#985c2c", "#643818"]); };
   const cilt = ["#ff5048", "#ffd24a", "#40c8d8", "#ff70c0", "#70d060", "#f4ecd8", "#8878f0"];
-  for (const [z, bas] of [[36, 0], [55, 3], ...(Z > 104 ? [[74, 0]] : [])]) {
-    raf(8, z, 34);
-    for (let x = 9 + bas, i = 0; x < 34 - bas; i++) { const e = 3, b = 9 + Math.floor(r() * 4), q = cilt[Math.floor(r() * 7)]; if (r() < 0.86) blok(g, P, x, 0, z + 2, e, 5, b, [karis(q, "#ffffff", 0.4), q, koyult(q, 0.6)], null, koyult(q, 0.35)); x += e; }
+  for (const [z, bas] of [[58, 0], ...(Z > 104 ? [[77, 3]] : [])]) {
+    raf(14, z, 28);
+    for (let x = 15 + bas, i = 0; x < 33 - bas; i++) { const e = 3, b = 9 + Math.floor(r() * 4), q = cilt[Math.floor(r() * 7)]; if (r() < 0.86) blok(g, P, x, 0, z + 2, e, 5, b, [karis(q, "#ffffff", 0.4), q, koyult(q, 0.6)], null, koyult(q, 0.35)); x += e; }
   }
-  { const [x, y] = P(39, 3, 57); kutu(g, x - 1, y - 10, 3, 2, "#ffd24a"); kutu(g, x - 3, y - 8, 7, 5, "#ffd24a"); kutu(g, x - 3, y - 8, 2, 4, "#fff4c0"); kutu(g, x, y - 4, 1, 3, "#a87418"); kutu(g, x - 2, y - 1, 5, 2, "#a87418"); }
+  { const [x, y] = P(41, 2, 60); kutu(g, x - 1, y - 10, 3, 2, "#ffd24a"); kutu(g, x - 3, y - 8, 7, 5, "#ffd24a"); kutu(g, x - 3, y - 8, 2, 4, "#fff4c0"); kutu(g, x, y - 4, 1, 3, "#a87418"); kutu(g, x - 2, y - 1, 5, 2, "#a87418"); }
   if (Z > 118) {
     const m = P(25, 0, 107);
     for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const n = Math.hypot(i, j); if (n < 8.6) kutu(g, m[0] + i, m[1] + j + Math.round(i / 2), 1, 1, n > 7.5 ? S : n > 5.8 ? bolum : n > 4.9 && (i === 0 || j === 0) ? "#1c1420" : "#fff4dc"); }
     kutu(g, m[0], m[1] - 4, 1, 5, "#1c1420"); for (let i = 1; i < 4; i++) kutu(g, m[0] + i, m[1] + Math.round(i / 2), 1, 1, "#e83048");
   }
   duvarX(g, P, 0, U, 0, Z, 3, cizgiR); duvarY(g, P, 0, U, 0, Z, 3, bolum); cizgi(g, P(0, 0, 0), P(0, 0, Z), koyult(koyu, 0.6)); yuzey(g, P, -3, -3, Z + 3, U, 3, karis(bolum, "#ffffff", 0.55)); yuzey(g, P, -3, -3, Z + 3, 3, U, karis(bolum, "#ffffff", 0.45));
-  isik(g, cx + 6, taban - 28, Math.min(46, w), "#ffd8a0", 0.16);
   if (h > 140) {
     const x = cx - 4, y = Math.max(20, taban - 108);
-    kutu(g, x, 0, 1, y, S); isik(g, x, y + 18, 34, "#ffe0a0", 0.3);
+    kutu(g, x, 0, 1, y, S);
     for (let i = 0; i < 7; i++) { const n = 2 + Math.round(i * 1.2); kutu(g, x - n - 1, y + i, 2 * n + 3, 1, S); kutu(g, x - n, y + i, 2 * n + 1, 1, bolum); kutu(g, x - n, y + i, Math.max(1, n - 1), 1, karis(bolum, "#ffffff", 0.45)); kutu(g, x + n - 1, y + i, 2, 1, koyult(bolum, 0.6)); }
     kutu(g, x - 1, y - 1, 3, 1, "#ffd24a"); kutu(g, x - 10, y + 7, 21, 1, S); kutu(g, x - 6, y + 7, 13, 2, "#fff8d8"); kutu(g, x - 4, y + 9, 9, 1, "#ffe8a0");
   }
@@ -127,12 +126,10 @@ function masa(w, h, durum, renk, bolum, esya) {
   const c = tuval(w, h), g = c.getContext("2d"), P = masaP(w, h), calis = durum === "calisiyor" || durum === "arkada", K = 12;
   yuzey(g, P, K, -w, 0, 2 * w, 3 * w, "#b87438", "#c88448", 0.45);
   for (let i = 0; i < 9; i++) cizgi(g, P(K + 5 + i * 6, -50 + ((i * 37) % 50), 0), P(K + 5 + i * 6, -12 + ((i * 29) % 50), 0), "#a0602c");
-  if (h > 140) {
-    blok(g, P, K + 30, -14, 0, 13, 18, 2, ["#fff4dc", "#d8c8a0", "#a89870"]); blok(g, P, K + 31, -13, 2, 13, 18, 1, ["#ffffff", "#e0d4b0", "#b0a480"]); for (let i = 0; i < 4; i++) cizgi(g, P(K + 34 + i * 2, -10, 3), P(K + 34 + i * 2, i === 3 ? -4 : 1, 3), "#a89cb8");
-    const [x, y] = P(K + 27, 22, 0); silindir(g, x, y, 5, 8, [karis(bolum, "#ffffff", 0.4), bolum, koyult(bolum, 0.6)], karis(bolum, "#ffffff", 0.7), "#3c2010"); kutu(g, x + 5, y - 6, 3, 1, bolum); kutu(g, x + 7, y - 6, 1, 4, bolum); kutu(g, x + 5, y - 2, 3, 1, koyult(bolum, 0.7));
-  }
+  if (h > 158) { blok(g, P, K + 27, 0, 0, 10, 12, 2, ["#fff4dc", "#d8c8a0", "#a89870"]); blok(g, P, K + 28, 1, 2, 10, 12, 1, ["#ffffff", "#e0d4b0", "#b0a480"]); for (let i = 0; i < 3; i++) cizgi(g, P(K + 31 + i * 2, 3, 3), P(K + 31 + i * 2, i === 2 ? 7 : 11, 3), "#a89cb8"); }
+  if (h > 166) { const [x, y] = P(K + 20, 34, 0); g.globalAlpha = 0.3; kutu(g, x - 4, y + 2, 11, 2, S); g.globalAlpha = 1; silindir(g, x, y, 5, 8, [karis(bolum, "#ffffff", 0.4), bolum, koyult(bolum, 0.6)], karis(bolum, "#ffffff", 0.7), "#3c2010"); kutu(g, x + 5, y - 6, 3, 1, bolum); kutu(g, x + 7, y - 6, 1, 4, bolum); kutu(g, x + 5, y - 2, 3, 1, koyult(bolum, 0.7)); }
   cizgi(g, P(K - 1, -w, 0), P(K - 1, w, 0), S); cizgi(g, P(K, -w, 0), P(K, w, 0), "#f0b878"); cizgi(g, P(K + 1, -w, 0), P(K + 1, w, 0), "#d89858");
-  if (esya) { const [x, y] = P(K + 4, -26, 0); g.globalAlpha = 0.35; kutu(g, x - 5, y - 1, 12, 3, S); g.globalAlpha = 1; masaustu(g, esya, false, x, y); }
+  if (esya) { const [x, y] = P(K + 4, -28, 0); g.globalAlpha = 0.35; kutu(g, x - 5, y - 1, 12, 3, S); g.globalAlpha = 1; masaustu(g, esya, false, x, y); }
   if (calis) {
     yuzey(g, P, K + 3, -9, 0, 16, 25, "#8c5426");
     blok(g, P, K + 2, -10, 0, 12, 24, 1, ["#c8c8d8", "#9898ac", "#686880"]); blok(g, P, K + 13, -10, 1, 1, 24, 15, ["#f4f4ff", "#a8a8bc", "#8c8ca4"]);
@@ -145,14 +142,17 @@ const kagitKap = new Map();
 function kagit(b, durum, renk) {
   const a = b.kimlik + durum; if (kagitKap.has(a)) return kagitKap.get(a);
   if (kagitKap.size > 60) kagitKap.clear();
-  const c = tuval(36, 42), g = c.getContext("2d"), y = tuval(20, 26), k = y.getContext("2d"), [t, tk] = b.ten, [s, sk, sa] = b.takim, P = izdusum(8, 10, [1, 0.25], [-1, 0.25]);
-  kutu(k, 0, 0, 20, 26, "#fff4dc"); kutu(k, 0, 0, 20, 4, renk); kutu(k, 0, 0, 20, 1, karis(renk, "#ffffff", 0.5)); kutu(k, 18, 4, 2, 22, "#dccca8"); kutu(k, 0, 25, 20, 1, "#c8b48c");
+  const c = tuval(40, 46), g = c.getContext("2d"), kol = tuval(40, 46), q = kol.getContext("2d"), y = tuval(20, 26), k = y.getContext("2d"), [t, tk] = b.ten, [s, sk, sa] = b.takim, P = izdusum(14, 8, [1, 0.25], [-1, 0.25]);
+  kutu(k, 0, 0, 20, 26, "#fff4dc"); kutu(k, 0, 0, 20, 4, renk); kutu(k, 0, 0, 20, 1, karis(renk, "#ffffff", 0.5)); kutu(k, 18, 4, 2, 22, "#dccca8"); kutu(k, 0, 25, 20, 1, "#c8b48c"); kutu(k, 0, 4, 1, 21, "#c8b48c");
   if (durum === "bekliyor") { const r = "#d83060"; kutu(k, 7, 7, 6, 2, r); kutu(k, 5, 8, 3, 3, r); kutu(k, 12, 8, 3, 5, r); kutu(k, 9, 12, 4, 2, r); kutu(k, 9, 13, 2, 4, r); kutu(k, 9, 19, 2, 3, r); }
   else { for (let i = 0; i < 4; i++) kutu(k, 4 + i, 12 + i, 2, 3, "#189858"); for (let i = 0; i < 8; i++) kutu(k, 8 + i, 15 - i, 2, 3, "#189858"); for (const j of [20, 22]) kutu(k, 3, j, j === 20 ? 13 : 9, 1, "#a89c88"); }
+  kutu(q, 9, 31, 7, 14, s); kutu(q, 9, 31, 1, 14, sa); kutu(q, 14, 31, 2, 14, sk);
+  kutu(q, 9, 29, 7, 2, "#ffffff"); kutu(q, 14, 29, 2, 2, "#d4d4e4"); kutu(q, 9, 23, 6, 6, t); kutu(q, 9, 23, 5, 1, karis(t, "#ffffff", 0.4)); kutu(q, 9, 28, 6, 1, tk);
   yapistir(g, P, y, "x", 0, 0, 0);
-  for (let i = 0; i < 9; i++) kutu(g, i - 1, 27 + Math.floor(i / 3), 1, 13, i < 1 ? sa : s); kutu(g, 7, 28, 2, 9, "#ffffff"); kutu(g, 8, 28, 5, 7, t); kutu(g, 12, 27, 4, 2, t); kutu(g, 12, 30, 3, 1, tk); kutu(g, 12, 32, 3, 1, tk); kutu(g, 9, 34, 4, 1, tk); kutu(g, 8, 27, 4, 1, karis(t, "#ffffff", 0.4));
-  kagitKap.set(a, cevrele(c));
-  return c;
+  cevrele(c); cevrele(kol);
+  kutu(g, 13, 23, 6, 1, tk); kutu(g, 13, 24, 5, 3, tk); kutu(g, 13, 24, 5, 2, t); kutu(g, 14, 24, 3, 1, karis(t, "#ffffff", 0.4)); kutu(g, 18, 24, 1, 3, tk);
+  kagitKap.set(a, [kol, c]);
+  return [kol, c];
 }
 
 export function portre(g, w, h, b, durum, renk, bolum, t, kalan = 0, esya = null) {
@@ -160,10 +160,11 @@ export function portre(g, w, h, b, durum, renk, bolum, t, kalan = 0, esya = null
   const calis = durum === "calisiyor" || durum === "arkada", uyku = durum === "bosta", goz = !uyku && (t + b.kimlik.length * 700) % 4200 > 160, nefes = Math.floor(t / 1100) % 2, X = Math.round(w * 0.42) - 32, Y = h - BOY + 2 + nefes - yuksel(h), P = masaP(w, h);
   for (const [i, j, e, u, r] of [[2, 45, 40, 50, S], [3, 44, 38, 50, S], [3, 45, 38, 50, "#2c2844"], [4, 45, 36, 1, "#6c6498"], [3, 46, 2, 50, "#4c4478"]]) kutu(g, X + i, Y + j, e, u, r);
   g.drawImage(yuz(b, goz, durum === "bekliyor" ? "soru" : durum === "bitti" ? "gulus" : ""), X, Y);
-  if (calis) { const [x, y] = P(16, -2, 8); isik(g, x - 8, y - 14, 30, renk, 0.16 + 0.05 * Math.sin(t / 260)); }
+  const el = durum === "bekliyor" || durum === "bitti" ? kagit(b, durum, renk) : null, ex = X + 34, ey = h - 44 - yuksel(h);
+  if (el) g.drawImage(el[0], ex, ey);
   g.drawImage(masa(w, h, durum, renk, bolum, esya), 0, 0);
-  if (durum === "bekliyor" || durum === "bitti") g.drawImage(kagit(b, durum, renk), X + 36, h - 41 + nefes - yuksel(h));
-  if (uyku) for (let i = 0; i < 3; i++) { const f = (t / 2600 + i / 3) % 1; const x = X + 47 + Math.round(f * 14 + Math.sin(f * 7) * 2), y = Y + 18 - Math.round(f * 26); g.globalAlpha = Math.min(1, (1 - f) * 3); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]]) yaz(g, i % 2 ? "z" : "Z", x + a, y + b, S); yaz(g, i % 2 ? "z" : "Z", x, y, "#ffffff"); } g.globalAlpha = 1;
+  if (el) g.drawImage(el[1], ex, ey);
+  if (uyku) for (let i = 0; i < 3; i++) { const f = (t / 2600 + i / 3) % 1; const x = X + 47 + Math.round(f * 14 + Math.sin(f * 7) * 2), y = Y + 26 - Math.round(f * 8); g.globalAlpha = Math.min(1, (1 - f) * 3); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]]) yaz(g, i % 2 ? "z" : "Z", x + a, y + b, S); yaz(g, i % 2 ? "z" : "Z", x, y, "#ffffff"); } g.globalAlpha = 1;
   if (kalan) { const m = `+${kalan}`, e = genislik(m) + 7; kutu(g, 3, 3, e, 13, S); kutu(g, 4, 4, e - 2, 11, renk); yaz(g, m, 7, 6, "#0a0614"); }
 }
 
