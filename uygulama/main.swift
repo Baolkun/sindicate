@@ -124,30 +124,35 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
     }
 
     func pythonVar() -> Bool {
-        let p = Process()
+        let p = Process(), o = Pipe()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
         p.arguments = ["-p"]
-        p.standardOutput = Pipe()
+        p.standardOutput = o
         p.standardError = Pipe()
         do { try p.run() } catch { return false }
+        let yol = String(decoding: o.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         p.waitUntilExit()
-        return p.terminationStatus == 0
+        return p.terminationStatus == 0 && FileManager.default.isExecutableFile(atPath: yol + "/usr/bin/python3")
     }
 
     func baslat() {
         guard pythonVar() else {
             let u = NSAlert()
             u.messageText = "Apple's developer tools are needed"
-            u.informativeText = "Sindicate uses Apple's free command line tools to read your sessions. Click Install, then open the app again when the installation is done."
+            u.informativeText = "Sindicate uses Apple's free command line tools to read your sessions. Click Install and follow Apple's window. Sindicate starts by itself when the installation is done."
             u.addButton(withTitle: "Install")
             u.addButton(withTitle: "Cancel")
-            if u.runModal() == .alertFirstButtonReturn {
-                let p = Process()
-                p.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
-                p.arguments = ["--install"]
-                try? p.run()
+            guard u.runModal() == .alertFirstButtonReturn else { return NSApp.terminate(nil) }
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
+            p.arguments = ["--install"]
+            try? p.run()
+            web.loadHTMLString("<body style='background:#08050f;color:#ddd;font:20px -apple-system;display:grid;place-items:center;height:95vh;text-align:center'><p>Waiting for Apple's developer tools.<br>Sindicate starts by itself when they are installed.<br><br>If you closed Apple's window, quit Sindicate and open it again.</p>", baseURL: nil)
+            Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] t in
+                guard let self, self.pythonVar() else { return }
+                t.invalidate()
+                self.baslat()
             }
-            NSApp.terminate(nil)
             return
         }
         sunucu.executableURL = URL(fileURLWithPath: "/usr/bin/python3")

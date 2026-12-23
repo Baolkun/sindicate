@@ -16,37 +16,13 @@ A Mac app that shows your Claude Code sessions as people working in a pixel art 
 
 ## Install
 
-You need a Mac with macOS 14 or later, and Claude Code: either the Claude desktop app (Code tab) or the terminal version. There is no ready-made download. Your Mac builds the app from this code with a few commands.
+You need a Mac with macOS 14 or later, and Claude Code: either the Claude desktop app (Code tab) or the terminal version.
 
-**1. Open Terminal.** Press `Cmd + Space`, type `Terminal` and press Return.
+1. **[Download Sindicate](https://github.com/Baolkun/sindicate/releases/latest/download/Sindicate.zip)** and double-click the zip if it did not open by itself.
+2. Drag **Sindicate** to your Applications folder.
+3. Open it.
 
-**2. Install Apple's free command line tools.** Paste this line and press Return:
-
-```bash
-xcode-select --install
-```
-
-Click Install in the window that opens and wait until it finishes. If Terminal says the tools are already installed, go to the next step.
-
-**3. Download the code.**
-
-```bash
-git clone https://github.com/Baolkun/sindicate.git ~/sindicate
-```
-
-**4. Build the app.** When it is done, it prints where it put the app: the `Applications` folder inside your home folder.
-
-```bash
-~/sindicate/uygulama/yap.sh
-```
-
-**5. Open it.**
-
-```bash
-open ~/Applications/Sindicate.app
-```
-
-From now on you can open it from Spotlight like any other app. To keep it in the Dock, right-click its icon and choose Options > Keep in Dock.
+If your Mac does not have Apple's free command line tools, Sindicate offers to install them and starts by itself when they are ready.
 
 ## First launch
 
@@ -68,24 +44,13 @@ macOS asks for these the first time they are needed. If you say no, only that fe
 
 ## Update
 
-Quit Sindicate, then run:
-
-```bash
-git -C ~/sindicate pull
-```
-
-```bash
-~/sindicate/uygulama/yap.sh
-```
-
-Your departments are kept. macOS may treat the new build as a different app and ask for the permissions again.
+Quit Sindicate, [download it again](https://github.com/Baolkun/sindicate/releases/latest/download/Sindicate.zip) and replace the old one in Applications. Your departments are kept.
 
 ## Uninstall
 
 Quit Sindicate and move these to the Trash:
 
-- `~/Applications/Sindicate.app`
-- `~/sindicate`
+- `Sindicate` in your Applications folder
 - `~/Library/Application Support/Kontrol Merkezi` (your departments and archive)
 - `~/Library/WebKit/local.kontrol-merkezi` and `~/Library/HTTPStorages/local.kontrol-merkezi` (sites you signed in to on the monitor)
 
@@ -95,8 +60,7 @@ To open one of them, choose Go > Go to Folder in Finder and paste the path. Your
 
 | Problem | What to do |
 | --- | --- |
-| `git` or `swiftc` is not found, or macOS offers to install developer tools | Finish step 2, then try again. |
-| The app says "Apple's developer tools are needed" | Click Install, wait until it finishes, then open the app again. |
+| The app says "Apple's developer tools are needed" | Click Install and wait. If you closed Apple's window, quit Sindicate and open it again. |
 | Send keeps asking for Accessibility although it is on | This can happen after an update. In System Settings > Privacy & Security > Accessibility, remove Sindicate with the minus button, then press Send again and allow it. |
 | The server room has no notes | Open your vault in Obsidian once. If it is in Desktop or Documents, also allow Sindicate in System Settings > Privacy & Security > Files & Folders. |
 | The Chrome video does not pause by itself | In Chrome's menu bar, turn on View > Developer > Allow JavaScript from Apple Events. Any app you gave Automation permission for Chrome can then run commands in your pages, so turn it off when you do not need it. |
@@ -104,6 +68,18 @@ To open one of them, choose Go > Go to Folder in Finder and paste the path. Your
 ## Privacy
 
 Your sessions and notes never leave your Mac. The app only reads the session records in `~/.claude` and your Obsidian notes, it does not change them. It keeps its own settings in `~/Library/Application Support/Kontrol Merkezi/`. The server only listens on `127.0.0.1`.
+
+## Build it yourself
+
+This needs Apple's command line tools (`xcode-select --install`). The app goes to the `Applications` folder inside your home folder. To update, quit Sindicate, run `git pull` in the folder and build again. macOS may ask for the permissions again after each build.
+
+```bash
+git clone https://github.com/Baolkun/sindicate.git ~/sindicate
+```
+
+```bash
+~/sindicate/uygulama/yap.sh
+```
 
 ## Development
 
