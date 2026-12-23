@@ -33,6 +33,10 @@ final class Pencere: NSWindow {
     override func performMiniaturize(_ s: Any?) { if tam { toggleFullScreen(nil) }; super.performMiniaturize(s) }
 }
 
+final class Ekran: WKWebView {
+    override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
+}
+
 final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
     let sunucu = Process()
     let giris = Pipe()
@@ -49,7 +53,7 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
         ayar.mediaTypesRequiringUserActionForPlayback = []
         ayar.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "gonder")
         ayar.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "tv")
-        web = WKWebView(frame: .zero, configuration: ayar)
+        web = Ekran(frame: .zero, configuration: ayar)
         web.navigationDelegate = self
         web.underPageBackgroundColor = NSColor(red: 0.03, green: 0.02, blue: 0.06, alpha: 1)
         pencere = Pencere(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),
@@ -107,14 +111,11 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
         guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == "127.0.0.1" else { return replyHandler("hata", nil) }
         if m.name == "tv" { return tv.emir(m.body as? [String: Any] ?? [:]) { replyHandler($0, nil) } }
-        if let a = (m.body as? [String: String])?["yeni"] {
-            guard a.hasPrefix("claude://code/new?"), let u = URL(string: a) else { return replyHandler("hata", nil) }
-            return replyHandler(NSWorkspace.shared.open(u) ? "acildi" : "hata", nil)
-        }
-        guard let d = m.body as? [String: String], let id = d["id"], let metin = d["metin"] else { return replyHandler("hata", nil) }
+        guard let d = m.body as? [String: String], let metin = d["metin"], let id = d["id"] ?? d["klasor"] else { return replyHandler("hata", nil) }
+        let klasor = d["klasor"], one: (Bool) -> Void = { v in DispatchQueue.main.sync { self.pencere.level = v ? .floating : .normal; if !v { self.tv.krom.katman() } } }
         ortme(false)
         sira.async {
-            let sonuc = Gonderici.gonder(id, metin, ad: self.oturum(id)?["ad"] as? String ?? "", one: { v in DispatchQueue.main.sync { self.pencere.level = v ? .floating : .normal; if !v { self.tv.krom.katman() } } }, kilitli: { self.oturum(id)?["kilitli"] as? Bool ?? true })
+            let sonuc = klasor.map { Gonderici.iseAl($0, metin, one: one) } ?? Gonderici.gonder(id, metin, ad: self.oturum(id)?["ad"] as? String ?? "", one: one, kilitli: { self.oturum(id)?["kilitli"] as? Bool ?? true })
             DispatchQueue.main.async {
                 self.ortme(true)
                 replyHandler(sonuc, nil)

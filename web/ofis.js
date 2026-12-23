@@ -11,8 +11,10 @@ import { televizyonKur } from "./televizyon.js";
 import { Ag } from "./ag.js";
 import { haritaKur } from "./harita.js";
 import { kurulumKur } from "./kurulum.js";
+import { turKur } from "./tur.js";
 import { alimKur, eslestir } from "./alim.js";
 import { ata, elle } from "./bolumler.js";
+import { projeEsyasi } from "./parca.js";
 
 const $ = (s) => document.querySelector(s);
 const tuval = $("#ofis"), g = tuval.getContext("2d"), yazilar = $("#yazi"), ug = yazilar.getContext("2d"), dugmeler = $("#dugmeler"), panel = $("#kutu"), kart = $("#kart");
@@ -133,6 +135,7 @@ function veriAl(v) {
   sayacYaz();
   $("#arsiv").hidden = !arsiv.length;
   $("#arsiv").setAttribute("aria-label", `Archive: ${cogul(arsiv.length, "session")}`);
+  sesYaz();
   tabela.akis(v.akis);
   if (secili && !(secili === "arsiv" && panel.contains(document.activeElement))) panelYaz();
   izle();
@@ -520,16 +523,17 @@ function resimBoyu(c, w, h) {
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = w * F + "px"; c.style.height = h * F + "px"; }
   return c.getContext("2d");
 }
+const calisanCiz = (g, w, h, o, t, kalan) => portre(g, w, h, o.kisi, o.durum, RENK[o.durum], BOLUM[bolumBul(o)][1], t, kalan, projeEsyasi(o.klasor) || ["kaktus", "cerceve", "bitki"][o.id.charCodeAt(o.id.length - 1) % 3]);
 function resimler(t) {
   const h = Math.ceil((parseFloat(kart.style.height) - 12 * F) / F - 0.01), en = Math.floor(sahne.kartYeri().w * S / F) - 12, b = kart.classList.contains("bos") ? null : bastaki();
   if (kart.classList.contains("bos")) { const az = kart.classList.contains("liste"), w = az ? 98 : Math.min(158, Math.round(en * 0.5)); oda(resimBoyu($("#kresim"), w, h), w, h, az ? "kucuk" : "bekleme", t); }
-  else if (b) portre(resimBoyu($("#kresim"), 68, h), 68, h, b.o.kisi, b.o.durum, RENK[b.o.durum], BOLUM[bolumBul(b.o)][1], t, sirada().length - 1);
+  else if (b) calisanCiz(resimBoyu($("#kresim"), 96, h), 96, h, b.o, t, sirada().length - 1);
   if (panel.hidden) return;
   if (secili === "arsiv") return oda(resimBoyu($("#presim"), 100, 82), 100, 82, "arsiv", t);
   if (sahneResmi.isConnected) islemSahnesi(sahneResmi.getContext("2d"), sahneResmi.dataset.tur, t);
   for (const e of panel.querySelectorAll("[data-zaman]")) { const y = saat(Date.now() - e.dataset.zaman); if (e.textContent !== y) e.textContent = y; }
   const o = isciler.get(secili)?.o;
-  if (o) portre(resimBoyu($("#presim"), 72, 82), 72, 82, o.kisi, o.durum, RENK[o.durum], BOLUM[bolumBul(o)][1], t);
+  if (o) calisanCiz(resimBoyu($("#presim"), 92, 92), 92, 92, o, t);
 }
 
 const bastaki = () => sirada().find((w) => w.sira === 0 && !w.yol.length);
@@ -539,9 +543,9 @@ $("#karsiv").onclick = () => { const w = bastaki(); if (w) arsivle(w.o.id); };
 $("#ac").onclick = () => { acik = !acik; ses.efekt(acik ? "ac" : "kapat"); kartBoy(); };
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && sahne.tutulan) return birak(true);
-  if (kurulum.tus(e) || alim.tus(e) || harita.tus(e) || tv.tus(e)) return;
+  if (tur.tus(e) || kurulum.tus(e) || alim.tus(e) || harita.tus(e) || tv.tus(e)) return;
   if (e.key === "Escape") { if (panel.hidden && sahne.tam && !e.repeat) tamEkran(); else kapat(); }
-  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) { if (e.key === "+" || e.key === "=") adimla(1); else if (e.key === "-") adimla(-1); else if (e.key === "0") { zoom = 1; yaklas(1); } const ad = { m: "muzik", s: "efekt" }[e.key.toLowerCase()]; if (ad) sesDegis(ad); }
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) { if (e.key === "+" || e.key === "=") adimla(1); else if (e.key === "-") adimla(-1); else if (e.key === "0") { zoom = 1; yaklas(1); } const ad = { m: "muzik", s: "efekt" }[e.key.toLowerCase()]; if (ad) sesDegis(ad); if (e.key === "?") tur.ac(); }
   if (e.key === " " && panel.hidden && e.target.tagName !== "BUTTON" && bastaki()) { e.preventDefault(); $("#ac").click(); }
   if (e.key === "Enter" && !e.repeat && panel.hidden && e.target.tagName !== "BUTTON") tamam();
 });
@@ -603,14 +607,23 @@ yazilar.addEventListener("gesturechange", (e) => { e.preventDefault(); const k =
 $("#yakin").onclick = () => adimla(1);
 $("#uzak").onclick = () => adimla(-1);
 
+const TUS = { muzik: $("#muzik"), efekt: $("#efekt"), uzak: $("#uzak"), yakin: $("#yakin"), tam: $("#tam"), tv: $("#monitor"), kur: $("#kur"), alim: $("#ise"), tur: $("#yardim"), arsiv: $("#arsiv") }, KISAYOL = { muzik: "M", efekt: "S", uzak: "−", yakin: "+", tur: "?" };
+function tusUstune(ad) { sahne.tusUstte = ad; sahne.tusMetin = ad && TUS[ad].getAttribute("aria-label") + (KISAYOL[ad] ? ` (${KISAYOL[ad]})` : ""); }
+for (const [ad, b] of Object.entries(TUS)) {
+  b.onpointerenter = () => tusUstune(ad);
+  b.onpointerdown = () => { sahne.tusBasili = ad; };
+  b.onpointerup = b.onpointercancel = () => { sahne.tusBasili = null; };
+  b.onpointerleave = () => { sahne.tusBasili = null; tusUstune(null); };
+  b.onfocus = () => { if (b.matches(":focus-visible")) tusUstune(ad); };
+  b.onblur = () => tusUstune(null);
+}
 const SES_AD = { muzik: "Music", efekt: "Sound effects" }, SES_HAL = ["off", "low", "on"];
 function sesYaz() {
-  for (const ad of ["muzik", "efekt", "uzak", "yakin", "tv", "tam", "kur", "alim", "arsiv"]) { const [x, y, w, h] = sahne.dugmeYeri(ad); Object.assign($({ tv: "#monitor", tam: "#tam", alim: "#ise" }[ad] || "#" + ad).style, { left: x * S + "px", top: y * S + "px", width: w * S + "px", height: h * S + "px" }); }
+  for (const [ad, b] of Object.entries(TUS)) { const yer = sahne.dugmeYeri(ad, arsiv.length); if (!yer) continue; const [x, y, w, h] = yer; Object.assign(b.style, { left: x * S + "px", top: y * S + "px", width: w * S + "px", height: h * S + "px" }); }
   for (const ad of ["muzik", "efekt"]) {
-    const b = $("#" + ad), m = `${SES_AD[ad]}: ${SES_HAL[ses.seviye[ad]]}`;
-    b.setAttribute("aria-label", m);
-    b.title = `${m} (${ad === "muzik" ? "M" : "S"})`;
+    $("#" + ad).setAttribute("aria-label", `${SES_AD[ad]}: ${SES_HAL[ses.seviye[ad]]}`);
   }
+  if (sahne.tusUstte) tusUstune(sahne.tusUstte);
 }
 function sesDegis(ad) { ses.degistir(ad); sesYaz(); }
 $("#muzik").onclick = () => sesDegis("muzik");
@@ -632,6 +645,7 @@ function kare(t) {
   tv.ciz(t);
   harita.ciz(t);
   if (!ilkVeri) kartYaz();
+  tur.yerles();
   if (t - resimZaman > 110) { resimZaman = t; resimler(sakin.matches ? 1000 : Date.now() % 1e8); }
   for (const w of sahne.isciler.values()) {
     const [x, y] = w.bas, z = sahne.kam.z * S, d = isciler.get(w.o.id)?.dugme.style;
@@ -640,8 +654,26 @@ function kare(t) {
 }
 
 const harita = haritaKur({ ag, sakin, sure, hal: () => notHali, efekt: (ad) => ses.efekt(ad), kapandi: () => $("#oda").focus({ preventScroll: true }), alan: () => ({ ust: Math.round($("#sayac").getBoundingClientRect().bottom + 10), boy: innerHeight - tabela.boy, kat: F }) });
-const kurulum = kurulumKur({ efekt: (ad) => ses.efekt(ad), yenile: () => boyutla(), acilirken: () => { panel.hidden = true; secili = null; harita.kapat(); alim.kapat(); } });
+const kurulum = kurulumKur({ efekt: (ad) => ses.efekt(ad), yenile: () => boyutla(), acilirken: () => { panel.hidden = true; secili = null; harita.kapat(); alim.kapat(); }, ilkBitti: () => tur.ac() });
 const alim = alimKur({ efekt: (ad) => ses.efekt(ad), kopru, damga, acilirken: () => { panel.hidden = true; secili = null; harita.kapat(); } });
+const kati = (k) => k && k.map((v) => v * S), ogeYeri = (s) => () => { const k = $(s).getBoundingClientRect(); return [k.left, k.top, k.width, k.height]; };
+const tur = turKur({
+  efekt: (ad) => ses.efekt(ad),
+  acilirken: () => { panel.hidden = true; secili = null; harita.kapat(); alim.kapat(); tv.ac(false); zoom = 1; yaklas(1); yazilariYenile(); },
+  adimlar: () => {
+    const kim = [...sahne.isciler.values()].sort((a, b) => a.sira - b.sira)[0]?.o.id;
+    return [
+      { ad: "Your crew", metin: kim ? "Every person here is one of your Claude Code sessions. Busy ones type at their desks.\n\nClick someone to see what they are doing. Drag them to move them to another department." : "Every person here is one of your Claude Code sessions.\n\nThe desks are empty now. Start a session in the Code tab of the Claude app and someone sits down.", yer: () => { const b = sahne.isciler.get(kim)?.bas; return b ? kati([b[0] - 13, b[1] - 6, 26, 40]) : null; } },
+      { ad: "Who is doing what", metin: "These count who is working, running in the background, waiting for you or done.\n\nPoint at one to light up those people.", yer: ogeYeri("#sayac") },
+      { ad: "The line", metin: "When someone finishes or has a question, they walk down to the street and their message opens here.\n\nRead it, write back if you want, then press OK to call the next one.", yer: ogeYeri("#kart") },
+      { ad: "Hire", metin: "Start a new session without leaving the city. Pick a department and a folder, then write the task.\n\nThe first time, your Mac asks you to allow Sindicate under Accessibility. It needs that to type into Claude for you.", yer: ogeYeri("#ise") },
+      { ad: "Server room", metin: "If you use Obsidian, your notes spin here.\n\nClick the room to open a map of them.", yer: () => kati(sahne.oda.kutu) },
+      ...(tv.varMi ? [{ ad: "Monitor", metin: "Watch a video while they work. It pauses by itself when a session needs you.", yer: ogeYeri("#monitor") }] : []),
+      { ad: "Change your city", metin: "Rename, add or close departments here whenever you like.\n\nTo see this tour again, press the ? button.", yer: ogeYeri("#kur") },
+    ];
+  },
+});
+$("#yardim").onclick = () => { if (!kurulum.acik) tur.ac(); };
 $("#ise").onclick = () => { if (!kurulum.acik) alim.ac(); };
 $("#kur").onclick = () => kurulum.ac();
 function odaAc() { if (kurulum.acik) return; alim.kapat(); if (!panel.hidden) { panel.hidden = true; secili = null; } if (tv.acik && document.body.dataset.tv === "buyuk") $("#tvboy").click(); harita.ac(); }
@@ -650,7 +682,7 @@ $("#oda").onfocus = () => { sahne.odaUstte = $("#oda").matches(":focus-visible")
 $("#oda").onblur = () => { sahne.odaUstte = false; };
 const tv = televizyonKur({
   sakin, sohbet: sohbetIci, goruldu: gonder, yenile: () => yazilariYenile(),
-  yolda: (id) => takip.get(id)?.hal === "yolda", portre: (g, w, h, o, t) => portre(g, w, h, o.kisi, o.durum, RENK[o.durum], BOLUM[bolumBul(o)][1], t),
+  yolda: (id) => takip.get(id)?.hal === "yolda", portre: calisanCiz,
   isci: (id) => isciler.get(id)?.o, hepsi: () => [...isciler.values()].map((w) => w.o), calisan: () => calisanlar().length,
   renk: (o) => RENK[o.durum], soz: (o) => `${SOZ[o.durum]} · ${sure(Date.now() - o.beri)}`, taslak: (id) => !!(taslak.get(id) || "").trim(),
   alan: () => ({ en: panel.hidden ? innerWidth : panel.getBoundingClientRect().left, boy: innerHeight - tabela.boy, kat: F }),
@@ -660,10 +692,10 @@ $("#monitor").onclick = () => tv.ac();
 $("#tam").hidden = !tv.varMi;
 const tamEkran = () => window.webkit.messageHandlers.tv.postMessage({ is: "tam" });
 $("#tam").onclick = tamEkran;
-window.tamHal = (v) => { Sahne.prototype.tam = v; $("#tam").setAttribute("aria-label", v ? "Exit full screen" : "Full screen"); };
+window.tamHal = (v) => { Sahne.prototype.tam = v; $("#tam").setAttribute("aria-label", v ? "Exit full screen" : "Full screen"); if (sahne) sesYaz(); };
 new MutationObserver(() => tv.acik && tv.yerlestir()).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
 
-window.DENE = { kurulum, alim, tv, ag, harita, odaAc, arsivle, yaklas, get sahne() { return sahne; }, isciler, yerlestir, kuslar, takip };
+window.DENE = { kurulum, tur, alim, tv, ag, harita, odaAc, arsivle, yaklas, get sahne() { return sahne; }, isciler, yerlestir, kuslar, takip };
 await yaziTipiKur().catch(() => {});
 boyutla();
 await kurulum.basla();

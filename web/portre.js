@@ -1,8 +1,9 @@
-import { S, tuval, kutu, cizgi, esik, karis, zar, isik, izdusum, kure, kisi } from "./cizim.js";
+import { S, tuval, kutu, cizgi, blok, yuzey, duvarX, duvarY, yapistir, silindir, esik, karis, zar, isik, izdusum, kure, kisi } from "./cizim.js";
 import { cevrele, koyult } from "./kisi.js";
 import { yaz, genislik } from "./yazi.js";
 import { karo } from "./esyalar.js";
 import { Sokak } from "./sokak.js";
+import { masaustu } from "./masaustu.js";
 
 export function cerceveAdresi(kat) {
   const c = tuval(20, 20), g = c.getContext("2d"), halka = (i, r) => { kutu(g, i, i, 20 - 2 * i, 1, r[0]); kutu(g, i, i, 1, 20 - 2 * i, r[0]); kutu(g, i, 19 - i, 20 - 2 * i, 1, r[1]); kutu(g, 19 - i, i, 1, 20 - 2 * i, r[1]); };
@@ -14,43 +15,48 @@ export function cerceveAdresi(kat) {
   return `url(${d.toDataURL()})`;
 }
 
-const EN = 60, BOY = 66, kap = new Map();
+const EN = 64, BOY = 84, UZUN = 32, yuksel = (h) => Math.round(Math.max(0, Math.min(UZUN - 2, (h - 112) * 0.36))), kap = new Map();
 function yuz(b, goz, agiz) {
   const a = [b.kimlik, goz, agiz].join("|"); if (kap.has(a)) return kap.get(a);
   if (kap.size > 200) kap.clear();
-  const c = tuval(EN, BOY), g = c.getContext("2d"), r = (x, y, w, h, k) => kutu(g, 30 + x, 6 + y, w, h, k), [t, tk] = b.ten, [s, sk, sa] = b.takim, h = b.sac, hk = koyult(h, 0.65), ha = karis(h, "#ffffff", 0.35), m = b.model, ta = karis(t, "#ffffff", 0.4), tk2 = koyult(tk, 0.72);
-  for (let y = 42; y < 60; y++) { const w = [9, 14, 18, 20, 22, 23, 24][y - 42] ?? 25; for (let x = -w; x <= w; x++) r(x, y, 1, 1, x > w - 5 + esik(x + 30, y) * 4 ? sk : y - 42 < 3 && x < 0 && x > -w + 3 ? sa : s); }
-  r(-16, 50, 1, 10, sk); r(16, 50, 1, 10, koyult(sk, 0.7));
-  for (let y = 41; y < 57; y++) { const w = Math.round(7 - (y - 41) * 0.42); r(-w, y, 2 * w + 1, 1, "#ffffff"); r(1, y, w, 1, "#d4d4e4"); r(-w - 4, y, 4, 1, s); r(-w - 1, y, 1, 1, sa); r(w + 1, y, 4, 1, sk); r(w + 1, y, 1, 1, koyult(sk, 0.6)); }
-  r(-2, 43, 5, 3, b.kravat); r(1, 43, 2, 3, koyult(b.kravat, 0.7)); for (let y = 46; y < 57; y++) { r(-1, y, 3, 1, b.kravat); r(1, y, 1, 1, koyult(b.kravat, 0.7)); if (y % 4 === 1) r(-1, y, 2, 1, karis(b.kravat, "#ffffff", 0.45)); }
-  r(9, 51, 5, 1, "#ffffff"); r(10, 50, 3, 1, "#ffffff"); r(9, 52, 6, 1, koyult(sk, 0.6));
-  r(-5, 35, 11, 8, tk); r(-5, 39, 5, 4, t); r(-4, 36, 9, 2, tk2);
-  r(-13, 21, 3, 6, t); r(-12, 22, 1, 4, tk); r(11, 21, 3, 6, tk); r(12, 22, 1, 4, tk2);
-  const yar = (y) => (y < 10 || y > 38 ? 0 : [6, 8, 9][y - 10] ?? [10, 10, 9, 9, 8, 7, 6, 4][y - 31] ?? 11);
-  for (let y = 10; y <= 38; y++) { const w = yar(y); for (let x = -w; x <= w; x++) { const o = (x + w) / (2 * w) + (y > 33 ? 0.22 : 0); r(x, y, 1, 1, o > 0.92 ? tk2 : o > 0.74 + esik(x + 30, y) * 0.16 ? tk : t); } }
-  r(-7, 14, 3, 1, ta); r(-8, 15, 2, 2, ta); r(-8, 26, 3, 2, karis(t, "#ff6048", 0.28)); r(5, 26, 3, 2, karis(tk, "#ff6048", 0.2));
-  if (goz) { r(-7, 21, 5, 3, "#ffffff"); r(4, 21, 5, 3, "#f0f0f8"); r(-5, 21, 3, 3, "#20304c"); r(5, 21, 3, 3, "#20304c"); r(-4, 22, 1, 2, S); r(6, 22, 1, 2, S); r(-5, 21, 1, 1, "#ffffff"); r(5, 21, 1, 1, "#ffffff"); r(-7, 20, 5, 1, tk2); r(4, 20, 5, 1, tk2); }
-  else { r(-7, 22, 5, 1, "#1c0c0c"); r(4, 22, 5, 1, "#1c0c0c"); }
-  const k = agiz === "soru" ? 1 : 0; r(-8, 18 - k, 6, 1, h === "#e4e4ec" ? "#a0a0b0" : hk); r(-7, 17 - k, 4, 1, hk); r(3, 18 - 2 * k, 6, 1, hk); r(4, 17 - 2 * k, 4, 1, hk);
-  r(1, 22, 1, 5, tk); r(-1, 27, 4, 1, tk2); r(-1, 24, 1, 2, ta); r(2, 25, 1, 2, tk);
-  if (b.sakal === 1) for (let y = 23; y <= 40; y++) { const w = y > 38 ? 4 - (y - 39) * 2 : yar(y); for (let x = -w; x <= w; x++) if ((y > 28 && !(Math.abs(x) < 4 && y > 30 && y < 34)) || Math.abs(x) > w - (y > 26 ? 3 : 2)) r(x, y, 1, 1, x > w * 0.4 || (x * 3 + y * 5) % 7 === 0 ? hk : (x + y) % 5 === 0 ? ha : h); }
-  if (b.sakal === 2) { r(-5, 29, 11, 1, h); r(-6, 30, 13, 1, h); r(1, 30, 6, 1, hk); r(-6, 31, 2, 1, h); r(5, 31, 2, 1, hk); }
-  if (agiz === "soru") { r(-2, 31, 5, 3, "#5c1410"); r(-1, 31, 3, 1, "#ffffff"); r(-1, 33, 3, 1, "#e05848"); } else { r(-4, 32, 9, 1, "#7c2418"); r(-5, 31, 1, 1, "#7c2418"); r(5, 31, 1, 1, "#7c2418"); r(-2, 33, 5, 1, "#e08870"); if (agiz === "gulus") r(-3, 32, 7, 1, "#ffffff"), r(-3, 33, 7, 1, "#7c2418"); }
-  if (b.gozluk) { g.globalAlpha = 0.3; r(-8, 20, 7, 5, "#90f0ff"); r(3, 20, 7, 5, "#90f0ff"); g.globalAlpha = 1; for (const x of [-9, 2]) { r(x, 19, 9, 1, "#1c1420"); r(x, 25, 9, 1, "#1c1420"); r(x, 19, 1, 7, "#1c1420"); r(x + 8, 19, 1, 7, "#1c1420"); r(x + 2, 20, 1, 2, "#ffffff"); } r(-1, 21, 3, 1, "#1c1420"); r(-12, 21, 3, 1, "#1c1420"); r(11, 21, 2, 1, "#1c1420"); }
-  const sacPik = (x, y) => r(x, y, 1, 1, x > 6 + (y % 3) ? hk : (x * 2 + y) % 9 === 0 ? hk : y < 9 && x < 1 && x > -8 && (x + y) % 4 ? ha : h);
-  if (m === 0) { r(-12, 17, 2, 7, h); r(11, 17, 2, 7, hk); r(-5, 11, 6, 1, "#fff4e8"); r(-6, 12, 2, 1, "#fff4e8"); }
+  const c = tuval(EN, BOY + UZUN), g = c.getContext("2d"), r = (x, y, w, h, k) => kutu(g, 30 + x, 6 + y, w, h, k), [t, tk] = b.ten, [s, sk, sa] = b.takim, h = b.sac, hk = koyult(h, 0.65), ha = karis(h, "#ffffff", 0.35), m = b.model, ta = karis(t, "#ffffff", 0.4), tk2 = koyult(tk, 0.72), skk = koyult(sk, 0.65);
+  for (let y = 42; y < 78 + UZUN; y++) {
+    const i = y - 42, sol = [8, 13, 17, 20, 22, 23, 24][i] ?? 25, sag = [9, 13, 16, 18, 19, 20][i] ?? 20;
+    for (let x = -sol; x <= sag; x++) r(x, y, 1, 1, x > sag - 6 + esik(x + 30, y) * 5 ? sk : i < 3 && x < 1 && x > -sol + 3 ? sa : x < -sol + 2 ? sa : s);
+  }
+  for (let y = 50; y < 78 + UZUN; y++) { r(-15 + Math.min(3, Math.floor((y - 50) / 9)), y, 1, 1, sk); r(16, y, 1, 1, skk); }
+  for (let y = 41; y < 60; y++) { const o = y - 41, sol = Math.round(-6 + o * 0.5), sag = Math.round(11 - o * 0.38); if (sag <= sol) break; r(sol, y, sag - sol, 1, "#ffffff"); r(6, y, Math.max(0, sag - 6), 1, "#d4d4e4"); r(sol - 4, y, 4, 1, s); r(sol - 1, y, 1, 1, sa); r(sag, y, 3, 1, sk); r(sag, y, 1, 1, skk); }
+  r(2, 43, 5, 3, b.kravat); r(5, 43, 2, 3, koyult(b.kravat, 0.7)); for (let y = 46; y < 58; y++) { const w = y > 55 ? 2 : 3; r(3, y, w, 1, b.kravat); r(5, y, 1, 1, koyult(b.kravat, 0.7)); if (y % 4 === 1) r(3, y, 2, 1, karis(b.kravat, "#ffffff", 0.45)); }
+  r(4, 60, 1, 1, skk); r(4, 64, 1, 1, skk); r(10, 53, 4, 1, "#ffffff"); r(11, 52, 2, 1, "#ffffff"); r(10, 54, 5, 1, skk);
+  r(-4, 34, 11, 9, tk); r(-4, 38, 5, 5, t); r(-3, 36, 10, 2, tk2);
+
+  const sol = (y) => [-5, -8, -9, -10][y - 10] ?? (y > 33 ? [-7, -5, -3, -1, 1][y - 34] : y > 28 ? [-9, -9, -8, -8, -7][y - 29] : -11);
+  const sag = (y) => [6, 8, 9, 10, 10, 11, 11, 11, 11, 11, 10, 10, 10, 11, 11, 11, 11, 11, 10, 10, 10, 10, 10, 9, 9, 9, 8, 7, 5][y - 10];
+  for (let y = 10; y <= 38; y++) for (let x = sol(y); x <= sag(y); x++) { const o = (x + 11) / 22 + (y > 33 ? 0.2 : 0); r(x, y, 1, 1, o > 0.95 ? tk2 : o > 0.8 + esik(x + 30, y) * 0.14 || (x < -5 && y > 28 && esik(x, y) < 0.6) ? tk : t); }
+  r(-2, 13, 5, 1, ta); r(-3, 14, 3, 2, ta); r(-3, 26, 4, 2, karis(t, "#ff6048", 0.26)); r(9, 26, 2, 2, karis(tk, "#ff6048", 0.2));
+  r(-10, 21, 4, 7, t); r(-10, 20, 3, 1, t); r(-9, 22, 2, 4, tk); r(-8, 23, 1, 2, tk2); r(-10, 28, 2, 1, tk); r(-6, 21, 1, 7, tk);
+  if (goz) { r(-1, 21, 5, 3, "#ffffff"); r(8, 21, 3, 3, "#f0f0f8"); r(1, 21, 3, 3, "#20304c"); r(9, 21, 2, 3, "#20304c"); r(2, 22, 1, 2, S); r(10, 22, 1, 2, S); r(1, 21, 1, 1, "#ffffff"); r(9, 21, 1, 1, "#ffffff"); r(-1, 20, 5, 1, tk2); r(8, 20, 3, 1, tk2); r(0, 24, 4, 1, tk); }
+  else { r(-1, 22, 5, 1, "#1c0c0c"); r(8, 22, 3, 1, "#1c0c0c"); }
+  const k = agiz === "soru" ? 1 : 0; r(-2, 18 - k, 6, 1, h === "#e4e4ec" ? "#a0a0b0" : hk); r(-1, 17 - k, 4, 1, hk); r(8, 18 - 2 * k, 4, 1, hk); r(8, 17 - 2 * k, 3, 1, hk);
+  r(6, 20, 1, 5, ta); r(7, 21, 1, 5, tk); r(6, 25, 3, 2, t); r(8, 24, 1, 3, tk); r(5, 27, 4, 1, tk2);
+  if (b.sakal === 1) for (let y = 22; y <= 40; y++) { const u = y > 38 ? 1 + (y - 38) : sol(y), v = y > 38 ? 6 - (y - 38) * 2 : sag(y); for (let x = u; x <= v; x++) if (y < 28 ? x > -7 && x < -4 : (y > 28 && !(x > 1 && x < 8 && y > 30 && y < 34)) || x < -5) r(x, y, 1, 1, x > 7 || (x * 3 + y * 5) % 7 === 0 ? hk : (x + y) % 5 === 0 ? ha : h); }
+  if (b.sakal === 2) { r(1, 29, 9, 1, h); r(0, 30, 11, 1, h); r(7, 30, 4, 1, hk); r(-1, 31, 2, 1, h); r(9, 31, 2, 1, hk); }
+  if (agiz === "soru") { r(3, 31, 4, 3, "#5c1410"); r(4, 31, 3, 1, "#ffffff"); r(4, 33, 2, 1, "#e05848"); } else { r(1, 32, 8, 1, "#7c2418"); r(0, 31, 1, 1, "#7c2418"); r(9, 31, 1, 1, "#7c2418"); r(3, 33, 5, 1, "#e08870"); if (agiz === "gulus") r(2, 32, 7, 1, "#ffffff"), r(2, 33, 6, 1, "#7c2418"); }
+  if (b.gozluk) { g.globalAlpha = 0.3; r(-2, 20, 7, 5, "#90f0ff"); r(8, 20, 4, 5, "#90f0ff"); g.globalAlpha = 1; for (const [x, w] of [[-3, 9], [7, 5]]) { r(x, 19, w, 1, "#1c1420"); r(x, 25, w, 1, "#1c1420"); r(x, 19, 1, 7, "#1c1420"); r(x + w - 1, 19, 1, 7, "#1c1420"); r(x + 2, 20, 1, 2, "#ffffff"); } r(5, 21, 3, 1, "#1c1420"); r(-9, 21, 7, 1, "#1c1420"); }
+  const sacPik = (x, y) => r(x, y, 1, 1, x < -11 || x > 8 + (y % 3) || (x * 2 + y) % 9 === 0 ? hk : y < 9 && x < 5 && x > -5 && (x + y) % 4 ? ha : h);
+  if (m === 0) { for (let y = 17; y < 29; y++) for (let x = -13; x < -9; x++) if (x > -13 || (y > 18 && y < 27)) if (x < -10 || y < 20) r(x, y, 1, 1, (x + y) % 4 ? h : hk); r(-1, 11, 6, 1, "#fff4e8"); r(-2, 12, 2, 1, "#fff4e8"); }
   else if (m === 7) {
-    r(-12, 15, 2, 7, h); r(11, 15, 2, 7, hk);
-    for (let y = -4; y < 11; y++) { const w = y < -3 ? 7 : y < -1 ? 10 : 11; for (let x = -w; x <= w; x++) r(x, y, 1, 1, y > 6 ? (x > 6 ? koyult(b.kravat, 0.7) : b.kravat) : x > 5 + esik(x + 30, y + 6) * 4 ? sk : x < -6 && x > -9 ? sa : s); }
-    r(-3, -4, 7, 2, sk); r(-19, 11, 39, 3, s); r(-17, 11, 20, 1, sa); r(-18, 13, 37, 1, sk); r(-15, 14, 31, 1, koyult(sk, 0.6)); r(-9, 15, 19, 2, tk);
+    for (let y = 14; y < 28; y++) for (let x = -13; x < -9; x++) if (x < -10 || y < 20) r(x, y, 1, 1, (x + y) % 4 ? h : hk); r(-7, 15, 2, 7, h);
+    for (let y = -4; y < 11; y++) { const i = y < -3 ? 4 : y < -1 ? 2 : 0; for (let x = -12 + i; x <= 11 - i; x++) r(x, y, 1, 1, y > 6 ? (x > 6 ? koyult(b.kravat, 0.7) : b.kravat) : x > 5 + esik(x + 30, y + 6) * 4 ? sk : x < -5 && x > -9 ? sa : s); }
+    r(0, -4, 7, 2, sk); r(-17, 10, 34, 2, s); r(-16, 12, 36, 2, s); r(-16, 10, 18, 1, sa); r(-14, 13, 34, 1, sk); r(-9, 14, 26, 1, skk); r(-6, 15, 16, 2, tk);
   } else {
-    const cizgiY = (x) => ({ 1: 12 + (x + 11) * 0.28, 2: 11 + (Math.abs(x) % 4 < 2 ? 2 : 0), 3: 10 + Math.abs(x + 2) * 0.42, 4: 12 + (Math.abs(x) % 5 < 2 ? 1 : 0), 5: 15 + (x % 3 ? 0 : 1), 6: 10 + (x + 11) * 0.1 })[m];
-    for (let x = -13; x <= 13; x++) { const e = Math.abs(x), bas = Math.round(4 + (e > 7 ? (e - 7) ** 1.5 * 0.55 : 0)), son = e > 10 ? 22 : e > 9 ? 18 : Math.min(cizgiY(x), 17); for (let y = bas; y <= son; y++) sacPik(x, y); }
-    if (m === 2) for (let x = -11; x <= 11; x += 4) for (let i = 0; i < 6; i++) for (let j = 0; j <= Math.floor((6 - i) / 2); j++) sacPik(x + j + (x > 0 ? 1 : -1) * Math.floor(i / 3), 4 - i + (Math.abs(x) > 8 ? 3 : 0));
-    if (m === 4) [[-10, 7], [-5, 3], [1, 2], [7, 4], [11, 9], [-12, 13], [12, 14], [-7, 9], [0, 8], [6, 9]].forEach(([x, y], i) => kure(g, 30 + x, 6 + y, 4, 4, [koyult(hk, 0.8), hk, h, ha], i, 0));
-    if (m === 6) for (let y = -3; y < 6; y++) for (let x = -10 + Math.max(0, 1 - y); x <= 11 - Math.max(0, y > 2 ? 0 : 1 - y); x++) sacPik(x, y);
-    if (m === 3) for (let y = 4; y < 11; y++) r(-2, y, 1, 1, hk);
-    if (m === 1) for (let x = -9; x < 9; x += 3) cizgi(g, [30 + x, 6 + 6], [30 + x + 4, 6 + 12], hk);
+    const cizgiY = (x) => ({ 1: 12 + (x + 9) * 0.26, 2: 11 + (Math.abs(x) % 4 < 2 ? 2 : 0), 3: 10 + Math.abs(x - 3) * 0.42, 4: 12 + (Math.abs(x) % 5 < 2 ? 1 : 0), 5: 15 + (x % 3 ? 0 : 1), 6: 10 + (x + 9) * 0.1 })[m];
+    for (let x = -14; x <= 12; x++) { const e = Math.abs(x + 1), bas = Math.round(4 + (e > 7 ? (e - 7) ** 1.5 * 0.5 : 0)), son = x < -12 ? 24 : x < -10 ? 29 : x < -7 ? 19 : x < -4 ? 22 : x > 10 ? 17 : Math.min(cizgiY(x), 17); for (let y = bas; y <= son; y++) sacPik(x, y); }
+    if (m === 2) for (let x = -10; x <= 12; x += 4) for (let i = 0; i < 6; i++) for (let j = 0; j <= Math.floor((6 - i) / 2); j++) sacPik(x + j + Math.floor(i / 3), 4 - i + (Math.abs(x - 1) > 8 ? 3 : 0));
+    if (m === 4) [[-12, 8], [-7, 4], [-1, 2], [6, 3], [11, 8], [-13, 14], [12, 13], [-9, 10], [0, 8], [6, 9], [-13, 20], [-12, 25]].forEach(([x, y], i) => kure(g, 30 + x, 6 + y, 4, 4, [koyult(hk, 0.8), hk, h, ha], i, 0));
+    if (m === 6) for (let y = -3; y < 6; y++) for (let x = -9 + Math.max(0, 1 - y); x <= 13 - Math.max(0, y > 2 ? 0 : 1 - y); x++) sacPik(x, y);
+    if (m === 3) for (let y = 4; y < 11; y++) r(3, y, 1, 1, hk);
+    if (m === 1) for (let x = -8; x < 9; x += 3) cizgi(g, [30 + x, 6 + 6], [30 + x + 4, 6 + 12], hk);
   }
   cevrele(c); kap.set(a, c);
   return c;
@@ -71,10 +77,93 @@ function arka(w, h, renk, bolum) {
   return c;
 }
 
-export function portre(g, w, h, b, durum, renk, bolum, t, kalan = 0) {
-  g.drawImage(arka(w, h, renk, bolum), 0, 0);
-  const goz = (t + b.kimlik.length * 700) % 4200 > 160, nefes = Math.floor(t / 1100) % 2;
-  g.drawImage(yuz(b, goz, durum === "bekliyor" ? "soru" : durum === "bitti" ? "gulus" : ""), Math.round(w / 2 - 30), h - BOY + 1 + nefes);
+const ofisKap = new Map();
+function ofis(w, h, renk, bolum) {
+  const a = [w, h, renk, bolum].join("|"); if (ofisKap.has(a)) return ofisKap.get(a);
+  if (ofisKap.size > 60) ofisKap.clear();
+  const c = tuval(w, h), g = c.getContext("2d"), r = zar(31), cx = Math.round(w * 0.5) - 6, taban = h - 30 - yuksel(h), P = izdusum(cx, taban, [1, 0.5], [-1, 0.5]), Z = Math.max(82, Math.min(taban - 6, 140)), U = w, pb = Math.round(40 + (Z - 82) * 0.7);
+  const acik = karis(bolum, "#2c2450", 0.62), orta = karis(bolum, "#1c1638", 0.74), koyu = karis(bolum, "#120c2c", 0.82), cizgiR = karis(bolum, "#ffffff", 0.35);
+  g.drawImage(arka(w, Math.max(40, h - 82 - yuksel(h)), renk, bolum), 0, 0);
+  yuzey(g, P, 0, 0, 0, U, U, "#4c3420", "#5c4028", 0.5);
+  duvarX(g, P, 0, U, 0, 0, Z, acik, karis(acik, "#ffffff", 0.06), 0.4); duvarX(g, P, 0, U, 0, 0, 22, koyult(acik, 0.72)); duvarX(g, P, 0, U, 0, 22, 2, cizgiR);
+  duvarY(g, P, 0, U, 0, 0, Z, orta, koyu, 0.5); duvarY(g, P, 0, U, 0, 0, 22, koyu); duvarY(g, P, 0, U, 0, 22, 2, karis(bolum, "#120c2c", 0.35));
+  for (let i = 8; i < U; i += 10) { duvarX(g, P, i, 1, 0, 0, 22, koyult(acik, 0.55)); duvarY(g, P, i, 1, 0, 0, 22, koyult(koyu, 0.7)); }
+  const pen = tuval(30, pb), k = pen.getContext("2d");
+  kutu(k, 0, 0, 30, pb, "#0c0820"); for (let y = 0; y < pb; y++) for (let x = 0; x < 30; x++) if (y / pb > esik(x, y) * 0.8 + 0.25) kutu(k, x, y, 1, 1, "#3c2068");
+  for (let x = 0; x < 30;) { const e = 5 + Math.floor(r() * 5), b = Math.round(pb * (0.3 + r() * 0.45)); kutu(k, x, pb - b, e, b, "#07041a"); kutu(k, x, pb - b, e, 1, "#4c3c88"); for (let i = 1; i < e - 1; i += 2) for (let j = 3; j < b; j += 3) if (r() < 0.5) kutu(k, x + i, pb - b + j, 1, 2, r() < 0.7 ? "#ffc850" : "#58d8f0"); x += e + 1; }
+  kutu(k, 23, 4, 4, 4, "#fff4d0"); kutu(k, 22, 5, 1, 2, "#fff4d0"); kutu(k, 27, 5, 1, 2, "#d8c8a0");
+  kutu(k, 0, 0, 30, 2, "#e8e0ff"); kutu(k, 0, pb - 2, 30, 2, "#a89cdc"); for (const x of [0, 14, 28]) kutu(k, x, 0, 2, pb, "#c8bcf4"); kutu(k, 0, Math.round(pb / 2) - 2, 30, 1, "#8c80c0"); for (let i = 0; i < 4; i++) kutu(k, 2, 3 + i * 2, 26, 1, "#d8d0f4");
+  yapistir(g, P, pen, "y", 40, 0, Z - 8);
+  const raf = (x, z, en) => { blok(g, P, x, 0, z, en, 6, 2, ["#c88c50", "#985c2c", "#643818"]); };
+  const cilt = ["#ff5048", "#ffd24a", "#40c8d8", "#ff70c0", "#70d060", "#f4ecd8", "#8878f0"];
+  for (const [z, bas] of [[36, 0], [55, 3], ...(Z > 104 ? [[74, 0]] : [])]) {
+    raf(8, z, 34);
+    for (let x = 9 + bas, i = 0; x < 34 - bas; i++) { const e = 3, b = 9 + Math.floor(r() * 4), q = cilt[Math.floor(r() * 7)]; if (r() < 0.86) blok(g, P, x, 0, z + 2, e, 5, b, [karis(q, "#ffffff", 0.4), q, koyult(q, 0.6)], null, koyult(q, 0.35)); x += e; }
+  }
+  { const [x, y] = P(39, 3, 57); kutu(g, x - 1, y - 10, 3, 2, "#ffd24a"); kutu(g, x - 3, y - 8, 7, 5, "#ffd24a"); kutu(g, x - 3, y - 8, 2, 4, "#fff4c0"); kutu(g, x, y - 4, 1, 3, "#a87418"); kutu(g, x - 2, y - 1, 5, 2, "#a87418"); }
+  if (Z > 118) {
+    const m = P(25, 0, 107);
+    for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const n = Math.hypot(i, j); if (n < 8.6) kutu(g, m[0] + i, m[1] + j + Math.round(i / 2), 1, 1, n > 7.5 ? S : n > 5.8 ? bolum : n > 4.9 && (i === 0 || j === 0) ? "#1c1420" : "#fff4dc"); }
+    kutu(g, m[0], m[1] - 4, 1, 5, "#1c1420"); for (let i = 1; i < 4; i++) kutu(g, m[0] + i, m[1] + Math.round(i / 2), 1, 1, "#e83048");
+  }
+  duvarX(g, P, 0, U, 0, Z, 3, cizgiR); duvarY(g, P, 0, U, 0, Z, 3, bolum); cizgi(g, P(0, 0, 0), P(0, 0, Z), koyult(koyu, 0.6)); yuzey(g, P, -3, -3, Z + 3, U, 3, karis(bolum, "#ffffff", 0.55)); yuzey(g, P, -3, -3, Z + 3, 3, U, karis(bolum, "#ffffff", 0.45));
+  isik(g, cx + 6, taban - 28, Math.min(46, w), "#ffd8a0", 0.16);
+  if (h > 140) {
+    const x = cx - 4, y = Math.max(20, taban - 108);
+    kutu(g, x, 0, 1, y, S); isik(g, x, y + 18, 34, "#ffe0a0", 0.3);
+    for (let i = 0; i < 7; i++) { const n = 2 + Math.round(i * 1.2); kutu(g, x - n - 1, y + i, 2 * n + 3, 1, S); kutu(g, x - n, y + i, 2 * n + 1, 1, bolum); kutu(g, x - n, y + i, Math.max(1, n - 1), 1, karis(bolum, "#ffffff", 0.45)); kutu(g, x + n - 1, y + i, 2, 1, koyult(bolum, 0.6)); }
+    kutu(g, x - 1, y - 1, 3, 1, "#ffd24a"); kutu(g, x - 10, y + 7, 21, 1, S); kutu(g, x - 6, y + 7, 13, 2, "#fff8d8"); kutu(g, x - 4, y + 9, 9, 1, "#ffe8a0");
+  }
+  kutu(g, w - 1, 0, 1, h, S);
+  ofisKap.set(a, c);
+  return c;
+}
+
+const masaP = (w, h) => izdusum(Math.round(w * 0.5) - 6, h - 17 - yuksel(h), [1, 0.5], [-1, 0.5]);
+const masaKap = new Map();
+function masa(w, h, durum, renk, bolum, esya) {
+  const a = [w, h, durum, renk, bolum, esya].join("|"); if (masaKap.has(a)) return masaKap.get(a);
+  if (masaKap.size > 60) masaKap.clear();
+  const c = tuval(w, h), g = c.getContext("2d"), P = masaP(w, h), calis = durum === "calisiyor" || durum === "arkada", K = 12;
+  yuzey(g, P, K, -w, 0, 2 * w, 3 * w, "#b87438", "#c88448", 0.45);
+  for (let i = 0; i < 9; i++) cizgi(g, P(K + 5 + i * 6, -50 + ((i * 37) % 50), 0), P(K + 5 + i * 6, -12 + ((i * 29) % 50), 0), "#a0602c");
+  if (h > 140) {
+    blok(g, P, K + 30, -14, 0, 13, 18, 2, ["#fff4dc", "#d8c8a0", "#a89870"]); blok(g, P, K + 31, -13, 2, 13, 18, 1, ["#ffffff", "#e0d4b0", "#b0a480"]); for (let i = 0; i < 4; i++) cizgi(g, P(K + 34 + i * 2, -10, 3), P(K + 34 + i * 2, i === 3 ? -4 : 1, 3), "#a89cb8");
+    const [x, y] = P(K + 27, 22, 0); silindir(g, x, y, 5, 8, [karis(bolum, "#ffffff", 0.4), bolum, koyult(bolum, 0.6)], karis(bolum, "#ffffff", 0.7), "#3c2010"); kutu(g, x + 5, y - 6, 3, 1, bolum); kutu(g, x + 7, y - 6, 1, 4, bolum); kutu(g, x + 5, y - 2, 3, 1, koyult(bolum, 0.7));
+  }
+  cizgi(g, P(K - 1, -w, 0), P(K - 1, w, 0), S); cizgi(g, P(K, -w, 0), P(K, w, 0), "#f0b878"); cizgi(g, P(K + 1, -w, 0), P(K + 1, w, 0), "#d89858");
+  if (esya) { const [x, y] = P(K + 4, -26, 0); g.globalAlpha = 0.35; kutu(g, x - 5, y - 1, 12, 3, S); g.globalAlpha = 1; masaustu(g, esya, false, x, y); }
+  if (calis) {
+    yuzey(g, P, K + 3, -9, 0, 16, 25, "#8c5426");
+    blok(g, P, K + 2, -10, 0, 12, 24, 1, ["#c8c8d8", "#9898ac", "#686880"]); blok(g, P, K + 13, -10, 1, 1, 24, 15, ["#f4f4ff", "#a8a8bc", "#8c8ca4"]);
+    const [x, y] = P(K + 14, 2, 9); for (const [i, j, n] of [[-2, -1, 5], [-1, -2, 3], [-1, 0, 3], [0, 1, 1], [0, -3, 1]]) kutu(g, x + i, y + j, n, 1, renk);
+  } else if (durum === "bosta") { blok(g, P, K + 3, -14, 0, 14, 22, 2, ["#b8b8cc", "#8c8ca4", "#606078"], "#e8e8f4"); }
+  masaKap.set(a, c);
+  return c;
+}
+const kagitKap = new Map();
+function kagit(b, durum, renk) {
+  const a = b.kimlik + durum; if (kagitKap.has(a)) return kagitKap.get(a);
+  if (kagitKap.size > 60) kagitKap.clear();
+  const c = tuval(36, 42), g = c.getContext("2d"), y = tuval(20, 26), k = y.getContext("2d"), [t, tk] = b.ten, [s, sk, sa] = b.takim, P = izdusum(8, 10, [1, 0.25], [-1, 0.25]);
+  kutu(k, 0, 0, 20, 26, "#fff4dc"); kutu(k, 0, 0, 20, 4, renk); kutu(k, 0, 0, 20, 1, karis(renk, "#ffffff", 0.5)); kutu(k, 18, 4, 2, 22, "#dccca8"); kutu(k, 0, 25, 20, 1, "#c8b48c");
+  if (durum === "bekliyor") { const r = "#d83060"; kutu(k, 7, 7, 6, 2, r); kutu(k, 5, 8, 3, 3, r); kutu(k, 12, 8, 3, 5, r); kutu(k, 9, 12, 4, 2, r); kutu(k, 9, 13, 2, 4, r); kutu(k, 9, 19, 2, 3, r); }
+  else { for (let i = 0; i < 4; i++) kutu(k, 4 + i, 12 + i, 2, 3, "#189858"); for (let i = 0; i < 8; i++) kutu(k, 8 + i, 15 - i, 2, 3, "#189858"); for (const j of [20, 22]) kutu(k, 3, j, j === 20 ? 13 : 9, 1, "#a89c88"); }
+  yapistir(g, P, y, "x", 0, 0, 0);
+  for (let i = 0; i < 9; i++) kutu(g, i - 1, 27 + Math.floor(i / 3), 1, 13, i < 1 ? sa : s); kutu(g, 7, 28, 2, 9, "#ffffff"); kutu(g, 8, 28, 5, 7, t); kutu(g, 12, 27, 4, 2, t); kutu(g, 12, 30, 3, 1, tk); kutu(g, 12, 32, 3, 1, tk); kutu(g, 9, 34, 4, 1, tk); kutu(g, 8, 27, 4, 1, karis(t, "#ffffff", 0.4));
+  kagitKap.set(a, cevrele(c));
+  return c;
+}
+
+export function portre(g, w, h, b, durum, renk, bolum, t, kalan = 0, esya = null) {
+  g.drawImage(ofis(w, h, renk, bolum), 0, 0);
+  const calis = durum === "calisiyor" || durum === "arkada", uyku = durum === "bosta", goz = !uyku && (t + b.kimlik.length * 700) % 4200 > 160, nefes = Math.floor(t / 1100) % 2, X = Math.round(w * 0.42) - 32, Y = h - BOY + 2 + nefes - yuksel(h), P = masaP(w, h);
+  for (const [i, j, e, u, r] of [[2, 45, 40, 50, S], [3, 44, 38, 50, S], [3, 45, 38, 50, "#2c2844"], [4, 45, 36, 1, "#6c6498"], [3, 46, 2, 50, "#4c4478"]]) kutu(g, X + i, Y + j, e, u, r);
+  g.drawImage(yuz(b, goz, durum === "bekliyor" ? "soru" : durum === "bitti" ? "gulus" : ""), X, Y);
+  if (calis) { const [x, y] = P(16, -2, 8); isik(g, x - 8, y - 14, 30, renk, 0.16 + 0.05 * Math.sin(t / 260)); }
+  g.drawImage(masa(w, h, durum, renk, bolum, esya), 0, 0);
+  if (durum === "bekliyor" || durum === "bitti") g.drawImage(kagit(b, durum, renk), X + 36, h - 41 + nefes - yuksel(h));
+  if (uyku) for (let i = 0; i < 3; i++) { const f = (t / 2600 + i / 3) % 1; const x = X + 47 + Math.round(f * 14 + Math.sin(f * 7) * 2), y = Y + 18 - Math.round(f * 26); g.globalAlpha = Math.min(1, (1 - f) * 3); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]]) yaz(g, i % 2 ? "z" : "Z", x + a, y + b, S); yaz(g, i % 2 ? "z" : "Z", x, y, "#ffffff"); } g.globalAlpha = 1;
   if (kalan) { const m = `+${kalan}`, e = genislik(m) + 7; kutu(g, 3, 3, e, 13, S); kutu(g, 4, 4, e - 2, 11, renk); yaz(g, m, 7, 6, "#0a0614"); }
 }
 

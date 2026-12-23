@@ -61,7 +61,7 @@ export function kurulumKur(dis) {
     hata.textContent = "";
     const c = await fetch("/bolumler", { method: "POST", headers: { "Content-Type": "application/json", "X-Kontrol": "1" }, body: JSON.stringify(a) }).catch(() => null);
     if (!c?.ok) { hata.textContent = "Could not save. Please try again."; return; }
-    clearTimeout(zaman); bolumKur(a); kok.hidden = true; dis.efekt("tamam"); dis.yenile();
+    clearTimeout(zaman); bolumKur(a); kok.hidden = true; dis.efekt("tamam"); dis.yenile(); if (ilk) dis.ilkBitti();
   }
   function vazgec() { clearTimeout(zaman); kok.hidden = true; dis.efekt("kapat"); bolumKur(eski); dis.yenile(); }
   $("#kbitti").onclick = () => kaydet(taslak);

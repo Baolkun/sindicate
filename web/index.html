@@ -238,6 +238,15 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
 #harita footer button { display: flex; align-items: center; gap: calc(4 * var(--p)); }
 #harita footer button::before { content: ""; width: calc(6 * var(--p)); height: calc(6 * var(--p)); background: var(--g); box-shadow: 0 0 0 var(--p) #000; }
 #harita footer button[aria-pressed=true] { --z: #6c58b0; }
+#tur { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; background: none; overflow: hidden; }
+#tur::backdrop { background: none; }
+#tur .isik { position: absolute; box-shadow: 0 0 0 3px #ffd24a, 0 0 0 6px #000, 0 0 0 200vmax #06030fb8; }
+#tur .isik.yok { box-shadow: 0 0 0 200vmax #06030fb8; }
+#tur .cer { --r: #ffd24a; width: min(calc(250 * var(--p)), calc(100% - 20px)); flex-direction: column; }
+#tur header { display: flex; gap: calc(8 * var(--p)); background: var(--r); color: #120c1c; padding: calc(3 * var(--p)) calc(8 * var(--p)); border-bottom: var(--p) solid #000; box-shadow: inset 0 var(--p) 0 #fff4b0, inset 0 calc(-1 * var(--p)) 0 #b07818; }
+#tur h1 { font: inherit; flex: 1; }
+#tur .m { padding: calc(8 * var(--p)); }
+#tur #tgec { margin-left: auto; }
 #hata { --r: #ff5c86; left: 50%; top: 45%; transform: translate(-50%, -50%); padding: calc(5 * var(--p)) calc(9 * var(--p)); z-index: 4; }
 </style>
 </head>
@@ -246,7 +255,7 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
 <canvas id="yazi" aria-hidden="true"></canvas>
 <div id="dugmeler"></div>
 <button id="oda" class="gizli">Server room: open the note map</button>
-<div id="sesler"><button id="muzik"></button><button id="efekt"></button><button id="uzak" aria-label="Zoom out" title="Zoom out (−)"></button><button id="yakin" aria-label="Zoom in" title="Zoom in (+)"></button><button id="monitor" aria-label="Monitor" title="Monitor: watch a video while you work" hidden></button><button id="kur" aria-label="Departments" title="Edit your departments"></button><button id="ise" aria-label="Hire someone" title="Hire someone: start a new session"></button><button id="tam" aria-label="Full screen" title="Full screen (Esc to exit)"></button><button id="arsiv" title="Open the archive" hidden></button></div>
+<div id="sesler"><button id="muzik"></button><button id="efekt"></button><button id="uzak" aria-label="Zoom out"></button><button id="yakin" aria-label="Zoom in"></button><button id="monitor" aria-label="Monitor: watch a video" hidden></button><button id="kur" aria-label="Edit departments"></button><button id="ise" aria-label="Hire: start a session"></button><button id="yardim" aria-label="Show the tour"></button><button id="tam" aria-label="Full screen"></button><button id="arsiv" hidden></button></div>
 <div id="sayac"></div>
 <canvas id="led" aria-hidden="true"></canvas>
 <section id="kart" class="cer bos">
@@ -285,7 +294,7 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
 <section id="alim" class="cer" aria-label="Hire someone" hidden>
   <header>HIRE SOMEONE</header>
   <form>
-    <div class="m"><h2 id="abolum">Department</h2><div class="ekler" role="group" aria-labelledby="abolum"></div><h2><label for="aklasor">Folder</label></h2><select id="aklasor"></select><h2><label for="ametin">Task</label></h2><textarea id="ametin" maxlength="4000" placeholder="What should they do?"></textarea><p class="not">Claude opens with this task filled in. Press Enter there and they take a desk here.</p></div>
+    <div class="m"><h2 id="abolum">Department</h2><div class="ekler" role="group" aria-labelledby="abolum"></div><h2><label for="aklasor">Folder</label></h2><select id="aklasor"></select><h2><label for="ametin">Task</label></h2><textarea id="ametin" maxlength="4000" placeholder="What should they do?"></textarea><p class="not">They start right away and take a desk here in a few seconds.</p></div>
     <footer><button class="ana" id="abitti">Hire</button><button type="button" id="avazgec">Cancel</button><p class="hata" role="alert"></p></footer>
   </form>
 </section>
@@ -300,6 +309,14 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
     <form class="yaz" id="pyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Message to the session" placeholder="Write to this session"></textarea><button>Send</button><p class="haber" role="status"></p></form>
   <footer><button class="ana" id="gordum">Got it</button><button id="yolla">Archive</button><button id="kapat">Close</button></footer>
 </section>
+<dialog id="tur" aria-labelledby="tad">
+  <div class="isik"></div>
+  <div class="cer">
+    <header><h1 id="tad"></h1><span class="kac"></span></header>
+    <div class="m" aria-live="polite"></div>
+    <footer><button type="button" class="ana" id="tileri">Next</button><button type="button" id="tgeri">Back</button><button type="button" id="tgec">Skip</button></footer>
+  </div>
+</dialog>
 <p id="hata" class="cer" hidden>Cannot read your sessions. Trying again…</p>
 <script type="module" src="ofis.js"></script>
 </body>
