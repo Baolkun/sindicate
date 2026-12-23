@@ -1,5 +1,6 @@
 import Cocoa
 import IOKit.pwr_mgt
+import os
 
 final class Krom {
     static let kimlik = "com.google.Chrome"
@@ -22,6 +23,11 @@ final class Krom {
     var mesgul = false
     var tam = false
     var fare: Timer?
+    let gecis = OSAllocatedUnfairLock<(uyg: AXUIElement, pencere: AXUIElement, alan: CGRect)?>(uncheckedState: nil)
+    var kapan: CFMachPort?
+    var bekleyen = false
+    var yonZamani = Date.distantPast
+    static let isaret: Int64 = 0x51D1
     var izleyen: NSObjectProtocol?
     static let kenar: CGFloat = 8
     static let betik = (try? String(contentsOf: Bundle.main.resourceURL!.appendingPathComponent("krom.js"), encoding: .utf8)) ?? ""
@@ -117,6 +123,7 @@ final class Krom {
         pay = Self.payBul(p, k)
         saat = Timer.scheduledTimer(withTimeInterval: 0.7, repeats: true) { [weak self] _ in self?.bak() }
         fare = Timer.scheduledTimer(withTimeInterval: 0.04, repeats: true) { [weak self] _ in self?.fareBak() }
+        kapanKur()
         bitti("oldu")
     }
 
@@ -309,12 +316,80 @@ final class Krom {
         guard let w = pencere else { return }
         let f = NSEvent.mouseLocation, ust = NSScreen.screens.first?.frame.maxY ?? 0
         let v = gorunur && alan.contains(CGPoint(x: f.x, y: ust - f.y))
-        if w.ignoresMouseEvents != v, NSEvent.pressedMouseButtons == 0 { w.ignoresMouseEvents = v }
+        if w.ignoresMouseEvents != v, NSEvent.pressedMouseButtons == 0 { yonKur(v) }
+    }
+
+    func yonKur(_ v: Bool) {
+        guard let w = pencere, w.ignoresMouseEvents != v else { return }
+        w.ignoresMouseEvents = v
+        yonZamani = Date()
+    }
+
+    func kapanKur() {
+        guard kapan == nil, let t = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: 1 << CGEventType.leftMouseDown.rawValue | 1 << CGEventType.leftMouseUp.rawValue, callback: { _, tur, o, b in
+            guard let b, tur == .leftMouseDown || tur == .leftMouseUp else { return Unmanaged.passUnretained(o) }
+            return Unmanaged<Krom>.fromOpaque(b).takeUnretainedValue().yonelt(tur, o) ? Unmanaged.passUnretained(o) : nil
+        }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else { return }
+        CGEvent.tapEnable(tap: t, enable: false)
+        kapan = t
+        let i = Thread {
+            CFRunLoopAddSource(CFRunLoopGetCurrent(), CFMachPortCreateRunLoopSource(nil, t, 0), .commonModes)
+            CFRunLoopRun()
+        }
+        i.qualityOfService = .userInteractive
+        i.start()
+    }
+
+    func gecisKur(_ v: Bool) {
+        let g = v ? hedef.map { p in
+            let u = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(u, 0.1)
+            return (uyg: u, pencere: p, alan: alan)
+        } : nil
+        gecis.withLockUnchecked { $0 = g }
+        if let kapan { CGEvent.tapEnable(tap: kapan, enable: g != nil) }
+    }
+
+    func yonelt(_ tur: CGEventType, _ o: CGEvent) -> Bool {
+        if o.getIntegerValueField(.eventSourceUserData) == Self.isaret {
+            if tur == .leftMouseDown { bekleyen = false }
+            return true
+        }
+        if tur == .leftMouseUp { return bekleyen ? !yolla(o) : true }
+        guard let g = gecis.withLockUnchecked({ $0 }) else { return true }
+        let ic = g.alan.contains(o.location), s = DispatchSemaphore(value: 0)
+        var hazir = false
+        DispatchQueue.main.async {
+            if self.gorunur { self.yonKur(ic) }
+            hazir = self.yonZamani.timeIntervalSinceNow < -0.1
+            s.signal()
+        }
+        guard s.wait(timeout: .now() + 0.25) == .success else { return true }
+        if ic, NSApp.isActive, Gonderici.al(g.uyg, "AXFrontmost") != nil {
+            AXUIElementSetAttributeValue(g.pencere, "AXMain" as CFString, kCFBooleanTrue)
+            AXUIElementSetAttributeValue(g.uyg, "AXFrontmost" as CFString, kCFBooleanTrue)
+            let son = Date().addingTimeInterval(0.25)
+            while Date() < son, NSApp.isActive || Gonderici.al(g.uyg, "AXFrontmost") as? Bool != true { usleep(4000) }
+        } else if hazir { return true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.045) { s.signal() }
+        _ = s.wait(timeout: .now() + 0.25)
+        usleep(15000)
+        bekleyen = yolla(o)
+        return !bekleyen
+    }
+
+    func yolla(_ o: CGEvent) -> Bool {
+        guard let k = o.copy() else { return false }
+        k.setIntegerValueField(.eventSourceUserData, value: Self.isaret)
+        if o.type == .leftMouseDown { CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: o.location, mouseButton: .left)?.post(tap: .cghidEventTap) }
+        k.post(tap: .cghidEventTap)
+        return true
     }
 
     func katman(_ cagri: Bool = true) {
         guard let w = pencere else { return }
         let on = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        gecisKur(acik && gorunur && (on == pid || on == getpid()))
         guard acik, gorunur, on == pid || on == getpid() else {
             if w.level != .normal {
                 w.level = .normal

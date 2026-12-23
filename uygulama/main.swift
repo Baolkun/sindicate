@@ -33,6 +33,10 @@ final class Pencere: NSWindow {
     override func performMiniaturize(_ s: Any?) { if tam { toggleFullScreen(nil) }; super.performMiniaturize(s) }
 }
 
+final class Ekran: WKWebView {
+    override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
+}
+
 final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
     let sunucu = Process()
     let giris = Pipe()
@@ -49,7 +53,7 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
         ayar.mediaTypesRequiringUserActionForPlayback = []
         ayar.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "gonder")
         ayar.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "tv")
-        web = WKWebView(frame: .zero, configuration: ayar)
+        web = Ekran(frame: .zero, configuration: ayar)
         web.navigationDelegate = self
         web.underPageBackgroundColor = NSColor(red: 0.03, green: 0.02, blue: 0.06, alpha: 1)
         pencere = Pencere(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),

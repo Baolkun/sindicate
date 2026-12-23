@@ -61,7 +61,7 @@ final class Televizyon: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMe
         ayar.preferences.isElementFullscreenEnabled = false
         ayar.userContentController.addUserScript(WKUserScript(source: Self.betik, injectionTime: .atDocumentEnd, forMainFrameOnly: false, in: dunya))
         ayar.userContentController.addUserScript(WKUserScript(source: Self.youtube, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .page))
-        web = WKWebView(frame: .zero, configuration: ayar)
+        web = Ekran(frame: .zero, configuration: ayar)
         self.sahne = sahne
         super.init()
         ayar.userContentController.add(self, contentWorld: dunya, name: "hal")
