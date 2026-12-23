@@ -8,7 +8,7 @@ A Mac app that shows your Claude Code sessions as people working in a pixel art 
 
 - **Departments.** On first launch it looks at your folders and suggests a city. You pick, name and color the departments. Up to six buildings can open, and the one at the top of the list gets the biggest building.
 - **Move people.** With no panel, map or monitor open, drag a person and drop them on another department. They keep that desk until you move them again.
-- **Hire.** The **hire** button starts a new session: pick a department and folder, write the task, then press Enter in Claude.
+- **Hire.** The **Hire** button (the person with a plus) starts a new session: pick a department and folder, write the task, then press Enter in Claude.
 - **Furniture from folder names.** Rooms are furnished by what your folders are called: a folder with `weather` in its name brings a globe, `music` a guitar, `shop` a shopping cart.
 - **Server room.** If you use Obsidian, your notes spin in the middle of the room. Click the room to open a map of your notes.
 - **The line.** Finished work comes to you one by one. Press "OK" and the next one steps up. You can also answer a session right there.
@@ -30,7 +30,7 @@ If your Mac does not have Apple's free command line tools, Sindicate offers to i
 
 1. The **Build your city** panel opens with departments suggested from your folders.
 2. Rename, reorder or remove departments, and move folders between them. If you do not want to choose, click **Use the suggestion**.
-3. Click **Build the city**. You can change all of this later with the **departments** button at the top.
+3. Click **Build the city**. You can change all of this later with the **Edit departments** button at the top (the buildings with a pencil).
 
 If you have never used Claude Code on this Mac, the offices stay empty until you start a session.
 

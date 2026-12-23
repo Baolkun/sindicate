@@ -10,6 +10,7 @@ import { BOLUM, bolumBul, elle, ayar } from "./bolumler.js";
 import { ARSA, BOYA_SIRASI, arsaBul, paylas, zemin, dose, duvarlar, park } from "./arsa.js";
 import { surprizler } from "./surpriz.js";
 import { sunucuOdasi, ODA } from "./sunucuoda.js";
+import { tusYerleri, tuslariCiz, ipucuCiz } from "./tuslar.js";
 
 export const RENK = { calisiyor: "#4ff0b0", arkada: "#74bdff", bekliyor: "#ff6b93", bitti: "#ffd24a", bosta: "#a39cc9" };
 export const SOZ = { calisiyor: "working", arkada: "in background", bekliyor: "waiting for you", bitti: "done", bosta: "resting" };
@@ -40,14 +41,14 @@ export class Sahne extends Sokak {
     this.surprizler = surprizler(this, Sahne.dis);
     this.sabit.sort((a, b) => a.s - b.s);
     const k = this.kartYeri(); this.isaretler.push([k.x - 4, k.y - 4, k.w + 8, k.h + 8]);
-    this.ustler = [this.isaretler.pop(), [0, 0, 500, 48]]; this.kam = { z: 1, x: 0, y: 0 }; this.secim = null; this.ustte = null;
+    this.ustler = [this.isaretler.pop(), [0, 0, 400, 38]]; this.kam = { z: 1, x: 0, y: 0 }; this.secim = null; this.ustte = null;
     this.yagmur = Array.from({ length: Math.round((W * H) / 3600) }, () => [Math.random() * W, Math.random() * H, 0.3 + Math.random() * 0.25]);
     this.parla = {};
     for (const [d, r] of Object.entries(RENK)) { const c = tuval(60, 32); isik(c.getContext("2d"), 30, 16, 26, r, 0.5); this.parla[d] = c; }
   }
 
   kartYeri() { const o = devicePixelRatio || 1, w = Math.round(Math.max(322, 460 / this.olcek, (295 * Math.ceil(1.25 * o)) / o / this.olcek)), h = Math.round(Math.max(112, 168 / this.olcek)); return { x: 12, y: this.H - h - 10, w, h }; }
-  dugmeYeri(ad) { return { muzik: [14, 30, 52, 14], efekt: [71, 30, 40, 14], uzak: [118, 30, 16, 14], yakin: [137, 30, 16, 14], tv: [160, 30, 58, 14], tam: [225, 30, 66, 14], kur: [298, 30, 77, 14], alim: [382, 30, 37, 14], arsiv: [426, 30, 70, 14] }[ad]; }
+  dugmeYeri(ad, arsiv = 0) { return tusYerleri(arsiv).yer[ad]; }
   ekranda(x, y) { const { z, x: a, y: b } = this.kam; return [x * z + a, y * z + b]; }
   bak(z, px, py, dx = 0, dy = 0) {
     const k = this.kam, a = (px - k.x) / k.z, b = (py - k.y) / k.z;
@@ -358,27 +359,17 @@ export class Sahne extends Sokak {
   }
 
   baslik(g, sesler, arsiv) {
-    const ad = [this.fazla, sesler.muzik, sesler.efekt, arsiv, this.kam.z, this.tam].join();
+    const ad = [this.fazla, sesler.muzik, sesler.efekt, arsiv, this.kam.z > 1, this.kam.z < 4, this.tam, this.tusUstte, this.tusBasili].join();
     if (this.basAd !== ad) { this.basAd = ad; this.bas = tuval(500, 64); this.baslikCiz(this.bas.getContext("2d"), sesler, arsiv); }
     g.drawImage(this.bas, 0, 0);
+    const yer = this.tusUstte && this.dugmeYeri(this.tusUstte, arsiv);
+    if (yer) ipucuCiz(g, yer, this.tusMetin);
   }
   baslikCiz(g, sesler, arsiv) {
     const c = (this.logo ||= (() => { const t = tuval(120, 14), k = t.getContext("2d"); k.globalAlpha = 0.25; [[-1, 0], [1, 0], [0, 1], [0, -1]].forEach(([a, b]) => yaz(k, "SINDICATE", 2 + a, 5 + b, "#ff48c8")); k.globalAlpha = 1; yaz(k, "SINDICATE", 2, 5, "#ff48c8"); k.globalAlpha = 0.45; yaz(k, "SINDICATE", 2, 5, "#ffffff"); return t; })());
     g.imageSmoothingEnabled = false; g.drawImage(c, 10, 0, 240, 28);
-    this.sesDugmesi(g, "muzik", "music", sesler.muzik, "#40f0e0"); this.sesDugmesi(g, "efekt", "sfx", sesler.efekt, "#ff8a3c");
-    for (const [ad, dik, acik] of [["uzak", 0, this.kam.z > 1], ["yakin", 1, this.kam.z < 4]]) { const [x, y, w, h] = this.dugmeYeri(ad), r = acik ? "#ffd24a" : "#77718f"; kutu(g, x, y, w, h, S); kutu(g, x + 4, y + 6, 8, 2, r); if (dik) kutu(g, x + 7, y + 3, 2, 8, r); }
-    if (window.webkit?.messageHandlers?.tv) { const [x, y, w, h] = this.dugmeYeri("tv"), r = "#ff70d0"; kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, r); yaz(g, "monitor", x + 7, y + 4, r); }
-    if (window.webkit?.messageHandlers?.tv) { const [x, y, w, h] = this.dugmeYeri("tam"), r = "#58c8ff"; kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, r); yaz(g, this.tam ? "window" : "fullscreen", x + 7, y + 4, r); }
-    { const [x, y, w, h] = this.dugmeYeri("kur"), r = "#a888ff"; kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, r); yaz(g, "departments", x + 7, y + 4, r); }
-    { const [x, y, w, h] = this.dugmeYeri("alim"), r = "#4ff0b0"; kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, r); yaz(g, "hire", x + 7, y + 4, r); }
-    if (arsiv) { const [x, y, w, h] = this.dugmeYeri("arsiv"); kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, "#c8a878"); yaz(g, `archive ${arsiv}`, x + 7, y + 4, "#c8a878"); }
-    if (this.fazla) { const m = `${this.fazla} did not fit`; kutu(g, 14, 48, genislik(m) + 12, 14, S); yaz(g, m, 20, 52, RENK.bosta); }
-  }
-  sesDugmesi(g, ad, yazi, hal, renk) {
-    const [x, y, w, h] = this.dugmeYeri(ad), c = hal ? renk : "#77718f", s = x + w - 13;
-    kutu(g, x, y, w, h, S); kutu(g, x, y, 3, h, c); yaz(g, yazi, x + 7, y + 4, c);
-    if (hal) for (let i = 0; i < 3; i++) kutu(g, s + i * 4, y + 9 - i * 3, 2, 2 + i * 3, i < hal * 1.5 ? c : "#3a3650");
-    else for (let i = 0; i < 7; i++) { kutu(g, s + i, y + 3 + i, 2, 1, c); kutu(g, s + 6 - i, y + 3 + i, 2, 1, c); }
+    tuslariCiz(g, tusYerleri(arsiv), { muzik: sesler.muzik, efekt: sesler.efekt, uzak: +(this.kam.z > 1), yakin: +(this.kam.z < 4), tam: +!!this.tam + 1 }, this.tusUstte, this.tusBasili, arsiv);
+    if (this.fazla) { const m = `${this.fazla} did not fit`; kutu(g, 12, 34, genislik(m) + 12, 14, S); yaz(g, m, 18, 38, RENK.bosta); }
   }
 }
 

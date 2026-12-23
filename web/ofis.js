@@ -13,6 +13,7 @@ import { haritaKur } from "./harita.js";
 import { kurulumKur } from "./kurulum.js";
 import { alimKur, eslestir } from "./alim.js";
 import { ata, elle } from "./bolumler.js";
+import { projeEsyasi } from "./parca.js";
 
 const $ = (s) => document.querySelector(s);
 const tuval = $("#ofis"), g = tuval.getContext("2d"), yazilar = $("#yazi"), ug = yazilar.getContext("2d"), dugmeler = $("#dugmeler"), panel = $("#kutu"), kart = $("#kart");
@@ -133,6 +134,7 @@ function veriAl(v) {
   sayacYaz();
   $("#arsiv").hidden = !arsiv.length;
   $("#arsiv").setAttribute("aria-label", `Archive: ${cogul(arsiv.length, "session")}`);
+  sesYaz();
   tabela.akis(v.akis);
   if (secili && !(secili === "arsiv" && panel.contains(document.activeElement))) panelYaz();
   izle();
@@ -517,16 +519,17 @@ function resimBoyu(c, w, h) {
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = w * F + "px"; c.style.height = h * F + "px"; }
   return c.getContext("2d");
 }
+const calisanCiz = (g, w, h, o, t, kalan) => portre(g, w, h, o.kisi, o.durum, RENK[o.durum], BOLUM[bolumBul(o)][1], t, kalan, projeEsyasi(o.klasor) || ["kaktus", "cerceve", "bitki"][o.id.charCodeAt(o.id.length - 1) % 3]);
 function resimler(t) {
   const h = Math.ceil((parseFloat(kart.style.height) - 12 * F) / F - 0.01), en = Math.floor(sahne.kartYeri().w * S / F) - 12, b = kart.classList.contains("bos") ? null : bastaki();
   if (kart.classList.contains("bos")) { const az = kart.classList.contains("liste"), w = az ? 98 : Math.min(158, Math.round(en * 0.5)); oda(resimBoyu($("#kresim"), w, h), w, h, az ? "kucuk" : "bekleme", t); }
-  else if (b) portre(resimBoyu($("#kresim"), 68, h), 68, h, b.o.kisi, b.o.durum, RENK[b.o.durum], BOLUM[bolumBul(b.o)][1], t, sirada().length - 1);
+  else if (b) calisanCiz(resimBoyu($("#kresim"), 96, h), 96, h, b.o, t, sirada().length - 1);
   if (panel.hidden) return;
   if (secili === "arsiv") return oda(resimBoyu($("#presim"), 100, 82), 100, 82, "arsiv", t);
   if (sahneResmi.isConnected) islemSahnesi(sahneResmi.getContext("2d"), sahneResmi.dataset.tur, t);
   for (const e of panel.querySelectorAll("[data-zaman]")) { const y = saat(Date.now() - e.dataset.zaman); if (e.textContent !== y) e.textContent = y; }
   const o = isciler.get(secili)?.o;
-  if (o) portre(resimBoyu($("#presim"), 72, 82), 72, 82, o.kisi, o.durum, RENK[o.durum], BOLUM[bolumBul(o)][1], t);
+  if (o) calisanCiz(resimBoyu($("#presim"), 92, 92), 92, 92, o, t);
 }
 
 const bastaki = () => sirada().find((w) => w.sira === 0 && !w.yol.length);
@@ -600,14 +603,23 @@ yazilar.addEventListener("gesturechange", (e) => { e.preventDefault(); const k =
 $("#yakin").onclick = () => adimla(1);
 $("#uzak").onclick = () => adimla(-1);
 
+const TUS = { muzik: $("#muzik"), efekt: $("#efekt"), uzak: $("#uzak"), yakin: $("#yakin"), tam: $("#tam"), tv: $("#monitor"), kur: $("#kur"), alim: $("#ise"), arsiv: $("#arsiv") }, KISAYOL = { muzik: "M", efekt: "S", uzak: "−", yakin: "+" };
+function tusUstune(ad) { sahne.tusUstte = ad; sahne.tusMetin = ad && TUS[ad].getAttribute("aria-label") + (KISAYOL[ad] ? ` (${KISAYOL[ad]})` : ""); }
+for (const [ad, b] of Object.entries(TUS)) {
+  b.onpointerenter = () => tusUstune(ad);
+  b.onpointerdown = () => { sahne.tusBasili = ad; };
+  b.onpointerup = b.onpointercancel = () => { sahne.tusBasili = null; };
+  b.onpointerleave = () => { sahne.tusBasili = null; tusUstune(null); };
+  b.onfocus = () => { if (b.matches(":focus-visible")) tusUstune(ad); };
+  b.onblur = () => tusUstune(null);
+}
 const SES_AD = { muzik: "Music", efekt: "Sound effects" }, SES_HAL = ["off", "low", "on"];
 function sesYaz() {
-  for (const ad of ["muzik", "efekt", "uzak", "yakin", "tv", "tam", "kur", "alim", "arsiv"]) { const [x, y, w, h] = sahne.dugmeYeri(ad); Object.assign($({ tv: "#monitor", tam: "#tam", alim: "#ise" }[ad] || "#" + ad).style, { left: x * S + "px", top: y * S + "px", width: w * S + "px", height: h * S + "px" }); }
+  for (const [ad, b] of Object.entries(TUS)) { const yer = sahne.dugmeYeri(ad, arsiv.length); if (!yer) continue; const [x, y, w, h] = yer; Object.assign(b.style, { left: x * S + "px", top: y * S + "px", width: w * S + "px", height: h * S + "px" }); }
   for (const ad of ["muzik", "efekt"]) {
-    const b = $("#" + ad), m = `${SES_AD[ad]}: ${SES_HAL[ses.seviye[ad]]}`;
-    b.setAttribute("aria-label", m);
-    b.title = `${m} (${ad === "muzik" ? "M" : "S"})`;
+    $("#" + ad).setAttribute("aria-label", `${SES_AD[ad]}: ${SES_HAL[ses.seviye[ad]]}`);
   }
+  if (sahne.tusUstte) tusUstune(sahne.tusUstte);
 }
 function sesDegis(ad) { ses.degistir(ad); sesYaz(); }
 $("#muzik").onclick = () => sesDegis("muzik");
@@ -647,7 +659,7 @@ $("#oda").onfocus = () => { sahne.odaUstte = $("#oda").matches(":focus-visible")
 $("#oda").onblur = () => { sahne.odaUstte = false; };
 const tv = televizyonKur({
   sakin, sohbet: sohbetIci, goruldu: gonder, yenile: () => yazilariYenile(),
-  yolda: (id) => takip.get(id)?.hal === "yolda", portre: (g, w, h, o, t) => portre(g, w, h, o.kisi, o.durum, RENK[o.durum], BOLUM[bolumBul(o)][1], t),
+  yolda: (id) => takip.get(id)?.hal === "yolda", portre: calisanCiz,
   isci: (id) => isciler.get(id)?.o, hepsi: () => [...isciler.values()].map((w) => w.o), calisan: () => calisanlar().length,
   renk: (o) => RENK[o.durum], soz: (o) => `${SOZ[o.durum]} · ${sure(Date.now() - o.beri)}`, taslak: (id) => !!(taslak.get(id) || "").trim(),
   alan: () => ({ en: panel.hidden ? innerWidth : panel.getBoundingClientRect().left, boy: innerHeight - tabela.boy, kat: F }),
@@ -657,7 +669,7 @@ $("#monitor").onclick = () => tv.ac();
 $("#tam").hidden = !tv.varMi;
 const tamEkran = () => window.webkit.messageHandlers.tv.postMessage({ is: "tam" });
 $("#tam").onclick = tamEkran;
-window.tamHal = (v) => { Sahne.prototype.tam = v; $("#tam").setAttribute("aria-label", v ? "Exit full screen" : "Full screen"); };
+window.tamHal = (v) => { Sahne.prototype.tam = v; $("#tam").setAttribute("aria-label", v ? "Exit full screen" : "Full screen"); if (sahne) sesYaz(); };
 new MutationObserver(() => tv.acik && tv.yerlestir()).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
 
 window.DENE = { kurulum, alim, tv, ag, harita, odaAc, arsivle, yaklas, get sahne() { return sahne; }, isciler, yerlestir, kuslar, takip };
