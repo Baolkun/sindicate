@@ -4,6 +4,7 @@ import glob
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import threading
@@ -72,6 +73,7 @@ def cumleler(metin, sinir=0):
 
 
 KISA_ISTEK = 45
+KOMUT = re.compile(r"\s*<command-(name|message)>")
 SEKME = re.compile(r'^\s*• tabId (\S+): "(.*)" \("(.*)"\)\s*$', re.M)
 KARE = re.compile(r"(?:coordinate frame: |[Ss]creenshot size: |screenshot \()(\d{2,5})x(\d{2,5})")
 RESIM = {"image/jpeg", "image/png", "image/webp"}
@@ -112,9 +114,30 @@ class Dokum:
         self.acik.clear()
         self.adimlar, self.plan, self.son = [], [], None
 
-    def istek_al(self, metin, ekle=False, zaman=0):
+    def gelen_ekle(self, metin, zaman):
         yalin = re.sub(r"[\s\u200b\ufeff]+", "", metin)
         self.gelen = (self.gelen + [[zaman, len(yalin), yalin[:80]]])[-8:]
+
+    def yazilan(self, metin, ekle, zaman):
+        komut = KOMUT.match(metin)
+        if komut:
+            ad, ek = (re.search(rf"<command-{e}>(.*)</command-{e}>", metin, re.S) for e in ("name", "args"))
+            if not ad:
+                return False
+            ad, ek = ad.group(1).strip(), " " + ek.group(1) if ek else ""
+            if ":" in ad:
+                self.gelen_ekle("/" + ad.rpartition(":")[2] + ek, zaman)
+            metin = ad + ek
+            if komut.group(1) == "name":
+                self.gelen_ekle(metin, zaman)
+                return False
+        elif metin.lstrip().startswith("<"):
+            return False
+        self.istek_al(metin, ekle, zaman)
+        return True
+
+    def istek_al(self, metin, ekle=False, zaman=0):
+        self.gelen_ekle(metin, zaman)
         metin = sade(metin)
         if ekle and self.istek:
             self.istek = (self.istek + "\n" + metin)[:3000]
@@ -144,11 +167,10 @@ class Dokum:
         son = veri.rfind(b"\n") + 1
         self.konum += son
         for satir in veri[:son].splitlines():
-            bas = satir[:4000]
-            if any(t in bas or t in satir for t in TURLER + TURLER_BOSLUKLU):
+            if any(t in satir for t in TURLER + TURLER_BOSLUKLU):
                 try:
                     self.isle(json.loads(satir))
-                except ValueError:
+                except (ValueError, TypeError, KeyError, AttributeError):
                     pass
 
     def basi_bul(self, f, boy):
@@ -223,8 +245,8 @@ class Dokum:
             self.acik.clear()
             if "<task-id>" in icerik:
                 self.biten.update(re.findall(r"<task-id>([^<]+)</task-id>", icerik))
-            elif not d.get("isMeta") and not icerik.lstrip().startswith("<"):
-                self.istek_al(icerik, False, zaman)
+            elif not d.get("isMeta"):
+                self.yazilan(icerik, False, zaman)
             return
         sonuc = d.get("toolUseResult")
         ilk = True
@@ -237,8 +259,7 @@ class Dokum:
                     self.sekme_bak(arac["tarayici"], c.get("content"), zaman)
                 if isinstance(sonuc, dict):
                     self.arka_ekle(sonuc, arac, zaman)
-            elif c.get("type") == "text" and not d.get("isMeta") and not c.get("text", "").lstrip().startswith("<"):
-                self.istek_al(c["text"], not ilk, zaman)
+            elif c.get("type") == "text" and not d.get("isMeta") and self.yazilan(c.get("text", ""), not ilk, zaman):
                 ilk = False
 
     def sekme_bak(self, yapilan, icerik, zaman):
@@ -334,6 +355,7 @@ class Okuyucu:
         self.son = (0, None)
         self.surec = ({}, {})
         self.yanlar = {}
+        self.okunan = set()
         self.kunyeler = {}
         self.goruntuler = {}
 
@@ -389,6 +411,7 @@ class Okuyucu:
                 return None
             y = self.yanlar.setdefault(kayit, Dokum(kayit, 0, KAPALI_SINIR, True))
             y.oku()
+            self.okunan.add(kayit)
             return y
         return None
 
@@ -425,6 +448,7 @@ class Okuyucu:
             k = json_oku(yol)
             if k and "claude" in komut.get(k.get("pid"), ""):
                 canlilar[k.get("hostSessionId") or k["sessionId"]] = k
+        self.okunan.clear()
         kayitlar = {d["sessionId"]: d for d in self.masaustu() if d.get("sessionId")}
         secilen = [
             k for k, d in kayitlar.items()
@@ -435,6 +459,7 @@ class Okuyucu:
         for k in set(self.dokumler) - kullanilan:
             del self.dokumler[k]
         self.goruntuler = {k: v for k, v in self.goruntuler.items() if k in secilen}
+        self.yanlar = {k: v for k, v in self.yanlar.items() if k in self.okunan}
         oturumlar.sort(key=lambda o: o["acilis"])
         self.simi_kim_tutuyor(oturumlar)
         akis = sorted((m for o in oturumlar for m in o.pop("satirlar")), key=lambda m: -m["zaman"])
@@ -633,6 +658,7 @@ class Arsiv:
 
 
 BOLUM_KILIDI = threading.Lock()
+ANAHTAR = secrets.token_hex(24)
 OKUYUCU = Okuyucu()
 ARSIVCI = Arsiv(ARSIV)
 
@@ -645,8 +671,11 @@ class Istek(BaseHTTPRequestHandler):
     def yabanci(self):
         return self.headers.get("Host", "").rsplit(":", 1)[0] not in ("127.0.0.1", "localhost")
 
+    def yetkisiz(self):
+        return self.yabanci() or self.headers.get("X-Kontrol") != ANAHTAR
+
     def do_POST(self):
-        if self.yabanci() or self.headers.get("X-Kontrol") != "1":
+        if self.yetkisiz():
             return self.send_error(403)
         if self.path == "/bolumler":
             try:
@@ -677,26 +706,22 @@ class Istek(BaseHTTPRequestHandler):
         if self.yabanci():
             return self.send_error(403)
         yol = self.path.split("?")[0]
+        if yol in ("/durum", "/ekran", "/bolumler", "/notlar", "/not") and self.yetkisiz():
+            return self.send_error(403)
         if yol == "/durum":
-            return self.ver(json.dumps(ARSIVCI.ayir(OKUYUCU.durum()), ensure_ascii=False).encode(), "application/json")
+            return self.ver(json.dumps(ARSIVCI.ayir(OKUYUCU.durum()), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol == "/ekran":
-            if self.headers.get("X-Kontrol") != "1":
-                return self.send_error(403)
             resim = OKUYUCU.goruntuler.get((parse_qs(urlsplit(self.path).query).get("id") or [""])[0])
             try:
                 return self.ver(base64.b64decode(resim[1]), resim[0]) if resim else self.send_error(404)
             except ValueError:
                 return self.send_error(404)
         if yol == "/bolumler":
-            if self.headers.get("X-Kontrol") != "1":
-                return self.send_error(403)
             a = json_oku(BOLUMLER)
             return self.ver(json.dumps({"ayar": a if ayar_uygun(a) else None, "klasorler": KLASORLER.ver(OKUYUCU.durum()["oturumlar"])}, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
-        if yol in ("/notlar", "/not"):
-            if self.headers.get("X-Kontrol") != "1":
-                return self.send_error(403)
-            if yol == "/notlar":
-                return self.ver(json.dumps(NOTLAR.ver(), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
+        if yol == "/notlar":
+            return self.ver(json.dumps(NOTLAR.ver(), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
+        if yol == "/not":
             metin = NOTLAR.oku((parse_qs(urlsplit(self.path).query).get("yol") or [""])[0])
             return self.send_error(404) if metin is None else self.ver(metin.encode("utf-8", "replace"), "text/plain")
         dosya = os.path.realpath(os.path.join(WEB, yol.lstrip("/") or "index.html"))
@@ -752,7 +777,7 @@ if __name__ == "__main__":
         except OSError:
             time.sleep(0.25)
     s.daemon_threads = True
-    print(s.server_address[1], flush=True)
+    print(f"http://127.0.0.1:{s.server_address[1]}/?k={ANAHTAR}", flush=True)
     if a.uygulama:
         threading.Thread(target=ebeveyn_bekle, daemon=True).start()
     s.serve_forever()

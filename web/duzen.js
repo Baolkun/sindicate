@@ -2,6 +2,7 @@ import { tuval, izdusum, cizgi, yuzey, serme } from "./cizim.js";
 import { ARSA, paylas } from "./arsa.js";
 import { BOLUM, ayar, bolumKur } from "./bolumler.js";
 import { VARLIKLAR } from "./varlik.js";
+import { iste } from "./iste.js";
 import { BIRIM, BITKILER, izgara, hucre, konum, engel, enYakin, otomatik, duzeni } from "./yerlesim.js";
 
 export const AD = {
@@ -166,7 +167,7 @@ export function duzenKur(dis) {
     if (!degisti()) { dis.efekt("tamam"); return kapat(); }
     suruyor = true;
     const yeni = () => { const { duzen, ...kalan } = ayar, d = { ...duzen }; for (const o of odalar) { const l = parcalari(o), son = imza(l); if (son === o.oto) delete d[o.id]; else if (son !== o.ilk) d[o.id] = l; } return Object.keys(d).length ? { ...kalan, duzen: d } : kalan; };
-    const c = await fetch("/bolumler", { method: "POST", headers: { "Content-Type": "application/json", "X-Kontrol": "1" }, body: JSON.stringify(yeni()) }).catch(() => null);
+    const c = await iste("/bolumler", yeni());
     suruyor = false;
     if (!c?.ok) { dis.efekt("dondu"); return soyle("Could not save. Please try again."); }
     bolumKur(yeni()); dis.efekt("tamam"); kapat();

@@ -1,4 +1,4 @@
-import { S, tuval, kutu, cokgen, cizgi, blok, yuzey, duvarX, duvarY, izdusum, isik, kisi, karis, zar, silindir, kure } from "./cizim.js";
+import { S, tuval, kutu, cokgen, cizgi, blok, yuzey, duvarX, duvarY, izdusum, isik, kisi, karis, silindir } from "./cizim.js";
 import { koyult } from "./kisi.js";
 
 const D = 11, OX = 6, OY = 48, TEN = ["#ffb888", "#e08450"], uc = (r) => [karis(r, "#ffffff", 0.25), r, koyult(r, 0.65)];

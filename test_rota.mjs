@@ -44,6 +44,15 @@ function dene(ad, duzen) {
   console.log(ad, JSON.stringify(say), ornek);
   return say;
 }
+for (let n = 1; n <= 6; n++) {
+  bolumler = tum.slice(0, n); ayarla();
+  const s = new Sahne(1200, 700), masa = Object.values(s.masalar).flat().length;
+  const l = Array.from({ length: masa + 1 }, (_, i) => ({ ...oturum(i), klasor: "proje0", durum: "bosta" })), son = l.at(-1);
+  s.guncelle(l);
+  assert(!s.isciler.has(son.id) && s.fazla === 1);
+  son.durum = "bekliyor"; s.guncelle(l);
+  assert.equal(s.isciler.get(son.id)?.sira, 0, `${n} bolum`);
+}
 const PAY = ["A", "C", "D", "B", "E", "F"];
 for (const [kay, n] of [[0, 6], [2, 5], [3, 6], [5, 6], [4, 3], [6, 1]]) {
   bolumler = tum.map((_, i) => tum[(i + kay) % tum.length]).slice(0, n).map((b, i) => ({ ...b, id: "b" + i }));

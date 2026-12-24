@@ -1,5 +1,6 @@
 import { ayar, bolumBul } from "./bolumler.js";
 import { cogul, temizle } from "./yazi.js";
+import { iste } from "./iste.js";
 
 const SURE = 3600000;
 const HATA = {
@@ -51,7 +52,7 @@ export function alimKur(dis) {
     secenekler.replaceChildren(...ayar.bolumler.map((b) => { const d = Object.assign(document.createElement("button"), { type: "button", textContent: b.ad }); d.dataset.id = b.id; d.style.setProperty("--g", b.renk); d.onclick = () => { sec(b.id); dis.efekt("ac"); }; return d; }));
     const doldur = () => { klasor.replaceChildren(new Option("Choose a folder", ""), ...liste.filter((k) => k.yol).map((k) => new Option(`${temizle(k.ad) || k.ad} (${cogul(k.n, "session")})`, k.yol))); sec(ayar.bolumler.some((b) => b.id === secili) ? secili : ayar.bolumler[0].id); };
     doldur(); metin.focus();
-    const c = await fetch("/bolumler", { headers: { "X-Kontrol": "1" } }).catch(() => null), v = c?.ok && await c.json().catch(() => null);
+    const c = await iste("/bolumler"), v = c?.ok && await c.json().catch(() => null);
     if (v) { liste = v.klasorler; doldur(); } else hata.textContent = "Could not read your folders. Close this panel and try again.";
   }
   function kapat() { if (kok.hidden) return; kok.hidden = true; dis.efekt("kapat"); }

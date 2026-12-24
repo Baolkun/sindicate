@@ -17,6 +17,8 @@ import { DESTEK } from "./tuslar.js";
 import { alimKur, eslestir } from "./alim.js";
 import { ata, elle } from "./bolumler.js";
 import { projeEsyasi } from "./parca.js";
+import { iste } from "./iste.js";
+import { damga, takipHali } from "./takip.js";
 
 const $ = (s) => document.querySelector(s);
 const tuval = $("#ofis"), g = tuval.getContext("2d"), yazilar = $("#yazi"), ug = yazilar.getContext("2d"), dugmeler = $("#dugmeler"), panel = $("#kutu"), kart = $("#kart");
@@ -68,7 +70,7 @@ const kamera = () => { kirli = true; };
 function kameraUygula() { const k = sahne.kam, o = devicePixelRatio || 1; tuval.style.transform = `translate(${Math.round(k.x * S * o) / o}px, ${Math.round(k.y * S * o) / o}px) scale(${k.z})`; }
 let notHali = "", notAd = "";
 async function notSor() {
-  const c = await fetch("/notlar", { headers: { "X-Kontrol": "1" } }).catch(() => null), m = c?.ok && await c.text().catch(() => "");
+  const c = await iste("/notlar"), m = c?.ok && await c.text().catch(() => "");
   if (m && m !== notAd) { notAd = m; const v = JSON.parse(m); notHali = v.hal; ag.kasa = v.kasa || ""; ag.toplam = v.toplam || 0; ag.kur(v.hal === "tamam" ? v : { notlar: [], baglar: [], gruplar: [] }); }
   setTimeout(notSor, document.hidden ? 120000 : 20000);
 }
@@ -149,8 +151,8 @@ function veriAl(v) {
 
 async function sor() {
   try {
-    const c = await fetch("/durum");
-    if (!c.ok) throw 0;
+    const c = await iste("/durum");
+    if (!c?.ok) throw 0;
     veriAl(await c.json());
     sekmeSor();
     $("#hata").hidden = true;
@@ -164,7 +166,7 @@ async function sor() {
 async function gorevlendir(id, bolum) {
   const eski = ata(id, bolum);
   yerlestir();
-  const c = await fetch("/gorev", { method: "POST", headers: { "Content-Type": "application/json", "X-Kontrol": "1" }, body: JSON.stringify({ id, bolum }) }).catch(() => null);
+  const c = await iste("/gorev", { id, bolum });
   if (c?.ok) return;
   ata(id, eski);
   yerlestir();
@@ -203,9 +205,7 @@ function arsivYaz() {
   $("#gordum").hidden = $("#yolla").hidden = true;
 }
 
-async function arsivYolla(id, ekle) {
-  try { return (await fetch("/arsiv", { method: "POST", headers: { "Content-Type": "application/json", "X-Kontrol": "1" }, body: JSON.stringify({ id, ekle }) })).ok; } catch { return false; }
-}
+const arsivYolla = async (id, ekle) => !!(await iste("/arsiv", { id, ekle }))?.ok;
 
 async function arsivle(id) {
   const w = isciler.get(id);
@@ -265,7 +265,7 @@ async function sekmeGetir(o) {
   if (ad === sekmeAd) return;
   if (!sekmeAd.startsWith(o.id + " ")) sekmeResmi.removeAttribute("src");
   sekmeAd = ad;
-  const c = await fetch("/ekran?id=" + encodeURIComponent(o.id), { headers: { "X-Kontrol": "1" } }).catch(() => null), b = c?.ok && await c.blob().catch(() => null);
+  const c = await iste("/ekran?id=" + encodeURIComponent(o.id)), b = c?.ok && await c.blob().catch(() => null);
   if (sekmeAd !== ad) return;
   if (!b) { sekmeAd = ""; return; }
   const eski = sekmeResmi.src;
@@ -425,7 +425,6 @@ async function mesajGonder(id) {
   yazilariYenile();
   sor();
 }
-const damga = (m) => { const l = [...m.replace(/[\s\u200b\ufeff]+/g, "")]; return [l.length, l.slice(0, 80).join("")]; };
 function kusSal(id) {
   const f = formlar[1].hidden || formlar[1].dataset.id !== id ? kart : panel, k = f.getBoundingClientRect();
   const p = tv.kapi();
@@ -436,19 +435,18 @@ function geriDon(y) { takip.delete(y.id); const k = kuslar.get(y.id); if (k) k.h
 function alindi(y) { if ((taslak.get(y.id) || "").trim() === y.metin) taslak.delete(y.id); }
 function izle() {
   for (const y of takip.values()) {
-    const o = isciler.get(y.id)?.o, k = o?.kuyruk, simdi = Date.now(), kus = kuslar.get(y.id), benim = ([z, n, b]) => z >= y.bas && n === y.damga[0] && b === y.damga[1], aldi = y.cevap && k && k.zaman >= y.bas && !o.gelen.some((g) => g[0] >= y.bas && !benim(g));
-    if (!aldi) y.kapandi = 0; else if (!k.acik) y.kapandi ||= simdi;
-    if (o?.gelen.some(benim) || (y.kapandi && simdi - y.kapandi > 9000)) {
+    const kus = kuslar.get(y.id), hal = takipHali(y, isciler.get(y.id)?.o, Date.now());
+    if (hal === "ulasti") {
       alindi(y); takip.delete(y.id);
       const m = `Delivered at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Your message is in the session's record.`;
       haberler.set(y.id, m);
       setTimeout(() => { if (haberler.get(y.id) === m) { haberler.delete(y.id); yazilariYenile(); } }, 12000);
       if (kus) { kus.hal = "ulasti"; kus.birak = () => ses.efekt("ulasti"); } else ses.efekt("ulasti");
       tv.ulasti();
-    } else if (aldi && k.acik && y.hal === "yolda") {
+    } else if (hal === "sirada") {
       alindi(y); y.hal = "sirada"; haberler.set(y.id, HABER.sirada); tv.bekliyor();
       if (kus) kus.hal = "sirada";
-    } else if (y.hal === "yolda" && y.cevap && simdi - y.cevap > 45000) { haberler.set(y.id, HABER.kayip); geriDon(y); }
+    } else if (hal === "kayip") { haberler.set(y.id, HABER.kayip); geriDon(y); }
   }
 }
 function kuslariCiz(t, dt) {
@@ -644,7 +642,7 @@ function kare(t) {
   tabela.ciz(Math.min(60, t - ledZaman));
   ledZaman = t;
   const haritaOynadi = harita.ciz(t);
-  if (!kirli && t - onceki < (sahne.yuruyen || sahne.tutulan || duzen.tutuyor || kuslar.size ? 24 : 60)) return;
+  if (!kirli && t - onceki < (sahne.yuruyen || sahne.tutulan || duzen.tutuyor || kuslar.size ? 24 : document.hasFocus() ? 60 : 200)) return;
   if (kirli) { kirli = false; kameraUygula(); }
   const dt = Math.min(200, t - onceki);
   onceki = t;

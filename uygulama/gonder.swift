@@ -128,7 +128,7 @@ enum Gonderici {
         return gonder("epitaxy", metin, ad: "", klasor: klasor, one: one, kilitli: { false })
     }
 
-    static func gonder(_ id: String, _ ham: String, ad: String, klasor: String? = nil, enter: Bool = true, one: (Bool) -> Void = { _ in }, kilitli: () -> Bool) -> String {
+    static func gonder(_ id: String, _ ham: String, ad: String, klasor: String? = nil, one: (Bool) -> Void = { _ in }, kilitli: () -> Bool) -> String {
         let metin = ham.replacingOccurrences(of: "\r\n", with: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         guard klasor != nil || id.range(of: "^local_[A-Za-z0-9-]{1,64}$", options: .regularExpression) != nil, metin.count <= 4000,
               let adres = klasor.map(yeniAdres) ?? URL(string: "claude://code/continue?session=\(id)") else { return "hata" }
@@ -183,7 +183,6 @@ enum Gonderici {
         let sonKelime = metin.split(whereSeparator: \.isWhitespace).last ?? "", yazilacak = metin + (sonKelime.hasPrefix("/") || sonKelime.hasPrefix("@") ? " " : "")
         AXUIElementSetAttributeValue(k, "AXValue" as CFString, yazilacak as CFString)
         guard bekle(3, { icerik(k) == yalin(metin) }), let son = kutu(u, id), CFEqual(son, k), al(k, "AXFocused") as? Bool == true else { return "yarim" }
-        if !enter { return "yazildi" }
         if kilitli() { AXUIElementSetAttributeValue(k, "AXValue" as CFString, "" as CFString); return "kilit" }
         usleep(250_000)
         tus(pid, 36)

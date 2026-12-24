@@ -1,7 +1,7 @@
 import { yaz, genislik, sar, temizle, cogul } from "./yazi.js";
 import { karma, koyult } from "./kisi.js";
 import { projeEsyasi } from "./parca.js";
-import { S, tuval, kutu, cizgi, blok, yuzey, duvarX, kasali, neon, kisi, zar, isik, karis, izdusum, konturlu, silindir, serme } from "./cizim.js";
+import { S, tuval, kutu, cizgi, yuzey, kasali, neon, kisi, zar, isik, karis, izdusum, konturlu, silindir, serme } from "./cizim.js";
 import { masaustu } from "./masaustu.js";
 import { simgeCiz } from "./islemler.js";
 import { karo } from "./esyalar.js";
@@ -151,7 +151,7 @@ export class Sahne extends Sokak {
   yuz(x, y) { return [x - 7, y - 25, 15, 16]; }
 
   oturt(liste) {
-    const imza = liste.map((o) => [o.id, o.ad, SIRA[o.durum], bolumBul(o)].join()).join("|");
+    const dar = liste.length > Object.values(this.masalar).flat().length, imza = liste.map((o) => [o.id, o.ad, SIRA[o.durum], dar && o.durum === "bosta", bolumBul(o)].join()).join("|");
     if (this.oturma?.imza === imza) return this.oturma.yer;
     const say = {}; for (const o of liste) if (calisir(o)) say[bolumBul(o)] = (say[bolumBul(o)] || 0) + 1;
     const sikisik = new Set(Object.keys(say).filter((b) => say[b] > 4));
@@ -162,7 +162,7 @@ export class Sahne extends Sokak {
       e.kendi = (k.b === e.bolum ? 0 : k.b === ayar.varsayilan ? 1e6 : 2e6) + k.i * (e.govde ? 40 : 1) + Math.max(0, 2 - e.kutu[1]) * 200 + this.isaretler.reduce((a, d) => a + kesis(e.kutu, d) * 0.5, 0);
     };
     const bedel = (e) => l.reduce((a, d) => (d === e ? a : a + kesis(e.kutu, d.yuz) * 6 + kesis(e.yuz, d.kutu) * 6 + kesis(e.kutu, d.kutu, 1) * 2), e.kendi);
-    const sirali = [...liste].sort((a, b) => SIRA[a.durum] - SIRA[b.durum] || a.acilis - b.acilis), kota = {};
+    const sirali = [...liste].sort((a, b) => (dar && (a.durum === "bosta") - (b.durum === "bosta")) || SIRA[a.durum] - SIRA[b.durum] || a.acilis - b.acilis), kota = {};
     const sigar = (o) => { const b = bolumBul(o); return (kota[b] = (kota[b] || 0) + 1) <= this.masalar[b].length; };
     const yerli = new Set([...sirali].sort((a, b) => !!elle(b.id) - !!elle(a.id)).filter(sigar)), once = sirali.filter((o) => yerli.has(o));
     for (const o of [...once, ...sirali.filter((o) => !once.includes(o))]) {

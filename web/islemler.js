@@ -1,4 +1,4 @@
-import { S, tuval, kutu, izdusum, blok, yuzey, duvarX, duvarY, cizgi, kure, silindir, karis } from "./cizim.js";
+import { S, tuval, kutu, izdusum, blok, yuzey, duvarX, cizgi, kure, silindir, karis } from "./cizim.js";
 import { koyult } from "./kisi.js";
 import { masaustu } from "./masaustu.js";
 

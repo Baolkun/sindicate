@@ -2,6 +2,8 @@
 set -euo pipefail
 : "${ASC_KEY:?}" "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}"
 cd "$(dirname "$0")/.."
+python3 test_sunucu.py
+for T in test_*.mjs; do node "$T"; done
 C="$(pwd)/dagitim"
 Z="$C/Sindicate.zip"
 mkdir -p "$C"

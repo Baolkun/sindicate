@@ -1,7 +1,10 @@
 import json
 import os
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
 
 import islem
 import notlar
@@ -97,6 +100,17 @@ class DokumTesti(unittest.TestCase):
         self.ekle(satir("user", "iki satır\n👍", 3))
         self.assertEqual((self.d.gelen[0][0] % 60000, *self.d.gelen[0][1:]), (3000, 9, "ikisatır👍"))
 
+    def test_egik_cizgili_komut_ulasti_sayilir(self):
+        self.ekle(satir("user", "ödeme ekranını sadeleştir ve bütün dillerde dene lütfen", 1))
+        self.ekle(satir("user", "<command-name>/compact</command-name>\n<command-message>compact</command-message>\n<command-args>kısa tut</command-args>", 2))
+        self.assertEqual(self.d.gelen[-1][1:], [15, "/compactkısatut"])
+        self.assertTrue(self.d.istek.startswith("ödeme"))
+        self.ekle(satir("user", "<command-message>a:denetle</command-message>\n<command-name>/a:denetle</command-name>", 3))
+        self.assertEqual([g[2] for g in self.d.gelen[-2:]], ["/denetle", "/a:denetle"])
+        self.assertEqual(self.d.istek, "/a:denetle")
+        self.ekle(satir("user", "<local-command-stdout>x</local-command-stdout>", 4))
+        self.assertEqual((len(self.d.gelen), self.d.istek), (4, "/a:denetle"))
+
     def test_en_cok_dokunulan_proje(self):
         yol = os.path.join(sunucu.EV, "Desktop")
         self.ekle(*[satir("assistant", arac(f"p{i}", "Read", file_path=f"{yol}/defter/a.md"), i) for i in range(3)])
@@ -144,6 +158,81 @@ class DokumTesti(unittest.TestCase):
     def test_bozuk_satir_atlanir(self):
         self.ekle('{"type":"user", bozuk\n', satir("assistant", [{"type": "text", "text": "Sürüyor"}], 1))
         self.assertEqual(len(self.d.metinler), 1)
+
+    def test_beklenmeyen_bicim_sonrakileri_kaybettirmez(self):
+        for n, bozuk in enumerate((satir("assistant", arac("t", "mcp__ccd_turn__update_plan", done=2), 1), satir("assistant", [{"type": "text", "text": None}], 1), satir("user", 5, 1), json.dumps({"type": "user", "message": "x"}) + "\n", satir("assistant", [{"type": "tool_use", "name": "Read", "input": {}}], 1))):
+            self.ekle(bozuk, satir("assistant", [{"type": "text", "text": f"Mesaj {n}"}], 2))
+            self.assertEqual(self.d.metinler[-1][1], f"Mesaj {n}", bozuk)
+
+
+class OkuyucuTesti(unittest.TestCase):
+    def test_biten_yardimci_bellekten_silinir(self):
+        with tempfile.TemporaryDirectory() as k:
+            os.makedirs(os.path.join(k, "p", "o1", "subagents"))
+            for ad, metin in (("o1.jsonl", satir("assistant", arac("t1", "Agent"), 1)), ("o1/subagents/a.meta.json", json.dumps({"toolUseId": "t1"})), ("o1/subagents/a.jsonl", satir("assistant", [{"type": "text", "text": "x"}], 1, isSidechain=True))):
+                with open(os.path.join(k, "p", ad), "w") as f:
+                    f.write(metin)
+            with open(os.path.join(k, "1.json"), "w") as f:
+                json.dump({"pid": 1, "sessionId": "o1", "status": "busy"}, f)
+            eski = sunucu.PROJELER, sunucu.KAYIT, sunucu.MASAUSTU
+            sunucu.PROJELER = sunucu.KAYIT = sunucu.MASAUSTU = k
+            try:
+                o = sunucu.Okuyucu()
+                o.surecler = lambda: ({1: "claude"}, {})
+                o.topla()
+                self.assertEqual(len(o.yanlar), 1)
+                with open(os.path.join(k, "p", "o1.jsonl"), "a") as f:
+                    f.write(satir("user", cevap("t1"), 2))
+                with open(os.path.join(k, "1.json"), "w") as f:
+                    json.dump({"pid": 1, "sessionId": "o1", "status": "idle"}, f)
+                o.topla()
+                self.assertEqual(o.yanlar, {})
+            finally:
+                sunucu.PROJELER, sunucu.KAYIT, sunucu.MASAUSTU = eski
+
+
+class KapiTesti(unittest.TestCase):
+    def setUp(self):
+        class Sahte:
+            goruntuler = {}
+
+            def durum(self):
+                return {"oturumlar": [{"id": "a", "ad": "Yarım \ud83d", "proje": ""}], "akis": []}
+
+        k = tempfile.TemporaryDirectory()
+        self.addCleanup(k.cleanup)
+        for ad, yeni in (("OKUYUCU", Sahte()), ("ARSIVCI", sunucu.Arsiv(os.path.join(k.name, "a.json"))), ("PROJELER", k.name), ("BOLUMLER", os.path.join(k.name, "b.json")), ("NOTLAR", notlar.Notlar(k.name))):
+            self.addCleanup(setattr, sunucu, ad, getattr(sunucu, ad))
+            setattr(sunucu, ad, yeni)
+        self.s = sunucu.Sunucu(("127.0.0.1", 0), sunucu.Istek)
+        self.s.daemon_threads = True
+        threading.Thread(target=self.s.serve_forever, daemon=True).start()
+        self.addCleanup(self.s.server_close)
+        self.addCleanup(self.s.shutdown)
+
+    def sor(self, yol, anahtar=None, govde=None):
+        r = urllib.request.Request(f"http://127.0.0.1:{self.s.server_address[1]}{yol}", govde, {"X-Kontrol": anahtar} if anahtar else {})
+        try:
+            with urllib.request.urlopen(r, timeout=5) as c:
+                return c.status, c.read()
+        except urllib.error.HTTPError as h:
+            h.close()
+            return h.code, b""
+
+    def test_veri_anahtarsiz_verilmez(self):
+        for anahtar in (None, "1", sunucu.ANAHTAR[:-1]):
+            for yol in ("/durum", "/durum?x", "/ekran?id=a", "/bolumler", "/notlar", "/not?yol=a"):
+                self.assertEqual(self.sor(yol, anahtar)[0], 403, yol)
+            for yol in ("/bolumler", "/arsiv", "/gorev"):
+                self.assertEqual(self.sor(yol, anahtar, b"{}")[0], 403, yol)
+        for yol in ("/", "/ofis.js"):
+            self.assertEqual(self.sor(yol)[0], 200, yol)
+        for yol in ("/bolumler", "/notlar"):
+            self.assertEqual(self.sor(yol, sunucu.ANAHTAR)[0], 200, yol)
+
+    def test_yarim_emoji_cevabi_dusurmez(self):
+        durum, govde = self.sor("/durum", sunucu.ANAHTAR)
+        self.assertEqual((durum, json.loads(govde)["oturumlar"][0]["ad"]), (200, "Yarım ?"))
 
 
 class DurumTesti(unittest.TestCase):

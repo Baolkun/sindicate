@@ -104,8 +104,13 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
     var kok: URL?
 
     func oturum(_ id: String) -> [String: Any]? {
-        guard let kok, let v = try? Data(contentsOf: kok.appendingPathComponent("durum")),
-              let d = try? JSONSerialization.jsonObject(with: v) as? [String: Any] else { return nil }
+        guard let kok, let adres = URL(string: "/durum", relativeTo: kok) else { return nil }
+        var istek = URLRequest(url: adres), v: Data?
+        istek.setValue(kok.query.map { String($0.dropFirst(2)) }, forHTTPHeaderField: "X-Kontrol")
+        let bitti = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: istek) { d, _, _ in v = d; bitti.signal() }.resume()
+        bitti.wait()
+        guard let v, let d = try? JSONSerialization.jsonObject(with: v) as? [String: Any] else { return nil }
         return (d["oturumlar"] as? [[String: Any]])?.first { $0["id"] as? String == id }
     }
 
@@ -173,13 +178,13 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
         cikis.fileHandleForReading.readabilityHandler = { [weak self] f in
             let satir = String(decoding: f.availableData, as: UTF8.self)
             f.readabilityHandler = nil
-            DispatchQueue.main.async { self?.ac(Int(satir.trimmingCharacters(in: .whitespacesAndNewlines))) }
+            DispatchQueue.main.async { self?.ac(URL(string: satir.trimmingCharacters(in: .whitespacesAndNewlines))) }
         }
         do { try sunucu.run() } catch { ac(nil) }
     }
 
-    func ac(_ kapi: Int?) {
-        guard let kapi else {
+    func ac(_ adres: URL?) {
+        guard let adres, adres.host == "127.0.0.1" else {
             let u = NSAlert()
             u.messageText = "Sindicate could not start"
             u.informativeText = "The part that reads your sessions did not open. Quit the app and open it again."
@@ -187,8 +192,8 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
             NSApp.terminate(nil)
             return
         }
-        kok = URL(string: "http://127.0.0.1:\(kapi)/")
-        web.load(URLRequest(url: URL(string: "http://127.0.0.1:\(kapi)/?ses")!))
+        kok = adres
+        web.load(URLRequest(url: URL(string: adres.absoluteString + "&ses")!))
     }
 
     func menuKur() {

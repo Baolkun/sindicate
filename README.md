@@ -71,7 +71,7 @@ To open one of them, choose Go > Go to Folder in Finder and paste the path. Your
 
 ## Privacy
 
-Your sessions and notes never leave your Mac. The app only reads the session records in `~/.claude` and your Obsidian notes, it does not change them. It keeps its own settings in `~/Library/Application Support/Kontrol Merkezi/`. The server only listens on `127.0.0.1`.
+Your sessions and notes never leave your Mac. The app only reads the session records in `~/.claude` and your Obsidian notes, it does not change them. It keeps its own settings in `~/Library/Application Support/Kontrol Merkezi/`. The server only listens on `127.0.0.1` and gives data only to the app itself, which gets a new secret key on every start.
 
 ## Build it yourself
 
@@ -89,14 +89,11 @@ git clone https://github.com/Baolkun/sindicate.git ~/sindicate
 
 ```bash
 python3 test_sunucu.py
-node test_bolumler.mjs
-node test_televizyon.mjs
-node test_tur.mjs
-node test_yerlesim.mjs
+for t in test_*.mjs; do node "$t" || break; done
 python3 sunucu.py --kapi 8793
 ```
 
-After the last command, open `http://127.0.0.1:8793` in your browser. The drawings are in `web/`, in plain JavaScript with no packages. File and variable names in the code are in Turkish.
+After the last command, open the address it prints in your browser. The address carries a key that changes on every start; without it the server gives out no data. The drawings are in `web/`, in plain JavaScript with no packages. File and variable names in the code are in Turkish.
 
 ## License
 

@@ -1,6 +1,7 @@
 import { tuval, kutu, karis, esik } from "./cizim.js";
 import { yaz, genislik, sigdir, temizle, cogul, kucult } from "./yazi.js";
 import { Isik } from "./ag.js";
+import { iste } from "./iste.js";
 
 const ZEMIN = [6, 3, 15];
 
@@ -48,7 +49,7 @@ export function haritaKur(dis) {
     ust.style.setProperty("--i", ag.gruplar[d.g].renk); geri.type = "button"; geri.onclick = () => sec(null);
     yan.replaceChildren(ust, el("p", "yer", `${temizle(d.yol)} · ${dis.sure(Date.now() - d.zaman)}`), geri, ...listele(`${cogul(d.komsu.length, "linked note")}`, [...d.komsu].sort((a, b) => b.derece - a.derece).slice(0, 40), (e) => e.derece), el("h2", "", "Inside the note"), metin);
     yan.scrollTop = 0;
-    const cevap = await fetch("/not?yol=" + encodeURIComponent(d.yol), { headers: { "X-Kontrol": "1" } }).catch(() => null), t = cevap?.ok ? await cevap.text().catch(() => null) : null;
+    const cevap = await iste("/not?yol=" + encodeURIComponent(d.yol)), t = cevap?.ok ? await cevap.text().catch(() => null) : null;
     if (metin.isConnected) metin.textContent = t === null ? "This note could not be read right now." : sadelestir(t) || "This note is empty.";
   }
   const sadelestir = (t) => t.replace(/^\s*(?:[^\n]{0,200}\n){0,3}?---\n[\s\S]*?\n---\n/, "").replace(/<!--[\s\S]*?-->/g, "").replace(/\[\[([^\]|]+\|)?([^\]]+)\]\]/g, "$2").replace(/^#+\s*/gm, "").replace(/\*\*|`/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 12000);

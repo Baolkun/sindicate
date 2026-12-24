@@ -1,5 +1,5 @@
 import { S, tuval, kutu, cizgi, karis } from "./cizim.js";
-import { genislik, yaz, cogul } from "./yazi.js";
+import { genislik, yaz } from "./yazi.js";
 import * as ses from "./ses.js";
 
 const MOLA = 600000, SOL = 15, UST = 14, ANTEN = 24, GOVDE = ["#c87c48", "#9c5630", "#5c2e18"], PARLAK = "#ffc088", VFD = "#58f0e0", AMBER = "#ffb040";
@@ -297,7 +297,7 @@ export function televizyonKur(dis) {
     if (d.konukTikla) return bildir("CLICK VIDEO", AMBER, 6);
     if (konuk && !d.konuk) return;
     if (d.konuk) { if (!konuk) return; video = hal === "mola" ? { ...d, dur: true } : d; return yenile(); }
-    if (d.hata) { bildir("DID NOT OPEN", "#ff8a8a", 12); video = null; if (!d.kaldi && hal === "sayfa") { hal = "bos"; bildirYer(); $(".neden").textContent = "This address did not open. Check the spelling or try another one."; } return dugmeler(); }
+    if (d.hata) { bildir("DID NOT OPEN", "#ff8a8a", 12); video = null; if (hal === "sayfa") { hal = "bos"; bildirYer(); $(".neden").textContent = "This address did not open. Check the spelling or try another one."; } return dugmeler(); }
     if (d.adres && /^https?:/.test(d.adres)) { sakla({ adres: d.adres, ad: d.ad || kayit.ad || "" }); if (document.activeElement !== adres) adres.value = d.adres; }
     if (d.sayfa) { video = null; $(".neden").textContent = ""; if (hal === "video") { hal = "sayfa"; bildirYer(); } }
     else if (d.bitti) { if (not?.metin === "LOADING") not = null; }

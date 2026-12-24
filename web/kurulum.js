@@ -1,5 +1,6 @@
 import { TEMA, EN_COK, ayar, bolumAc, bolumKur, oner, gecerli } from "./bolumler.js";
 import { cogul, temizle } from "./yazi.js";
+import { iste } from "./iste.js";
 
 const RENKLER = ["#40f0e0", "#ff48c8", "#90f040", "#ff8a3c", "#ffd24a", "#6ea8ff", "#ff6f5c", "#c08aff"];
 
@@ -39,10 +40,11 @@ export function kurulumKur(dis) {
     if (odak) kok.querySelector(`[data-odak="${CSS.escape(odak)}"]`)?.focus();
   }
 
-  async function oku() { const c = await fetch("/bolumler", { headers: { "X-Kontrol": "1" } }).catch(() => null); return c?.ok ? c.json().catch(() => null) : null; }
+  async function oku() { const c = await iste("/bolumler"); return c?.ok ? c.json().catch(() => null) : null; }
 
   async function basla() {
-    const v = await oku(); if (!v) return;
+    let v;
+    while (!(v = await oku())) { document.querySelector("#hata").hidden = false; await new Promise((r) => setTimeout(r, 1000)); }
     liste = v.klasorler;
     if (gecerli(v.ayar)) { bolumKur(v.ayar); dis.yenile(); return; }
     bolumKur(oner(liste)); dis.yenile(); ilk = true; goster();
@@ -59,7 +61,7 @@ export function kurulumKur(dis) {
   }
   async function kaydet(a) {
     hata.textContent = "";
-    const c = await fetch("/bolumler", { method: "POST", headers: { "Content-Type": "application/json", "X-Kontrol": "1" }, body: JSON.stringify(a) }).catch(() => null);
+    const c = await iste("/bolumler", a);
     if (!c?.ok) { hata.textContent = "Could not save. Please try again."; return; }
     clearTimeout(zaman); bolumKur(a); kok.hidden = true; dis.efekt("tamam"); dis.yenile(); if (ilk) dis.ilkBitti();
   }

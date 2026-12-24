@@ -1,5 +1,5 @@
 import { S, tuval, kutu, cokgen, cizgi, blok, yuzey, duvarX, duvarY, kasali, zar, isik, kure, silindir, karis, resim, izdusum, kisi, konturlu, disk3, esik } from "./cizim.js";
-import { Esya, uc, nokta, METAL, KOYU } from "./esyalar.js";
+import { Esya, uc, METAL, KOYU } from "./esyalar.js";
 import { koyult, gorunus } from "./kisi.js";
 import { genislik, yaz } from "./yazi.js";
 import { dukkanIci, berberDiregi } from "./dukkan.js";
