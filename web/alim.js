@@ -6,6 +6,7 @@ const HATA = {
   izin: "This needs your permission once: turn on Sindicate in System Settings > Privacy & Security > Accessibility, then press Hire again. The task is also on the clipboard.",
   taslak: "Not hired: there is an unfinished draft on the new session page in Claude. Send or delete it, then try again.",
   klasor: "Not hired: Claude did not switch to this folder. Check that the folder still exists, then try again.",
+  guven: "Not hired: Claude is asking whether you trust this folder. Answer it in Claude, then press Hire again.",
   bulunamadi: "Not hired: the new session page did not open in Claude. Wait a moment and try again.",
   yarim: "The task was typed in Claude but the session did not start. Check Claude before you try again.",
 };

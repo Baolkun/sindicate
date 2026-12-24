@@ -75,6 +75,14 @@ enum Gonderici {
         return nil
     }
 
+    static func diyalog(_ e: AXUIElement, _ derin: Int = 0) -> Bool {
+        if derin > 80 { return false }
+        if ["AXApplicationDialog", "AXApplicationAlertDialog"].contains(al(e, "AXSubrole") as? String ?? "") { return true }
+        return (al(e, "AXChildren") as? [AXUIElement] ?? []).contains { diyalog($0, derin + 1) }
+    }
+
+    static func soruVar(_ u: AXUIElement) -> Bool { pencereler(u).contains { diyalog($0) } }
+
     static func yalin(_ s: String) -> String { String(s.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) && !["\u{200B}", "\u{FEFF}"].contains($0) }) }
     static func icerik(_ k: AXUIElement) -> String { yalin(al(k, "AXValue") as? String ?? "") }
 
@@ -149,8 +157,17 @@ enum Gonderici {
                 bekci.resume()
                 defer { bekci.cancel(); one(false) }
                 ac(adres)
-                _ = bekle(12, { kutu(u, id) != nil })
+                _ = bekle(12, { kutu(u, id) != nil || (klasor != nil && soruVar(u)) })
                 usleep(klasor == nil ? 600_000 : 1_500_000)
+                if klasor != nil, soruVar(u) {
+                    bekci.cancel()
+                    one(false)
+                    usleep(60_000)
+                    for p in pencereler(u) { AXUIElementPerformAction(p, "AXRaise" as CFString) }
+                    AXUIElementSetAttributeValue(u, "AXFrontmost" as CFString, kCFBooleanTrue)
+                    guard bekle(90, { !soruVar(u) }) else { return "guven" }
+                    if bizdeydi { oneGel() }
+                }
             }
             guard bekle(8, { kutu(u, id) != nil }) else { return "bulunamadi" }
             usleep(300_000)
