@@ -10,7 +10,8 @@ import { sehir } from "./sehir.js";
 import { BOLUM, TEMA, bolumBul, elle, ayar } from "./bolumler.js";
 import { ARSA, BOYA_SIRASI, arsaBul, paylas, zemin, dose, duvarlar, park } from "./arsa.js";
 import { varlikCiz } from "./varlik.js";
-import { BITKILER, konum, duzeni, yolBul } from "./yerlesim.js";
+import { BITKILER, konum, duzeni } from "./yerlesim.js";
+import { sokakAgi, odaAgi, rota } from "./rota.js";
 import { surprizler } from "./surpriz.js";
 import { sunucuOdasi, ODA } from "./sunucuoda.js";
 import { tusYerleri, tuslariCiz, ipucuCiz } from "./tuslar.js";
@@ -114,8 +115,8 @@ export class Sahne extends Sokak {
       const yer = ARSA[a], [eksen, bas, sabit, h, enCok] = yer.isaret, [mx, mw, my, adim, uz] = yer.merdiven, elde = Sahne.dis?.duzen ? [] : duzeni(id, yer);
       this.dilim = !!elde; this.masalar[id] = [];
       this.isaret(id, eksen, bas, sabit, yer.z + h, enCok); duvarlar(this, id, yer, a);
-      if (elde) for (const p of elde) { this.parca(id, yer, p); if (p[0] === "masa") this.masalar[id].at(-1).yol = yolBul(yer, elde, p); }
-      else { for (const [x, y] of yer.masa) this.masa(id, x, y, yer.z, yer.yon, () => yer.yol(y, yer.z)); dose(this, id, yer); }
+      if (elde) for (const p of elde) this.parca(id, yer, p);
+      else { for (const [x, y] of yer.masa) this.masa(id, x, y, yer.z, yer.yon); dose(this, id, yer); }
       this.kenar(yer.x, yer.y, yer.w, yer.d, yer.z, yer.kapi); this.merdiven(mx, mw, my, yer.z, adim, uz);
       this.dilim = false;
     }
@@ -136,7 +137,7 @@ export class Sahne extends Sokak {
   parca(id, a, p) {
     const [tur, , , n] = p, { x, y, w, d, kay } = konum(a, p), r = this.r;
     this.r = zar(7); this.taban = [x, y, a.z, w, d]; this.bakis = n >> 1;
-    if (tur === "masa") this.masa(id, x, y, a.z, n & 1 ? "gd" : "gb", () => []); else if (BITKILER.includes(tur)) this.bitki(tur, x + w / 2, y + d / 2, a.z, n); else varlikCiz(this, tur, x, y + kay, a.z, TEMA[BOLUM[id][2]]);
+    if (tur === "masa") this.masa(id, x, y, a.z, n & 1 ? "gd" : "gb"); else if (BITKILER.includes(tur)) this.bitki(tur, x + w / 2, y + d / 2, a.z, n); else varlikCiz(this, tur, x, y + kay, a.z, TEMA[BOLUM[id][2]]);
     this.r = r; this.taban = this.bakis = null;
   }
 
@@ -183,10 +184,18 @@ export class Sahne extends Sokak {
     return yer;
   }
 
+  cikisX() { return Math.min(-140, 330 - this.W / 2); }
+  rota(w, son) {
+    const bekleyen = [...this.isciler.values()].filter((d) => d !== w && !d.giden && d.sira >= 0).map((d) => this.kuyruk(d.sira));
+    const aglar = (this.aglar ||= {}), sokak = () => (aglar.sokak ||= sokakAgi(this.engeller, this.arsalar, this.cikisX())), oda = (ad) => (aglar[ad] ||= odaAgi(ARSA[ad], this.engeller));
+    return rota({ sokak, oda }, this.arsalar, [w.x, w.y, w.z], son, bekleyen);
+  }
+  hedefi(w) { return w.sira < 0 ? [w.m.x, w.m.y, w.m.z] : this.kuyruk(w.sira); }
+
   gonder(id) {
     const w = this.isciler.get(id); if (!w) return;
-    w.yol = [...(w.yer === "masa" && !w.yol.length ? w.m.yol : w.yol.slice(0, -1)), [225, 371, 0], [Math.min(-140, 330 - this.W / 2), 371, 0]].filter((p, i, l) => i !== l.length - 2 || w.yer === "masa");
     Object.assign(w, { giden: true, yer: "yol", sira: -1 });
+    w.yol = this.rota(w, [this.cikisX(), 371, 0]);
   }
 
   guncelle(liste) {
@@ -198,18 +207,15 @@ export class Sahne extends Sokak {
       let w = this.isciler.get(o.id);
       if (!w || w.giden) this.isciler.set(o.id, (w = { o, b: o.kisi, m, x: m.x, y: m.y, z: m.z, yer: "masa", yol: [], h: karma(o.id), sira: -1 }));
       w.o = o;
-      if (w.m !== m) { w.m = m; if (w.yer === "masa" && o.durum !== "bekliyor" && o.durum !== "bitti") Object.assign(w, { x: m.x, y: m.y, z: m.z, yol: [] }); }
+      if (w.m !== m) { w.m = m; if (w.yer === "masa" && w.yol.length) w.yer = null; else if (w.yer === "masa" && o.durum !== "bekliyor" && o.durum !== "bitti") Object.assign(w, { x: m.x, y: m.y, z: m.z }); }
     }
     const sira = [...this.isciler.values()].filter((w) => !w.giden && (w.o.durum === "bekliyor" || w.o.durum === "bitti")).sort((a, b) => (a.o.durum === "bitti") - (b.o.durum === "bitti") || a.o.beri - b.o.beri);
-    for (const w of this.isciler.values()) {
-      if (w.giden) continue;
-      const i = (w.sira = sira.indexOf(w)), yeni = i < 0 ? "masa" : i;
+    const kalan = [...this.isciler.values()].filter((w) => !w.giden);
+    for (const w of kalan) w.sira = sira.indexOf(w);
+    for (const w of kalan) {
+      const yeni = w.sira < 0 ? "masa" : w.sira;
       if (yeni === w.yer) continue;
-      if (i >= 0) {
-        const k = this.kuyruk(i);
-        w.yol = w.yer === "masa" ? [...w.m.yol, k] : [...w.yol.slice(0, -1), k];
-        if (this.ilk) { [w.x, w.y, w.z] = k; w.yol = []; }
-      } else w.yol = [...[...w.m.yol].reverse(), [w.m.x, w.m.y, w.m.z]];
+      if (this.ilk) [w.x, w.y, w.z] = this.hedefi(w); else w.yol = this.rota(w, this.hedefi(w));
       w.yer = yeni;
     }
     this.ilk = false;
@@ -225,7 +231,8 @@ export class Sahne extends Sokak {
   }
   indir(id, h) {
     const w = this.isciler.get(id); if (!w || w.giden) return;
-    Object.assign(w, { x: h.x, y: h.y, z: h.z, yuruyor: false, yol: w.sira < 0 ? [[w.m.x, w.m.y, w.m.z]] : [...w.m.yol, this.kuyruk(w.sira)] });
+    Object.assign(w, { x: h.x, y: h.y, z: h.z, yuruyor: false });
+    w.yol = this.rota(w, this.hedefi(w));
   }
   hedefCiz(g) {
     const { P } = this, h = this.tutulan.hedef;

@@ -22,8 +22,10 @@ function seritler(P, x, y, w, d, x0, en, koy) {
 }
 
 export class Esya {
+  engeller = [];
   esya(x, y, z, w, d, h, ciz, { golge = 1, one = 0, pay = 14 } = {}) {
     const P = this.P, k = [];
+    this.engeller.push([x, y, z, w, d]);
     if (golge) { const g = this.zg; g.globalAlpha = 0.34 * golge; yuzey(g, P, x - 1, y - 1, z, w + 5, d + 3, S); g.globalAlpha = 0.2 * golge; yuzey(g, P, x - 2, y - 2, z, w + 10, d + 6, S); g.globalAlpha = 1; }
     if (this.duz) return ciz(this.zg, P);
     for (const a of [0, w]) for (const b of [0, d]) for (const c of [0, h]) k.push(P(x + a, y + b, z + c));
@@ -44,6 +46,7 @@ export class Esya {
 
   bitki(tur, x, y, z = 0, n = 0) {
     const c = bitkiResmi(tur, n), [a, b] = this.P(x, y, z), g = this.zg;
+    this.engeller.push([x - 4, y - 4, z, 8, 8]);
     g.globalAlpha = 0.35; for (let j = -4; j <= 4; j++) { const w = Math.round(Math.sqrt(1 - (j / 4.5) ** 2) * (tur === "cinar" ? 16 : 10)); kutu(g, a - w + 4, b + j - 1, 2 * w, 1, S); } g.globalAlpha = 1;
     if (this.duz) return g.drawImage(c, a - 23, b - 58);
     this.sabit.push({ s: this.P.derin(x, y) + 1, c, x: a - 23, y: b - 58 });
@@ -53,7 +56,7 @@ export class Esya {
     this.bitki("cinar", x, y, 0, n);
   }
 
-  masa(b, x, y, z, yon, yol) {
+  masa(b, x, y, z, yon) {
     const n = this.bakis ?? (this.masalar[b] ||= []).length, h = karma(b + n * 7), yan = yon === "gd", P = this.P;
     const D = (u, v, w, d) => (yan ? [x + v, y + 36 - u - w, d, w] : [x + u, y + v, w, d]), L = (u, v) => (yan ? [x + v, y + 36 - u] : [x + u, y + v]);
     const bl = (g, u, v, zz, w, d, hh, r, p) => { const [a, c, e, f] = D(u, v, w, d); blok(g, P, a, c, z + zz, e, f, hh, r, p); };
@@ -82,7 +85,6 @@ export class Esya {
     const ekr = (acik) => { const c = tuval(60, 50), g = c.getContext("2d"), [a, b0] = P(...L(14, 22), z + 12); g.translate(30 - a, 34 - b0); if (acik) { bl(g, 9, 18, 0 + 12, 11, 5, 1, ["#a8a8b8", "#70707e", "#50505e"]); bl(g, 9, 23, 12, 11, 1, 8, ["#f0f0f8", "#b8b8c8", "#80808e"], "#ffffff"); } else bl(g, 9, 19, 12, 11, 7, 1, ["#d8d8e4", "#9090a0", "#60606e"], "#ffffff"); return { c, x: a - 30, y: b0 - 34 }; };
     const [ox, oy] = L(14, 8);
     const m = { z, yon, x: ox, y: oy, acik: ekr(true), kapali: ekr(false), isikYer: P(...L(14, 24), z + 16), ozel: P(...L(30, 17), z + 12), s: this.dilim ? P.derin(mx, my) + 17.2 : P.derin(...L(18, 21)) };
-    m.yol = [[...(yan ? [x + 7, y + 42] : [x + 42, y + 7]), z], [...(yan ? [x + 38, y + 42] : [x + 42, y + 38]), z], ...yol(m)];
     this.masalar[b].push(m);
   }
 

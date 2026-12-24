@@ -25,7 +25,7 @@ export function duzenKur(dis) {
   function cek(o, p, yer = sahne) {
     const { P } = yer, { x, y, w, d } = konum(o.a, p), [mx, my] = P(x + w / 2, y + d / 2, o.a.z), zemin = tuval(280, 170), zg = zemin.getContext("2d");
     zg.translate(140 - mx, 85 - my);
-    const k = Object.assign(Object.create(yer), { sabit: [], canli: [], masalar: { [o.id]: [] }, zg, dilim: true });
+    const k = Object.assign(Object.create(yer), { sabit: [], canli: [], engeller: [], masalar: { [o.id]: [] }, zg, dilim: true });
     k.parca(o.id, o.a, p);
     const m = k.masalar[o.id][0], sabit = k.sabit;
     if (m) sabit.push({ s: m.s + 1, ...m.kapali });
