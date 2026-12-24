@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sindicate · Asset kataloğu</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #171130; color: #f1edff; font: 14px/1.45 -apple-system, BlinkMacSystemFont, sans-serif }
+button, input, select, textarea { font: inherit; color: inherit; background: #251c48; border: 1px solid #4a3d80; border-radius: 6px; padding: 8px 12px }
+button, select { cursor: pointer }
+button:hover { border-color: #a898ea }
+:focus-visible { outline: 2px solid #40f0e0; outline-offset: 2px }
+nav { position: fixed; inset: 0 auto 0 0; width: 210px; padding: 20px 12px; background: #0f0a22; overflow: auto }
+nav h1 { font-size: 17px; margin: 0 8px 16px }
+nav button { display: flex; justify-content: space-between; width: 100%; background: none; border: 0; text-align: left }
+nav button[aria-pressed=true] { background: #3a2d6e }
+nav small, .kod { color: #b9aee6; font-size: 12px }
+main { margin-left: 210px; padding: 0 22px 50px }
+header { position: sticky; top: 0; z-index: 1; background: #171130; padding: 16px 0 12px }
+.sira { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+#ara { flex: 1; min-width: 170px }
+#durum, #eksik { margin: 8px 0 0; color: #c4b8ec }
+.hata { color: #ff9db4 !important }
+#kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px }
+.kart { padding: 8px; text-align: left; display: flex; flex-direction: column; gap: 6px; background: #1f173d }
+.kutu { background: #35304f; border-radius: 4px; display: grid; place-items: center; overflow: hidden }
+.kart .kutu { height: 160px }
+.kart b, .kart .kod { display: block; overflow-wrap: anywhere }
+.kart p { margin: 0; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.rozet { font-size: 12px; padding: 1px 7px; border-radius: 4px; background: #3a2d6e }
+.degisti { background: #ffd24a; color: #2a1c00 }
+.duzelt { background: #ff6b93; color: #2c0010 }
+.tamam { background: #4ff0b0; color: #00281a }
+canvas { image-rendering: pixelated; display: block }
+dialog { width: min(1120px, 96vw); max-height: 96vh; border: 1px solid #6a58b0; border-radius: 10px; background: #1f173d; color: inherit; padding: 18px }
+dialog::backdrop { background: #080414cc }
+dialog h2 { margin: 0; font-size: 20px }
+.cift { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 }
+.cift.tek { grid-template-columns: 1fr }
+.cift h3 { margin: 0 0 6px; font-size: 13px; color: #c4b8ec }
+.cift .kutu { min-height: 300px }
+.cift.genis .kutu { min-height: 0 }
+#metin { width: 100%; min-height: 84px; resize: vertical }
+.ara { flex: 1 }
+[data-durum][aria-pressed=true] { background: #f1edff; color: #171130 }
+@media (max-width: 760px) {
+  nav { position: static; width: auto; display: flex; overflow: auto; padding: 8px } nav h1 { display: none } nav button { width: auto; white-space: nowrap; gap: 8px }
+  main { margin: 0; padding: 0 12px 40px } .cift, .cift.tek { grid-template-columns: 1fr } .cift .kutu { min-height: 180px }
+}
+</style>
+<nav id="gruplar" aria-label="Asset grupları"></nav>
+<main>
+  <header>
+    <div class="sira">
+      <input id="ara" type="search" placeholder="Asset ara" aria-label="Asset ara">
+      <select id="suz" aria-label="Süz">
+        <option value="">Hepsi</option>
+        <option value="degisti">Fable'ın değiştirdikleri</option>
+        <option value="bakilmadi">Bakılmadı</option>
+        <option value="duzelt">Düzelt</option>
+        <option value="tamam">Tamam</option>
+      </select>
+      <button id="kopyala">Düzeltilecekleri kopyala</button>
+    </div>
+    <p id="durum" role="status">Assetler çiziliyor…</p>
+    <p id="eksik" role="status"></p>
+  </header>
+  <div id="kartlar"></div>
+</main>
+<dialog id="pencere" aria-labelledby="ad">
+  <div class="sira"><div class="ara"><h2 id="ad"></h2><span class="kod" id="kod"></span></div><button id="kapat">Kapat</button></div>
+  <div class="cift" id="cift"></div>
+  <textarea id="metin" maxlength="4000" aria-label="Yorum" placeholder="Bu assette ne değişsin? Yazdıkça kaydedilir."></textarea>
+  <p id="kayit" class="kod" role="status"></p>
+  <div class="sira">
+    <button id="once">← Önceki</button><button id="sonra">Sonraki →</button><span class="ara kod" id="sayi"></span>
+    <button data-durum="bakilmadi">Bakılmadı</button><button data-durum="duzelt">Düzelt</button><button data-durum="tamam">Tamam</button>
+  </div>
+</dialog>
+<script type="module">
+import { izle } from "/eksik.js";
+const $ = (id) => document.getElementById(id);
+const DURUM = { bakilmadi: "Bakılmadı", duzelt: "Düzelt", tamam: "Tamam" }, AN = 9000;
+const ESYA = { akvaryum: "Akvaryum", teraryum: "Teraryum", muzik: "Müzik köşesi", teleskop: "Teleskop", roket: "Roket", kasa: "Kasa", veri: "Veri panosu", robot: "Robot", beyin: "Beyin", deney: "Deney masası", spor: "Spor aleti", mutfak: "Mutfak", kamera: "Kamera", yumak: "Yumak", kure: "Küre", uretici: "3D yazıcı", devre: "Devre masası", kitaplik: "Kitaplık", saat: "Saat", magaza: "Mağaza", telefon: "Telefon", sovale: "Şövale", kahveBari: "Kahve barı", studyo: "Stüdyo", atariler: "Atariler", masaHokey: "Masa hokeyi", heykel: "Heykel", koliler: "Koliler", tezgah: "Tezgâh", askilik: "Askılık", kanepe: "Kanepe", sehpa: "Sehpa", puf: "Puf", toplanti: "Toplantı masası", arcade: "Tek atari", kediAgaci: "Kedi ağacı", tvler: "Televizyonlar", sunucu: "Sunucu", otomat: "Otomat", yazici: "Yazıcı", dosya: "Dosya dolabı", ev: "Ev maketi", araba: "Araba maketi" };
+const ISLEM = { dusun: "Düşünüyor", oku: "Dosya okuyor", kod: "Kod yazıyor", terminal: "Terminalde", derle: "Derliyor", test: "Test ediyor", sim: "Simülatörde", yukle: "Yüklüyor", ajan: "Yardımcıyla", web: "Araştırıyor", tarayici: "Tarayıcıda", mac: "Mac'te", roblox: "Roblox'ta", bekle: "Bekliyor", git: "Git'e kaydediyor", baglanti: "Araç kullanıyor" };
+
+function sabitRastgele(is) {
+  const eski = Math.random; let k = 7;
+  Math.random = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  try { return is(); } finally { Math.random = eski; }
+}
+
+function sahnede(M, w, d, h, kur) {
+  const { tuval, izdusum, yuzey } = M.cizim, s = new M.sokak.Sokak(), W = w + d + 90, H = Math.ceil((w + d) / 2) + h + 70; let k = 7;
+  Object.assign(s, { z: tuval(W, H), sabit: [], canli: [], sular: [], fener: [], isaretler: [], masalar: {}, r: () => (k = (k * 16807) % 2147483647) / 2147483647, P: izdusum(45 + d, h + 40, [1, 0.5], [-1, 0.5]) });
+  s.zg = s.z.getContext("2d");
+  yuzey(s.zg, s.P, -4, -4, 0, w + 8, d + 8, "#5c5880");
+  kur(s);
+  return (t) => {
+    const c = tuval(W, H), g = c.getContext("2d");
+    g.drawImage(s.z, 0, 0);
+    [...s.sabit.map((e) => [e.s, () => g.drawImage(e.c, e.x, e.y)]), ...s.canli.map((e) => [typeof e.s === "function" ? e.s(t) : e.s, () => e.ciz(g, t)])].sort((a, b) => a[0] - b[0]).forEach(([, ciz]) => ciz());
+    return c;
+  };
+}
+
+const duz = (M, w, h, ciz) => (t) => { const c = M.cizim.tuval(w, h); ciz(c.getContext("2d"), t); return c; };
+
+function assetler(M) {
+  const l = [], ekle = (grup, kod, ad, kur) => l.push({ id: grup + "/" + kod, grup, kod, ad, kur });
+  const yer = (grup, kod, ad, w, d, h, kur) => ekle(grup, kod, ad, () => sahnede(M, w, d, h, kur));
+  for (const v of M.varlik.VARLIKLAR) { const [w, d] = M.varlik.varlikBoyu(v); yer("esya", v, ESYA[v] || v, w, d, 60, (s) => M.varlik.varlikCiz(s, v, 0, 0, 0, { puf: "#f07898" })); }
+
+  for (const [yon, ad] of [["gb", "Çalışma masası"], ["gd", "Çalışma masası, yan"]]) yer("ofis", "masa-" + yon, ad, 46, 46, 40, (s) => { s.masa("x", 4, 4, 0, yon, () => []); const m = s.masalar.x[0]; s.canli.push({ s: m.s, ciz: (g) => g.drawImage(m.acik.c, m.acik.x, m.acik.y) }); });
+  for (const [tur, ad] of [["deve", "Deve tabanı"], ["pasa", "Paşa kılıcı"], ["palmiye", "Palmiye"], ["kaucuk", "Kauçuk"], ["egrelti", "Eğrelti"], ["kaktus", "Kaktüs"]]) yer("ofis", "bitki-" + tur, ad, 24, 24, 50, (s) => s.bitki(tur, 12, 12, 0, 1));
+  for (const [tur, ad, r] of [["kilim", "Kilim", ["#28989c", "#e8f4e8", "#ff9058"]], ["cizgi", "Çizgili halı", ["#d84898", "#ffd0e8", "#ffd040"]]]) yer("ofis", "hali-" + tur, ad, 60, 36, 10, (s) => s.hali(2, 2, 0, 56, 32, r, tur));
+  for (const [tur, ad] of [["cihaz", "Cihaz panosu"], ["mantar", "Mantar pano"], ["ilham", "İlham panosu"], ["alet", "Alet panosu"], ["beyaztahta", "Beyaz tahta"], ["afis", "Afişler"]]) yer("ofis", "pano-" + tur, ad, 52, 14, 40, (s) => s.pano(2, 48, 0, 8, 25, tur));
+  for (const [tur, ad] of [["grafik", "Duvar ekranı, grafik"], ["video", "Duvar ekranı, video"], ["oyun", "Duvar ekranı, oyun"]]) yer("ofis", "ekran-" + tur, ad, 52, 14, 40, (s) => s.ekran(2, 48, 0, 8, 22, tur));
+
+  const sokak = [["cop", "Çöp kovası", 20, 14, 20, (s) => s.cop(1, 1)], ["hidrant", "Yangın musluğu", 12, 12, 18, (s) => s.hidrant(6, 6)], ["bank", "Bank", 32, 12, 18, (s) => s.bank(1, 1)], ["bisiklet", "Bisiklet", 26, 10, 22, (s) => s.bisiklet(1, 3, "#ff5048")], ["posta", "Posta kutusu", 14, 13, 24, (s) => s.posta(2, 2)], ["gazete", "Gazete büfesi", 32, 18, 38, (s) => s.gazete(2, 2)], ["cayMasasi", "Çay masası", 30, 18, 20, (s) => s.cayMasasi(15, 9)], ["menuTahtasi", "Menü tahtası", 14, 9, 20, (s) => s.menuTahtasi(2, 2)], ["durak", "Otobüs durağı", 52, 18, 44, (s) => s.durak(2, 2)], ["trafik", "Trafik ışığı", 12, 12, 52, (s) => s.trafik(6, 6)], ["lamba", "Sokak lambası", 28, 20, 66, (s) => s.lamba(12, 10, 1)], ["agac", "Ağaç", 24, 24, 58, (s) => s.agac(12, 12, 5)], ["kedi", "Kedi", 16, 16, 14, (s) => s.kedi(8, 8, 0)], ["logar", "Rögar kapağı", 24, 24, 8, (s) => s.logar(12, 12)], ["su", "Su birikintisi", 40, 40, 8, (s) => s.su(20, 20, 20, "#40d8d0")]];
+  for (const [kod, ad, w, d, h, kur] of sokak) yer("sokak", kod, ad, w, d, h, kur);
+  for (const [kod, ad, renk, yon] of [["taksi", "Taksi", ["#ffc820", "taksi"], 1], ["kirmizi", "Kırmızı araba", ["#e84038", ""], 1], ["mavi", "Mavi araba, arkadan", ["#5060f0", ""], -1], ["kamyonet", "Kamyonet, arkadan", ["#e8e8f8", "van"], -1]]) yer("sokak", "araba-" + kod, ad, 38, 18, 26, (s) => { const c = s.araba(renk, yon), [a, b] = s.P(0, 0); s.canli.push({ s: 0, ciz: (g) => g.drawImage(c, a - 40, b - 40) }); });
+
+  for (const [tur, ad, w, h, tabela, r] of [["kahve", "Kahveci", 78, 36, "COFFEE", ["#d85038", "#fff4e0", "#fff0c0"]], ["corba", "Çorbacı", 78, 36, "SOUP", ["#e89028", "#fff8e0", "#ffffff"]], ["cicek", "Çiçekçi", 62, 38, "FLORIST", ["#3ca068", "#f8fff0", "#fff4c0"]], ["berber", "Berber", 64, 38, "BARBER", ["#3868c8", "#ffffff", "#ffffff"]], ["tamir", "Tamirhane", 54, 23, "GARAGE", ["#5c6c94", "#ffd040", "#ffffff"]]]) yer("dukkan", tur, ad, w + 8, 42, h + 24, (s) => { s.cephe(0, 0, w + 8, 20, h + 3, { ust: "#444460", on: "#7c3848", yan: "#542438" }, s.r); s.dukkan("x", 4, w, 20, h, tabela, r, tur); });
+
+  for (const [ad, baslik] of [["akvaryum", "Akvaryum"], ["teraryum", "Teraryum"], ["televizyon", "Televizyon"], ["yumak", "Yumak"], ["lens", "Lens"], ["kamera", "Kamera"], ["beyin", "Beyin"], ["cerceve", "Çerçeve"], ["bitki", "Saksı"], ["kaktus", "Kaktüs"], ["robot0", "Robot"]]) ekle("masaustu", ad, baslik, () => duz(M, 84, 44, (g, t) => { const a = ad === "robot0" ? "robot" + (Math.floor(t / 500) % 2) : ad; M.masaustu.masaustu(g, a, false, 22, 32); M.masaustu.masaustu(g, a, true, 62, 32); }));
+
+  const kisiler = Array.from({ length: 8 }, (_, i) => M.kisi.gorunus("calisan" + i));
+  for (const [poz, ad] of [["dur", "Ayakta"], ["kagit", "Kâğıtla bekleyen"], ["otur", "Masada çalışan"], ["uyu", "Uyuyan"], ["yuru", "Yürüyen"], ["kos", "Koşan"]]) ekle("calisan", poz, ad, () => duz(M, 124, 76, (g, t) => kisiler.forEach((b, i) => M.cizim.kisi(g, b, 17 + (i % 4) * 30, 34 + Math.floor(i / 4) * 36, ["gd", "gb", "kd", "kb"][i % 4], poz, Math.floor(t / (poz === "uyu" ? 900 : 110))))));
+
+  for (const tur of Object.keys(M.islemler.ISLEM)) ekle("islem", tur, ISLEM[tur] || tur, () => duz(M, M.islemler.SW + 20, M.islemler.SH, (g, t) => { g.save(); g.beginPath(); g.rect(0, 0, M.islemler.SW, M.islemler.SH); g.clip(); M.islemler.islemSahnesi(g, tur, t); g.restore(); g.drawImage(M.islemler.simge(tur, 1), M.islemler.SW + 4, 2); }));
+
+  ekle("yazi", "harfler", "Piksel yazı tipi", () => duz(M, 190, 66, (g) => ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "ÇĞİÖŞÜ çğıöşü 0123456789", "SERVER Vildan vivarium TV", "! ? . , : ; ( ) + - / % & @"].forEach((s, i) => M.yazi.yaz(g, s, 3, 3 + i * 12, "#ffffff"))));
+  for (const [ad, r] of [["APPS", "#40f0e0"], ["MARKETING", "#ff48c8"], ["GAMES", "#90f040"], ["DESIGN", "#ffd24a"], ["LEARNING", "#6ea8ff"], ["DATA", "#ff6f5c"], ["ODD JOBS", "#ff8a3c"], ["SERVER", "#a080ff"]]) ekle("yazi", "tabela-" + ad.toLowerCase().replace(" ", "-"), "Neon " + ad, () => { const c = M.cizim.neon(ad, r); return () => c; });
+
+  ekle("genel", "ofis", "Ofisin tamamı", () => {
+    const B = [["atolye", "ODD JOBS", "#ff8a3c"], ["yazilim", "APPS", "#40f0e0"], ["ogrenme", "LEARNING", "#6ea8ff"], ["oyun", "GAMES", "#90f040"], ["tanitim", "MARKETING", "#ff48c8"], ["tasarim", "DESIGN", "#ffd24a"]], K = { vault: "atolye", vivarium: "yazilim", ders: "ogrenme", lenzy: "yazilim", zomb: "oyun", reef: "yazilim", muzik: "tanitim", orgu: "yazilim", reels: "tanitim", fotonot: "yazilim", logo: "tasarim" };
+    M.bolumler.bolumKur({ surum: 1, varsayilan: "atolye", bolumler: B.map(([id, ad, renk]) => ({ id, ad, renk, tema: id })), klasorler: K });
+    M.sahne.Sahne.dis = { efekt() {}, sakin: { matches: false }, isciler: new Map(), ag: null };
+    const s = new M.sahne.Sahne(960, 546, 1.5);
+    s.guncelle(Object.keys(K).flatMap((k, i) => [0, 1].map((n) => ({ id: k + n, ad: k, klasor: k, proje: "", durum: ["calisiyor", "arkada", "bosta"][(i + n * 2) % 3], acilis: i, beri: i, ekran: "reading", kisi: M.kisi.gorunus(k + n) }))));
+    return (t) => { const c = M.cizim.tuval(960, 546), u = M.cizim.tuval(960, 546); s.ciz(c.getContext("2d"), u.getContext("2d"), t, { muzik: 2, efekt: 2 }, 0); return c; };
+  });
+  return l;
+}
+
+const GRUP = { genel: "Genel görünüm", esya: "Eşyalar", ofis: "Ofis ve duvar", sokak: "Sokak", dukkan: "Dükkânlar", masaustu: "Masa üstü süsleri", calisan: "Çalışanlar", islem: "İş sahneleri", yazi: "Yazı ve tabelalar" };
+const YAPI = ["camDuvar", "pencere", "merdiven", "masaustu: robot1"];
+const MODULLER = ["cizim", "sokak", "varlik", "masaustu", "kisi", "islemler", "yazi", "bolumler", "sahne"];
+const yukle = async (kok) => Object.fromEntries(await Promise.all(MODULLER.map(async (m) => [m, await import(`/${kok}/${m}.js`)])));
+
+async function izleyiciKur(kok, M) {
+  const kaynak = await Promise.all(["esyalar", "dukkan", "masaustu"].map(async (m) => { const r = await fetch(`/${kok}/${m}.js`); if (!r.ok) throw new Error(m + ".js okunamadı"); return [m, await r.text()]; }));
+  return izle(M, Object.fromEntries(kaynak));
+}
+function eksikYaz(izleyenler, hata) {
+  const eksik = [...new Set(izleyenler.flatMap((z) => z.eksikler(YAPI)))], bozuk = liste.filter((v) => !v.resim).map((v) => v.id);
+  $("eksik").textContent = hata ? "Liste kontrolü çalışmadı: " + hata.message : [
+    eksik.length ? `Kodda olup listede olmayan ${eksik.length} asset: ${eksik.join(", ")}. Claude'a “kataloğa ekle” yaz.` : "",
+    bozuk.length ? `Listede olup çizilemeyen ${bozuk.length} asset: ${bozuk.join(", ")}.` : "",
+  ].filter(Boolean).join(" ") || "Liste tam, kodda olup burada olmayan asset yok.";
+  $("eksik").classList.toggle("hata", !!(hata || eksik.length || bozuk.length));
+}
+
+function sinir(c) {
+  const { width: w, height: h } = c, d = c.getContext("2d").getImageData(0, 0, w, h).data; let a = w, b = h, e = 0, f = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { if (x < a) a = x; if (x > e) e = x; if (y < b) b = y; if (y > f) f = y; }
+  return a > e ? [0, 0, w, h] : [a, b, e + 1, f + 1];
+}
+function ayni(a, b) {
+  if (a.width !== b.width || a.height !== b.height) return false;
+  const [p, q] = [a, b].map((c) => new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer));
+  return p.every((v, i) => v === q[i]);
+}
+function kirp(c, [a, b, e, f], hedef) {
+  const t = hedef || document.createElement("canvas"), g = t.getContext("2d");
+  if (t.width !== e - a || t.height !== f - b) { t.width = e - a; t.height = f - b; } else g.clearRect(0, 0, t.width, t.height);
+  g.drawImage(c, -a, -b);
+  return t;
+}
+function boyutla(c, en, boy, enCok = 8) {
+  const o = Math.min(en / c.width, boy / c.height), k = o >= 1 ? Math.min(enCok, Math.floor(o)) : o;
+  c.style.width = c.width * k + "px"; c.style.height = c.height * k + "px";
+}
+
+let notlar = {}, liste = [], gorunen = [], grup = "", acik = null, zamanlayici = 0, dongu = 0, kopyaYolu = "";
+const kirli = new Set(), notu = (id) => notlar[id] || { durum: "bakilmadi", metin: "" };
+
+async function kaydet(id, kalici = false) {
+  const n = notu(id), metin = n.metin, durum = n.durum;
+  kirli.add(id);
+  try {
+    const r = await fetch("/notlar", { method: "POST", keepalive: kalici, headers: { "X-Kontrol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ id, ad: n.ad, durum, metin }) });
+    if (!r.ok) throw new Error(r.status);
+    if (notu(id).metin === metin && notu(id).durum === durum) kirli.delete(id);
+  } catch {}
+  yaziDurumu();
+}
+function yaziDurumu() {
+  $("kayit").textContent = kirli.size ? "Kaydedilmedi. Katalog sunucusu kapalıysa “Asset Katalogu.command” dosyasını yeniden aç, yazdığın burada duruyor." : notlar[acik?.id] ? "Kaydedildi" : "";
+  $("kayit").classList.toggle("hata", kirli.size > 0);
+}
+function bosalt(kalici) { clearTimeout(zamanlayici); for (const id of kirli) kaydet(id, kalici); }
+function degistir(ek) {
+  const v = acik, id = v.id;
+  notlar[id] = { ...notu(id), ad: v.ad, ...ek };
+  kirli.add(id); $("kayit").textContent = "Kaydediliyor…"; $("kayit").classList.remove("hata");
+  clearTimeout(zamanlayici); zamanlayici = setTimeout(bosalt, 400);
+  durumlariYaz(); kartYaz(v); menu();
+}
+
+const etiket = (sinif, yazi) => { const e = document.createElement("span"); e.className = "rozet " + sinif; e.textContent = yazi; return e; };
+function kartYaz(v) {
+  const n = notu(v.id), r = v.kart.querySelector(".sira");
+  r.replaceChildren(...(v.degisti ? [etiket("degisti", v.canli ? "Değişti" : "Yeni")] : []), ...(n.durum !== "bakilmadi" ? [etiket(n.durum, DURUM[n.durum])] : []));
+  v.kart.querySelector("p").textContent = n.metin;
+}
+function kartYap(v) {
+  const b = document.createElement("button"), k = document.createElement("div"), ad = document.createElement("b"), kod = document.createElement("span");
+  b.className = "kart"; k.className = "kutu"; ad.textContent = v.ad; kod.className = "kod"; kod.textContent = v.id;
+  if (v.resim) { boyutla(v.resim, 172, 150, 4); k.append(v.resim); } else k.textContent = "Çizilemedi: " + v.hata;
+  const s = document.createElement("div"); s.className = "sira";
+  b.append(k, ad, kod, s, document.createElement("p")); b.onclick = () => ac(v);
+  v.kart = b; kartYaz(v);
+}
+function menu() {
+  const say = (l) => { const n = l.filter((v) => notu(v.id).durum === "duzelt").length; return n ? `${l.length} · ${n} düzelt` : l.length; };
+  $("gruplar").replaceChildren(Object.assign(document.createElement("h1"), { textContent: "Sindicate assetleri" }), ...[["", "Hepsi"], ...Object.entries(GRUP)].map(([id, ad]) => {
+    const b = document.createElement("button"), s = document.createElement("small"); b.textContent = ad; s.textContent = say(id ? liste.filter((v) => v.grup === id) : liste);
+    b.setAttribute("aria-pressed", id === grup); b.append(s); b.onclick = () => { grup = id; menu(); goster(); scrollTo(0, 0); }; return b;
+  }));
+}
+function goster() {
+  const a = $("ara").value.trim().toLocaleLowerCase("tr"), s = $("suz").value;
+  gorunen = liste.filter((v) => (!grup || v.grup === grup) && (!a || (v.ad + " " + v.id).toLocaleLowerCase("tr").includes(a)) && (!s || (s === "degisti" ? v.degisti : notu(v.id).durum === s)));
+  $("kartlar").replaceChildren(...gorunen.map((v) => v.kart));
+  $("durum").textContent = gorunen.length ? `${gorunen.length} asset. Birine dokun, yorumunu yaz.` : "Bu süzgece uyan asset yok.";
+}
+
+function durumlariYaz() { document.querySelectorAll("[data-durum]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.durum === notu(acik.id).durum)); }
+function ac(v) {
+  bosalt(); acik = v;
+  $("ad").textContent = v.ad; $("kod").textContent = v.id; $("metin").value = notu(v.id).metin; durumlariYaz(); yaziDurumu();
+  const i = gorunen.indexOf(v); $("sayi").textContent = `${i + 1} / ${gorunen.length}`; $("once").disabled = i < 1; $("sonra").disabled = i < 0 || i >= gorunen.length - 1;
+  if (!$("pencere").open) $("pencere").showModal();
+  const genis = v.kutu && v.kutu[2] - v.kutu[0] > 300, ikili = v.degisti && v.canli && v.yeni, taraf = ikili ? [[v.canli, "Şu anki"], [v.yeni, "Fable'ın yeni hâli"]] : [[v.yeni || v.canli, v.degisti ? "Fable'ın yeni asseti" : "Asset"]];
+  $("cift").className = "cift" + (ikili && !genis ? "" : " tek") + (genis ? " genis" : "");
+  $("cift").replaceChildren();
+  const cizilen = taraf.map(([kare, ad]) => {
+    const d = document.createElement("div"), h = document.createElement("h3"), k = document.createElement("div"); h.textContent = ad; k.className = "kutu"; d.append(h, k); $("cift").append(d);
+    if (!kare) { k.textContent = "Çizilemedi: " + v.hata; return null; }
+    return { kare, k };
+  });
+  const l = cizilen.filter(Boolean).map(({ kare, k }) => { const c = kirp(sabitRastgele(() => kare(AN)), v.kutu); boyutla(c, k.clientWidth - 16, genis ? 2000 : 340); k.append(c); return { kare, c }; });
+  cancelAnimationFrame(dongu);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let son = 0; const bas = performance.now();
+  const don = (t) => { dongu = requestAnimationFrame(don); if (t - son < 100) return; son = t; for (const { kare, c } of l) kirp(kare(AN + t - bas), v.kutu, c); };
+  dongu = requestAnimationFrame(don);
+}
+const git = (n) => { const v = gorunen[gorunen.indexOf(acik) + n]; if (v) ac(v); };
+
+$("metin").oninput = (e) => degistir({ metin: e.target.value, durum: e.target.value.trim() && notu(acik.id).durum === "bakilmadi" ? "duzelt" : notu(acik.id).durum });
+document.querySelectorAll("[data-durum]").forEach((b) => (b.onclick = () => degistir({ durum: b.dataset.durum })));
+$("once").onclick = () => git(-1); $("sonra").onclick = () => git(1); $("kapat").onclick = () => $("pencere").close();
+$("pencere").onclose = () => { cancelAnimationFrame(dongu); bosalt(); goster(); };
+$("pencere").onkeydown = (e) => { if (e.target === $("metin")) return; if (e.key === "ArrowLeft") git(-1); if (e.key === "ArrowRight") git(1); };
+$("ara").oninput = $("suz").onchange = goster;
+addEventListener("pagehide", () => bosalt(true));
+$("kopyala").onclick = async () => {
+  const l = liste.filter((v) => notu(v.id).durum === "duzelt");
+  if (!l.length) return ($("durum").textContent = "Düzelt işaretli asset yok.");
+  const metin = `Sindicate asset yorumlarım (${kopyaYolu} kopyası için, köşeli parantez içi asset kodu):\n\n` + l.map((v) => `- [${v.id}] ${v.ad}: ${notu(v.id).metin.trim() || "düzeltilsin"}`).join("\n");
+  try { await navigator.clipboard.writeText(metin); $("durum").textContent = `${l.length} yorum kopyalandı. Fable oturumuna yapıştırabilirsin.`; } catch { $("durum").textContent = "Kopyalanamadı. Sayfaya bir kez tıklayıp yeniden dene."; }
+};
+
+try {
+  const r = await fetch("/notlar", { headers: { "X-Kontrol": "1" } });
+  if (!r.ok) throw new Error("yorumlar okunamadı (" + r.status + ")");
+  const v = await r.json(); notlar = v.notlar; kopyaYolu = v.kopyaYolu;
+  const [canli, yeni] = await Promise.all([yukle("canli"), v.kopya ? yukle("yeni") : null]), hepsi = new Map();
+  let izleyenler = [], izlemeHatasi = null;
+  try { izleyenler = await Promise.all([izleyiciKur("canli", canli), ...(yeni ? [izleyiciKur("yeni", yeni)] : [])]); } catch (e) { izlemeHatasi = e; console.error(e); }
+  if (!yeni) $("suz").querySelector("[value=degisti]").remove();
+  for (const [ad, M] of [["yeni", yeni], ["canli", canli]]) if (M) for (const a of assetler(M)) { if (!hepsi.has(a.id)) hepsi.set(a.id, { ...a }); hepsi.get(a.id)[ad + "Kur"] = a.kur; }
+  liste = [...hepsi.values()].sort((a, b) => Object.keys(GRUP).indexOf(a.grup) - Object.keys(GRUP).indexOf(b.grup));
+  for (const a of liste) {
+    const kare = {};
+    for (const z of izleyenler) z.acik = a.grup !== "genel";
+    for (const ad of ["canli", "yeni"]) if (a[ad + "Kur"]) try { sabitRastgele(() => { a[ad] = a[ad + "Kur"](); kare[ad] = a[ad](AN); }); } catch (e) { a[ad] = null; a.hata = e.message; console.error(a.id, ad, e); }
+    const l = Object.values(kare).filter(Boolean);
+    a.degisti = !!kare.yeni && (!kare.canli || !ayni(kare.canli, kare.yeni));
+    if (l.length) { const s = l.map(sinir), W = Math.max(...l.map((c) => c.width)), H = Math.max(...l.map((c) => c.height)); a.kutu = [Math.max(0, Math.min(...s.map((k) => k[0])) - 4), Math.max(0, Math.min(...s.map((k) => k[1])) - 4), Math.min(W, Math.max(...s.map((k) => k[2])) + 4), Math.min(H, Math.max(...s.map((k) => k[3])) + 4)]; a.resim = kirp(kare.yeni || kare.canli, a.kutu); }
+    kartYap(a);
+  }
+  for (const z of izleyenler) z.acik = false;
+  menu(); goster(); eksikYaz(izleyenler, izlemeHatasi);
+} catch (e) { console.error(e); $("durum").textContent = "Katalog açılamadı: " + e.message; $("durum").classList.add("hata"); }
+</script>
+</html>
