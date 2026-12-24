@@ -24,7 +24,7 @@ const bolKelime = (k, en) => {
   return [k.slice(0, n) + "-", ...bolKelime(k.slice(n), en)];
 };
 const calisir = (o) => o.durum === "calisiyor" || o.durum === "arkada";
-const SIRA = { calisiyor: 0, arkada: 1, bekliyor: 2, bitti: 2, bosta: 2 }, ORTA = 546, LAMBA = [[119, 379, 1], [314, 377, -1], [418, 103, -1], [418, 268, -1]];
+const SIRA = { calisiyor: 0, arkada: 1, bekliyor: 2, bitti: 2, bosta: 2 }, ORTA = 546, LAMBA = [[118, 379, 0], [378, 377, 0], [418, 100, 0, true], [418, 268, -1]];
 
 export function sure(ms) {
   const d = Math.floor(ms / 60000);
@@ -110,18 +110,18 @@ export class Sahne extends Sokak {
     }
 
     this.su(40, 398, 26, "#ff8040"); this.su(130, 418, 22, "#ffb040"); this.su(268, 396, 24, "#ff8a3c"); this.su(360, 414, 20, "#ff58c8"); this.su(412, 180, 14, "#58a0ff"); this.su(400, 40, 12, "#58e890");
-    LAMBA.forEach(([x, y, yon]) => this.lamba(x, y, yon));
-    [[424, -8, 5], [420, 196, 6], [420, 330, 7], [-112, 374, 8]].forEach(([x, y, n]) => this.agac(x, y, n));
+    LAMBA.forEach((l) => this.lamba(...l));
+    [[424, -8, 5], [420, 196, 6], [428, 296, 7], [-112, 374, 8]].forEach(([x, y, n]) => this.agac(x, y, n));
     [[60, 446, 9], [160, 446, 10], [262, 446, 11], [362, 446, 12], [462, 446, 13]].forEach(([x, y, n]) => this.agac(x, y, n));
-    this.gazete(384, 354); this.posta(404, 346); this.hidrant(334, 378); this.cop(270, 352); this.bank(404, 300); this.bisiklet(300, 440, "#ff5048"); this.cayMasasi(406, 232); this.trafik(203, 379); this.durak(192, 436); this.logar(300, 404); if (!this.arsalar.D) this.logar(226, 220); this.arsalar.D ? this.kedi(384, 344, 24) : this.kedi(300, 300, 0); if (this.arsalar.C) this.menuTahtasi(-12, 352); this.cayMasasi(-57, 352); this.bitki("egrelti", 398, 10, 0, 0);
-    if (this.arsalar.B) for (let i = 0; i < 4; i++) this.esya(394, 14 + i * 12, 0, 7, 7, 14, (k) => { const [a, b] = P(398, 18 + i * 12); konturlu(k, (q) => silindir(q, a, b - 1, 4, 5, ["#d0dcec", "#8c98b0", "#586480"], "#2c3448")); for (let j = 0; j < 7; j++) { kutu(k, a - 4 + j * 1.4, b - 12 + (j % 3), 1, 6, "#309048"); kutu(k, a - 4 + j * 1.4, b - 13 + (j % 3), 2, 2, [["#ff5890", "#ffc0d8"], ["#ffd840", "#fff0a0"], ["#c070ff", "#e8c8ff"], ["#ff8038", "#ffd0a0"]][i][j % 2]); } });
+    this.gazete(384, 354); this.posta(424, 352); this.hidrant(334, 378); this.cop(268, 350); this.bank(400, 304); this.bisiklet(300, 440, "#ff5048"); this.cayMasasi(406, 232); this.trafik(244, 381); this.durak(184, 436); this.logar(300, 404); if (!this.arsalar.D) this.logar(226, 220); this.arsalar.D ? this.kedi(398, 362, 33) : this.kedi(300, 300, 0); if (this.arsalar.C) this.menuTahtasi(-6, 350); this.cayMasasi(-92, 360); this.bitki("egrelti", 398, -10, 0, 0);
+    if (this.arsalar.B) for (let i = 0; i < 3; i++) this.esya(394, 14 + i * 10, 0, 7, 7, 14, (k) => { const [a, b] = P(398, 18 + i * 10); konturlu(k, (q) => silindir(q, a, b - 1, 4, 5, ["#d0dcec", "#8c98b0", "#586480"], "#2c3448")); for (let j = 0; j < 7; j++) { kutu(k, a - 4 + j * 1.4, b - 12 + (j % 3), 1, 6, "#309048"); kutu(k, a - 4 + j * 1.4, b - 13 + (j % 3), 2, 2, [["#ff5890", "#ffc0d8"], ["#ffd840", "#fff0a0"], ["#c070ff", "#e8c8ff"], ["#ff8038", "#ffd0a0"]][i][j % 2]); } });
 
     this.oda = sunucuOdasi(this);
     const SERI = [[["#ffc820", "taksi"], 1, 0.075, 409, 0], [["#e84038", ""], 1, 0.095, 409, 520], [["#5060f0", ""], -1, 0.07, 388, 260], [["#e8e8f8", "van"], -1, 0.06, 388, 800]], TUR = W + 420;
     SERI.forEach(([t0, yon, hiz, y, bas]) => { const c = this.araba(t0, yon), yer = (t) => { const u = (bas + t * hiz) % TUR; return yon > 0 ? u - TUR / 2 + 200 : TUR / 2 + 200 - u; }; this.canli.push({ s: (t) => P.derin(yer(t) + 18, y + 8), ciz: (k, t) => { const [a, b] = P(yer(t), y); k.drawImage(c, a - 40, b - 40); } }); });
   }
 
-  kuyruk(i) { const s = i % 12; return s < 6 ? [-60 + s * 44, 371, 0] : s < 8 ? [282 + (s - 6) * 44, 366, 0] : [225, 342 - (s - 8) * 44, 0]; }
+  kuyruk(i) { const s = i % 12; return [...(s < 6 ? [-48 + s * 44, 371] : [[216, 371], [260, 373], [348, 373], [214, 334], [310, 374], [462, 373]][s - 6]), 0]; }
 
   yazi(o, govde, ek = 0) {
     const en = (govde ? EN : DAR) + ek - 8, kelime = temizle(o.ad.replace(/ *\(.*?\)/g, "")).split(" ").flatMap((k) => bolKelime(k, en));

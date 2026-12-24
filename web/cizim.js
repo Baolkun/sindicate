@@ -136,8 +136,8 @@ function adimla(p, kos) {
 function cizKisi(b, arka, poz, kare) {
   let kay = 0;
   const c = tuval(28, 33), g = c.getContext("2d"), r = (x, y, w, h, k) => kutu(g, x + 6 + kay, y + 4, w, h, k);
-  const [t, tk] = b.ten, [s, sk, sa] = b.takim, h = b.sac, hk = koyult(h, 0.65), ha = koyult(h, 1.35), otur = poz === "otur" || poz === "uyu", kos = poz === "kos", yuru = poz === "yuru" || kos;
-  const o = otur ? 6 + (poz === "uyu" ? 1 + (kare % 2) : 0) : yuru ? (kos ? [0, -1, -2, -1][kare % 4] : [0, 0, -1, -1][kare % 4]) : 0;
+  const [t, tk] = b.ten, [s, sk, sa] = b.takim, h = b.sac, hk = koyult(h, 0.65), ha = koyult(h, 1.35), otur = poz === "otur" || poz === "uyu", tabure = poz === "tabure" || poz === "tabureis", calis = poz === "otur" || poz === "is" || poz === "tabureis", kos = poz === "kos", yuru = poz === "yuru" || kos;
+  const o = otur ? 6 + (poz === "uyu" ? 1 + (kare % 2) : 0) : tabure ? 3 : yuru ? (kos ? [0, -1, -2, -1][kare % 4] : [0, 0, -1, -1][kare % 4]) : 0;
   const v = arka ? -1 : 1, yakin = adimla(kare / 8, kos), uzak = adimla((kare / 8 + 0.5) % 1, kos);
   const kol = (x, w, f, renk, el) => {
     const a = -f * (kos ? 0.6 : 0.75);
@@ -155,18 +155,24 @@ function cizKisi(b, arka, poz, kare) {
     kay = kos ? 1 : 0; if (arka) kol(4, 1, uzak.f, sa, t); else kol(12, 1, uzak.f, sk, tk); kay = 0;
     bacak(arka ? 6 : 9, uzak, sk, "#44281a", -1); bacak(arka ? 9 : 6, yakin, s, "#5a3420", 0);
     kay = kos ? 1 : 0;
-  } else if (!otur) {
+  } else if (tabure && arka) {
+    r(9, 19, 2, 3, sk); r(6, 19, 2, 3, s); r(9, 22, 2, 2, "#44281a"); r(6, 22, 2, 2, "#5a3420");
+  } else if (!otur && !tabure) {
     r(9, 15, 2, 7, sk); r(6, 15, 2, 7, s);
     [[9, "#44281a"], [6, "#5a3420"]].forEach(([x, ay]) => { r(x, 22, 3, 1, ay); r(x, 23, 3, 1, "#2c1810"); });
   }
   r(5, 8 + o, 7, 8, s); r(11, 9 + o, 1, 7, sk); r(5, 8 + o, 2, 1, sa);
   if (arka) r(8, 10 + o, 1, 6, sk);
-  else { r(8, 8 + o, 3, 1, "#ffffff"); r(8, 9 + o, 2, 1, "#ffffff"); r(9, 8 + o, 1, 5, b.kravat); r(7, 9 + o, 1, 3, sa); }
+  else { r(8, 8 + o, 3, 1, "#ffffff"); r(8, 9 + o, 2, 1, "#ffffff"); r(9, 8 + o, 1, 5, b.kravat); r(7, 9 + o, 1, 3, sa); if (b.onluk) { r(7, 9 + o, 1, 2, b.onluk); r(10, 9 + o, 1, 2, b.onluk); r(6, 11 + o, 5, 5, b.onluk); r(6, 11 + o, 1, 5, karis(b.onluk, "#ffffff", 0.35)); } }
   if (poz === "kagit" && !arka) { r(4, 9 + o, 2, 4, sa); r(8, 10 + o, 6, 6, "#fff4dc"); r(9, 11 + o, 3, 1, b.kravat); r(9, 13 + o, 4, 1, "#8a8494"); r(5, 12 + o, 3, 2, s); r(8, 12 + o, 1, 2, t); r(13, 12 + o, 1, 2, tk); }
-  else if (poz === "otur") { const d = kare % 2; r(4, 9 + o, 2, 4, sa); r(5, 13 + o - d, 5, 2, s); r(10, 13 + o - d, 2, 1, t); r(11, 11 + o + d, 2, 2, sk); r(12, 13 + o + d, 2, 1, tk); }
+  else if (calis) { const d = kare % 2; r(4, 9 + o, 2, 4, sa); r(5, 13 + o - d, 5, 2, s); r(10, 13 + o - d, 2, 1, t); r(11, 11 + o + d, 2, 2, sk); r(12, 13 + o + d, 2, 1, tk); }
   else if (poz === "uyu") { r(4, 9 + o, 2, 6, sa); r(12, 9 + o, 1, 6, sk); }
   else if (yuru) { if (arka) kol(11, 2, yakin.f, sk, tk); else kol(4, 2, yakin.f, sa, t); if (kos) { r(4, 15 + o, 1, 1, sk); if (!arka) r(8, 12 + o, 1, 1, b.kravat); } }
   else { r(4, 9 + o, 2, 6, sa); r(4, 15 + o, 2, 1, t); r(12, 9 + o, 1, 6, sk); r(12, 15 + o, 1, 1, tk); }
+  if (tabure && !arka) {
+    r(9, 17, 5, 2, sk); r(12, 19, 2, 3, sk); r(12, 22, 3, 1, "#44281a"); r(12, 23, 3, 1, "#2c1810");
+    r(6, 18, 5, 2, s); r(6, 18, 4, 1, sa); r(9, 20, 2, 2, s); r(9, 22, 3, 1, "#5a3420"); r(9, 23, 3, 1, "#2c1810");
+  }
   const y = o;
   r(6, 7 + y, 5, 1, tk); r(5, 2 + y, 7, 5, t);
   if (arka) { r(5, 2 + y, 7, 4, h); r(6, 6 + y, 5, 1, hk); r(11, 3 + y, 1, 3, hk); r(12, 4 + y, 1, 1, tk); }

@@ -51,7 +51,7 @@ export class Sokak extends Esya {
     const orta = e ? [b + w / 2, sabit + 9, 0] : [sabit + 9, b + w / 2, 0]; this.isik(...orta, 44, karis(ana, "#ffb850", 0.7), 0.55);
     yuzey(g, P, ...(e ? [b + w / 2 - 9, sabit + 2, 0, 18, 6] : [sabit + 2, b + w / 2 - 9, 0, 6, 18]), koyult(ana, 0.45)); yuzey(g, P, ...(e ? [b + w / 2 - 8, sabit + 3, 0, 16, 4] : [sabit + 3, b + w / 2 - 8, 0, 4, 16]), koyult(ana, 0.7));
     const q = (u, v, z) => (e ? P(b + u, sabit + v, z) : P(sabit + v, b + u, z));
-    if (kepenk) this.esya(b, sabit, h - 4, w, 3, 4, (k) => { blok(k, P, b, sabit, h - 3, w, 3, 3, ["#c8ccdc", "#8890a8", "#586078"], "#f0f4ff"); for (let i = 0; i < w - 3; i += 6) duvarX(k, P, b + i, 3, sabit + 3, h - 3, 1, i % 12 ? "#20202c" : "#ffd040"); }, { golge: 0, one: -5 });
+    if (kepenk) this.esya(b, sabit, h - 3, w, 2, 3, (k) => { blok(k, P, b, sabit, h - 2, w, 2, 2, ["#c8ccdc", "#8890a8", "#586078"], "#f0f4ff"); for (let i = 0; i < w - 3; i += 6) duvarX(k, P, b + i, 3, sabit + 2, h - 2, 1, i % 12 ? "#20202c" : "#ffd040"); }, { golge: 0, one: -5 });
     else this.esya(...(e ? [b, sabit, h - 8, w, 5] : [sabit, b, h - 8, 5, w]), 8, (k) => {
       const n = Math.round(w / 6), a = w / n;
       cokgen(k, [q(-1, 0, h), q(w + 1, 0, h), q(w + 1, 5, h - 3), q(-1, 5, h - 3)], S);
@@ -73,15 +73,15 @@ export class Sokak extends Esya {
     this.esya(x + w, y, 0, 1, uz, z1 + 12, (g, P) => { const u = P(x + w, y, z1 + 11), v = P(x + w, y + uz, 13); cizgi(g, u, v, "#e8e8f8"); cizgi(g, [u[0], u[1] + 1], [v[0], v[1] + 1], "#606078"); for (let i = 0; i <= 3; i++) cizgi(g, P(x + w, y + (uz * i) / 3, z1 * (1 - i / 3) + 11 + i * 0.6), P(x + w, y + (uz * i) / 3, z1 * (1 - i / 3)), "#a0a0b8"); }, { golge: 0, one: 2 });
   }
 
-  lamba(x, y, yon = 1) {
-    const P = this.P, [a, b] = P(x, y), kol = (n, z) => (yon > 0 ? P(x + n, y, z) : P(x, y + n, z)), [u, v] = kol(11, 0); this.isik(...(yon > 0 ? [x + 11, y] : [x, y + 11]), 0, 46, "#e0a850", 0.55);
+  lamba(x, y, yon = 1, afis) {
+    const P = this.P, [a, b] = P(x, y), kol = (n, z) => (yon > 0 ? P(x + n, y, z) : yon < 0 ? P(x, y + n, z) : P(x, y, z)), [u, v] = kol(11, 0); this.isik(...(yon > 0 ? [x + 11, y] : yon < 0 ? [x, y + 11] : [x, y + 4]), 0, 46, "#e0a850", 0.55);
     this.esya(x - 2, y - 2, 0, 4, 4, 58, (g) => {
       g.globalAlpha = 0.1; for (let j = 0; j < 50; j++) kutu(g, u - 3 - j * 0.3, v - 51 + j, 7 + j * 0.6, 1, "#ffe8a8"); g.globalAlpha = 0.12; for (let j = 0; j < 50; j++) kutu(g, u - 2 - j * 0.14, v - 51 + j, 5 + j * 0.28, 1, "#fff4d0"); g.globalAlpha = 1;
       konturlu(g, (k) => {
         silindir(k, a, b, 3, 4, ["#8888a0", "#5c5c74", "#38384c"], "#a8a8c0"); silindir(k, a, b - 4, 2, 2, ["#8888a0", "#5c5c74", "#38384c"], "#a8a8c0"); kutu(k, a - 1, b - 55, 1, 50, "#a8a8c0"); kutu(k, a, b - 55, 1, 50, "#58586c"); for (const h of [24, 40]) { kutu(k, a - 2, b - h, 4, 2, "#8888a4"); kutu(k, a + 1, b - h, 1, 2, "#50506a"); }
         cizgi(k, [a, b - 55], kol(7, 55), "#a8a8c0"); cizgi(k, [a, b - 54], kol(7, 54), "#58586c");
-        const B = (z, h, e, r) => (yon > 0 ? blok(k, P, x + 7 - e, y - 2 - e, z, 8 + 2 * e, 4 + 2 * e, h, r, null, null) : blok(k, P, x - 2 - e, y + 7 - e, z, 4 + 2 * e, 8 + 2 * e, h, r, null, null)); B(51, 1, 0, ["#fff8d0", "#fff8d0", "#ffe090"]); B(52, 2, 0.5, ["#9c9cb8", "#6c6c88", "#484860"]);
-        if (yon > 0) { blok(k, P, x - 9, y, 28, 8, 1, 12, uc("#e03860"), null, null); duvarX(k, P, x - 8, 6, y + 1, 36, 1, "#ffffff"); duvarX(k, P, x - 7, 4, y + 1, 30, 4, "#ffd040"); }
+        const B = (z, h, e, r) => (yon > 0 ? blok(k, P, x + 7 - e, y - 2 - e, z, 8 + 2 * e, 4 + 2 * e, h, r, null, null) : yon < 0 ? blok(k, P, x - 2 - e, y + 7 - e, z, 4 + 2 * e, 8 + 2 * e, h, r, null, null) : blok(k, P, x - 3 - e, y - 3 - e, z, 6 + 2 * e, 6 + 2 * e, h, r, null, null)); B(51, 1, 0, ["#fff8d0", "#fff8d0", "#ffe090"]); B(52, 2, 0.5, ["#9c9cb8", "#6c6c88", "#484860"]);
+        if (afis) { blok(k, P, x - 9, y, 28, 8, 1, 12, uc("#e03860"), null, null); duvarX(k, P, x - 8, 6, y + 1, 36, 1, "#ffffff"); duvarX(k, P, x - 7, 4, y + 1, 30, 4, "#ffd040"); }
       });
     }, { pay: 24 });
   }
