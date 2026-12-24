@@ -26,7 +26,7 @@ const bolKelime = (k, en) => {
   return [k.slice(0, n) + "-", ...bolKelime(k.slice(n), en)];
 };
 const calisir = (o) => o.durum === "calisiyor" || o.durum === "arkada";
-const SIRA = { calisiyor: 0, arkada: 1, bekliyor: 2, bitti: 2, bosta: 2 }, ORTA = 546, LAMBA = [[118, 379, 0], [378, 377, 0], [418, 100, 0, true], [418, 268, -1]];
+const SIRA = { calisiyor: 0, arkada: 1, bekliyor: 2, bitti: 2, bosta: 2 }, ORTA = 546, LAMBA = [[118, 379, 0], [383, 382, 0], [418, 100, 0, true], [418, 268, -1]];
 
 export function sure(ms) {
   const d = Math.floor(ms / 60000);
