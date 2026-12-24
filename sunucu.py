@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from islem import canli_tur, hareket_metni, hareketler, islem, komut_turu, maske, plan_guncelle, sikistir, son_satirlar, tarayici_mi
+from limit import IZ, Limit
 from notlar import Notlar
 
 EV = os.path.expanduser("~")
@@ -446,7 +447,7 @@ class Okuyucu:
         canlilar = {}
         for yol in glob.glob(os.path.join(KAYIT, "*.json")):
             k = json_oku(yol)
-            if k and "claude" in komut.get(k.get("pid"), ""):
+            if k and "claude" in komut.get(k.get("pid"), "") and IZ not in komut[k["pid"]]:
                 canlilar[k.get("hostSessionId") or k["sessionId"]] = k
         self.okunan.clear()
         kayitlar = {d["sessionId"]: d for d in self.masaustu() if d.get("sessionId")}
@@ -689,6 +690,8 @@ class Istek(BaseHTTPRequestHandler):
             except OSError:
                 return self.send_error(500)
             return self.ver(b"{}", "application/json")
+        if self.path == "/limit":
+            return self.ver(b"{}", "application/json") if LIMIT.gir() else self.send_error(409)
         if self.path not in ("/arsiv", "/gorev"):
             return self.send_error(404)
         try:
@@ -706,7 +709,7 @@ class Istek(BaseHTTPRequestHandler):
         if self.yabanci():
             return self.send_error(403)
         yol = self.path.split("?")[0]
-        if yol in ("/durum", "/ekran", "/bolumler", "/notlar", "/not") and self.yetkisiz():
+        if yol in ("/durum", "/ekran", "/bolumler", "/notlar", "/not", "/limit") and self.yetkisiz():
             return self.send_error(403)
         if yol == "/durum":
             return self.ver(json.dumps(ARSIVCI.ayir(OKUYUCU.durum()), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
@@ -721,6 +724,8 @@ class Istek(BaseHTTPRequestHandler):
             return self.ver(json.dumps({"ayar": a if ayar_uygun(a) else None, "klasorler": KLASORLER.ver(OKUYUCU.durum()["oturumlar"])}, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol == "/notlar":
             return self.ver(json.dumps(NOTLAR.ver(), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
+        if yol == "/limit":
+            return self.ver(json.dumps(LIMIT.ver(), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol == "/not":
             metin = NOTLAR.oku((parse_qs(urlsplit(self.path).query).get("yol") or [""])[0])
             return self.send_error(404) if metin is None else self.ver(metin.encode("utf-8", "replace"), "text/plain")
@@ -743,12 +748,14 @@ class Istek(BaseHTTPRequestHandler):
         pass
 
 
+LIMIT = Limit()
 NOTLAR = Notlar()
 KLASORLER = Klasorler()
 
 
 def ebeveyn_bekle():
     sys.stdin.read()
+    LIMIT.birak()
     os._exit(0)
 
 

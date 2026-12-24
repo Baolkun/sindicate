@@ -12,6 +12,7 @@ A Mac app that shows your Claude Code sessions as people working in a pixel art 
 - **Furniture from folder names.** Rooms are furnished by what your folders are called: a folder with `weather` in its name brings a globe, `music` a guitar, `shop` a shopping cart.
 - **Arrange the rooms.** The armchair button opens a grid in every room. Drag desks, furniture and plants to a new spot or another room, drag new pieces in from the list, turn a desk with `R`, remove a piece with `Delete`. The way to the door stays free. **Done** saves it, **Reset room** brings the automatic room back.
 - **Server room.** If you use Obsidian, your notes spin in the middle of the room. Click the room to open a map of your notes.
+- **Usage limits.** Three glass tanks on the street fill up as you use your Claude plan: the 5-hour limit, the weekly limit and the weekly limit of a model. They turn yellow at 70% and red at 90%. Click them to see when each limit resets.
 - **The line.** Finished work comes to you one by one. Press "OK" and the next one steps up. You can also answer a session right there.
 - **Monitor.** Watch a video while you work. It pauses when a session needs you.
 
@@ -66,12 +67,13 @@ To open one of them, choose Go > Go to Folder in Finder and paste the path. Your
 | --- | --- |
 | The app says "Apple's developer tools are needed" | Click Install and wait. If you closed Apple's window, quit Sindicate and open it again. |
 | Send keeps asking for Accessibility although it is on | This can happen after an update. In System Settings > Privacy & Security > Accessibility, remove Sindicate with the minus button, then press Send again and allow it. |
+| The limit tanks show a question mark | Click them and press Connect. Claude opens its own sign-in page in your browser, once. The sign-in is kept by Claude's own command line tool, Sindicate only asks that tool for the numbers. |
 | The server room has no notes | Open your vault in Obsidian once. If it is in Desktop or Documents, also allow Sindicate in System Settings > Privacy & Security > Files & Folders. |
 | The Chrome video does not pause by itself | In Chrome's menu bar, turn on View > Developer > Allow JavaScript from Apple Events. Any app you gave Automation permission for Chrome can then run commands in your pages, so turn it off when you do not need it. |
 
 ## Privacy
 
-Your sessions and notes never leave your Mac. The app only reads the session records in `~/.claude` and your Obsidian notes, it does not change them. It keeps its own settings in `~/Library/Application Support/Kontrol Merkezi/`. The server only listens on `127.0.0.1` and gives data only to the app itself, which gets a new secret key on every start.
+Your sessions and notes never leave your Mac. The usage limits come from Claude's own command line tool, which asks Anthropic for them every few minutes. This uses no tokens. The app only reads the session records in `~/.claude` and your Obsidian notes, it does not change them. It keeps its own settings in `~/Library/Application Support/Kontrol Merkezi/`. The server only listens on `127.0.0.1` and gives data only to the app itself, which gets a new secret key on every start.
 
 ## Build it yourself
 

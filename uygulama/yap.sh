@@ -10,7 +10,7 @@ mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
 for M in arm64 x86_64; do swiftc -O -target "$M-apple-macos14.0" uygulama/main.swift uygulama/gonder.swift uygulama/televizyon.swift uygulama/krom.swift -o "$G/$M" & done
 wait
 lipo -create "$G/arm64" "$G/x86_64" -output "$A/Contents/MacOS/Sindicate"
-cp uygulama/krom.js sunucu.py islem.py notlar.py "$A/Contents/Resources/"
+cp uygulama/krom.js sunucu.py islem.py limit.py notlar.py "$A/Contents/Resources/"
 cp -R web "$A/Contents/Resources/web"
 [ -f uygulama/simge.icns ] && cp uygulama/simge.icns "$A/Contents/Resources/"
 cat > "$A/Contents/Info.plist" <<'P'
@@ -22,8 +22,8 @@ cat > "$A/Contents/Info.plist" <<'P'
 <key>CFBundleExecutable</key><string>Sindicate</string>
 <key>CFBundleIconFile</key><string>simge</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.5</string>
-<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleShortVersionString</key><string>1.6</string>
+<key>CFBundleVersion</key><string>7</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSAppleEventsUsageDescription</key><string>To pause and play Chrome videos on the monitor.</string>
 <key>NSHighResolutionCapable</key><true/>
