@@ -176,6 +176,15 @@ html, body { height: 100%; overflow: hidden; background: #08060f; font: 14px/1.5
 #tv .yaniyor { animation: sonus .34s steps(9) reverse both; }
 @keyframes sonus { 60% { transform: scale(1, .012); filter: brightness(3); } 100% { transform: scale(.01, .006); filter: brightness(4); } }
 body[data-tv=buyuk] #kart { visibility: hidden; }
+#duzen { flex-direction: column; z-index: 2; }
+body:has(#duzen:not([hidden])) #kart { visibility: hidden; }
+#duzen.saydam { opacity: .2; }
+#duzen header { background: var(--r); color: #120c1c; padding: calc(2 * var(--p)) calc(8 * var(--p)); border-bottom: var(--p) solid #000; box-shadow: inset 0 var(--p) 0 color-mix(in srgb, var(--r) 45%, #fff), inset 0 calc(-1 * var(--p)) 0 color-mix(in srgb, var(--r) 65%, #000); }
+#duzen .durum { padding: calc(3 * var(--p)) calc(8 * var(--p)); color: #c4b8ec; background: #0e0922; border-bottom: var(--p) solid #000; }
+#duzen .raf { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: calc(2 * var(--p)); padding: calc(4 * var(--p)); user-select: none; -webkit-user-select: none; }
+#duzen .raf button { --z: #221a44; --i: #40366c; display: grid; place-items: end center; flex: 1 0 auto; min-width: calc(34 * var(--p)); padding: calc(4 * var(--p)); cursor: grab; touch-action: none; }
+#duzen .raf button:hover { --z: #40366c; }
+#duzen .raf canvas { width: calc(var(--w) * var(--p)); height: calc(var(--h) * var(--p)); }
 #kurulum { --r: #a888ff; right: 16px; width: min(calc(306 * var(--p)), calc(100% - 32px)); flex-direction: column; z-index: 4; }
 :is(#kurulum, #alim) > header { background: var(--r); color: #120c1c; padding: calc(3 * var(--p)) calc(8 * var(--p)); border-bottom: var(--p) solid #000; box-shadow: inset 0 var(--p) 0 #ddd0ff, inset 0 calc(-1 * var(--p)) 0 #6c50b8; }
 #kurulum .m { flex: 1; min-height: 0; padding: calc(6 * var(--p)) calc(7 * var(--p)); white-space: normal; }
@@ -260,7 +269,7 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
 <canvas id="yazi" aria-hidden="true"></canvas>
 <div id="dugmeler"></div>
 <button id="oda" class="gizli">Server room: open the note map</button>
-<div id="sesler"><button id="muzik"></button><button id="efekt"></button><button id="uzak" aria-label="Zoom out"></button><button id="yakin" aria-label="Zoom in"></button><button id="monitor" aria-label="Monitor: watch a video" hidden></button><button id="kur" aria-label="Edit departments"></button><button id="ise" aria-label="Hire: start a session"></button><button id="yardim" aria-label="Show the tour"></button><button id="kahve" aria-label="Support Sindicate" hidden></button><button id="tam" aria-label="Full screen"></button><button id="arsiv" hidden></button></div>
+<div id="sesler"><button id="muzik"></button><button id="efekt"></button><button id="uzak" aria-label="Zoom out"></button><button id="yakin" aria-label="Zoom in"></button><button id="monitor" aria-label="Monitor: watch a video" hidden></button><button id="kur" aria-label="Edit departments"></button><button id="duzenle" aria-label="Arrange the rooms"></button><button id="ise" aria-label="Hire: start a session"></button><button id="yardim" aria-label="Show the tour"></button><button id="kahve" aria-label="Support Sindicate" hidden></button><button id="tam" aria-label="Full screen"></button><button id="arsiv" hidden></button></div>
 <div id="sayac"></div>
 <canvas id="led" aria-hidden="true"></canvas>
 <section id="kart" class="cer bos">
@@ -271,6 +280,12 @@ body[data-tv=buyuk] #kart { visibility: hidden; }
     <form class="yaz" id="kyaz" hidden><canvas class="yol" aria-hidden="true" hidden></canvas><textarea name="metin" rows="1" maxlength="4000" aria-label="Message to the session" placeholder="Write to this session"></textarea><button>Send</button><p class="haber" role="status"></p></form>
     <footer><button id="tamam" class="ana">OK</button><button id="ac" aria-expanded="false">Expand</button><button id="karsiv">Archive</button><span id="kalan"></span></footer>
   </div>
+</section>
+<section id="duzen" class="cer" aria-label="Arrange the rooms" hidden>
+  <header class="ad"></header>
+  <p class="durum" role="status"></p>
+  <div class="m raf" role="group" aria-label="Pieces to add"></div>
+  <footer><button type="button" class="ana" id="dzbitti">Done</button><button type="button" id="dzvazgec">Cancel</button><button type="button" id="dzcevir">Turn</button><button type="button" id="dzkaldir">Remove</button><button type="button" id="dzsifirla">Reset room</button></footer>
 </section>
 <section id="tv" class="cer" aria-label="Monitor" hidden>
   <canvas class="kasa" aria-hidden="true"></canvas>

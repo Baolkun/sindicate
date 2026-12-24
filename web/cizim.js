@@ -8,6 +8,7 @@ export const zar = (t) => () => { t = (t + 0x6d2b79f5) | 0; let a = Math.imul(t 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 export const esik = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
 
+export const serme = (g, e) => (e.en ? g.drawImage(e.c, e.i, 0, e.en, e.c.height, e.x, e.y, e.en, e.c.height) : g.drawImage(e.c, e.x, e.y));
 export function izdusum(ox, oy, a, b) {
   const P = (x, y, z = 0) => [Math.round(ox + x * a[0] + y * b[0]), Math.round(oy + x * a[1] + y * b[1] - z)];
   P.a = a; P.b = b; P.derin = (x, y) => x * a[1] + y * b[1];

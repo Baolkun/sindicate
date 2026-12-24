@@ -532,6 +532,11 @@ def ayar_uygun(a):
     kisiler = a.get("kisiler", {})
     if not isinstance(kisiler, dict) or not all(metin(k, 128) and metin(v, 24) for k, v in kisiler.items()):
         return False
+    duzen = a.get("duzen", {})
+    if not isinstance(duzen, dict) or not all(metin(k, 24) and isinstance(l, list) and len(l) <= 200 for k, l in duzen.items()):
+        return False
+    if not all(isinstance(p, list) and len(p) == 4 and metin(p[0], 24) and all(type(n) is int and 0 <= n < 100 for n in p[1:]) for l in duzen.values() for p in l):
+        return False
     return len(set(kimler)) == len(kimler) and a.get("varsayilan") in kimler and all(metin(k, 255) and v in kimler for k, v in a["klasorler"].items())
 
 

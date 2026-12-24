@@ -4,7 +4,7 @@ import { yaz, genislik } from "./yazi.js";
 
 export const DESTEK = "";
 const X = 122, Y = 3, EN = 24, YUZ = 20, DIP = 3, PAY = 5;
-const GRUP = [["muzik", "efekt"], ["uzak", "yakin", "tam"], ["tv", "kur", "alim", "tur", "destek"], ["arsiv"]];
+const GRUP = [["muzik", "efekt"], ["uzak", "yakin", "tam"], ["tv", "kur", "duzen", "alim", "tur", "destek"], ["arsiv"]];
 const pencerede = () => !!window.webkit?.messageHandlers?.tv;
 
 export function tusYerleri(arsiv = 0) {
@@ -58,6 +58,13 @@ const SIMGE = {
     const bina = (x, y, w, h, c, p) => { r(x, y, w, h, c); r(x, y, w, 1, karis(c, "#ffffff", 0.6)); r(x + w - 2, y + 1, 2, h - 1, koyult(c, 0.6)); for (let j = y + 2; j < y + h - 1; j += 3) for (let i = x + 1; i < x + w - 3; i += 2) r(i, j, 1, 2, p); };
     bina(1, 5, 7, 11, "#40b8d8", "#fff4b0"); bina(7, 0, 7, 16, "#a888ff", "#ffd24a"); bina(0, 10, 6, 6, "#ff8a3c", "#fff4b0");
     for (let i = 0; i < 6; i++) { r(16 - i, 5 + i, 2, 2, "#ffd24a"); r(16 - i, 6 + i, 1, 1, "#fff4b0"); } r(16, 4, 2, 2, "#ff70a0"); r(9, 11, 2, 2, "#ffd8b0"); r(9, 12, 1, 1, "#1c1420");
+  },
+  duzen: (r) => {
+    const c = "#40f0e0", a = "#c8fffa", k = "#1c8c88";
+    for (const [x, y] of [[8, 0], [8, 14]]) r(x, y, 2, 2, c);
+    r(7, 1, 4, 1, c); r(6, 2, 6, 1, c); r(6, 13, 6, 1, k); r(7, 14, 4, 1, k);
+    r(0, 7, 1, 2, c); r(1, 6, 1, 4, c); r(2, 5, 1, 6, a); r(17, 7, 1, 2, c); r(16, 6, 1, 4, c); r(15, 5, 1, 6, k);
+    r(5, 4, 8, 6, "#ff8a3c"); r(5, 4, 8, 1, "#ffc890"); r(4, 7, 2, 4, "#ff8a3c"); r(12, 7, 2, 4, "#c85c18"); r(4, 7, 2, 1, "#ffc890"); r(12, 7, 2, 1, "#ffc890"); r(6, 8, 6, 2, "#ffb070"); r(6, 10, 6, 1, "#a84c14"); r(5, 11, 1, 1, "#5c3814"); r(12, 11, 1, 1, "#5c3814");
   },
   alim: (r) => {
     r(3, 1, 6, 3, "#6a5a9c"); r(4, 0, 4, 1, "#a898dc"); r(3, 3, 6, 1, "#ff48c8"); r(1, 4, 10, 1, "#a898dc"); r(3, 5, 6, 5, "#ffc8a0"); r(8, 5, 1, 5, "#e08450"); r(4, 6, 1, 1, "#1c0c0c"); r(7, 6, 1, 1, "#1c0c0c"); r(5, 8, 2, 1, "#a03c24");

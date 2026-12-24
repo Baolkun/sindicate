@@ -15,6 +15,12 @@ export function kameraCiz(g, P, x, y, z, arka) {
   });
 }
 
+const SERIT = 8;
+function seritler(P, x, y, w, d, x0, en, koy) {
+  const [ox] = P(x, y), s = P.derin(x, y);
+  for (let i = 0; i < en; i += SERIT) { const q = Math.max(-d, Math.min(w, x0 + i + SERIT / 2 - ox)); koy(i, Math.min(SERIT, en - i), s + Math.max(0, q) - q / 2, s + Math.min(w, d + q) - q / 2); }
+}
+
 export class Esya {
   esya(x, y, z, w, d, h, ciz, { golge = 1, one = 0, pay = 14 } = {}) {
     const P = this.P, k = [];
@@ -24,10 +30,16 @@ export class Esya {
     const x0 = Math.min(...k.map((p) => p[0])) - pay, y0 = Math.min(...k.map((p) => p[1])) - pay - 10, x1 = Math.max(...k.map((p) => p[0])) + pay, y1 = Math.max(...k.map((p) => p[1])) + 8;
     const c = tuval(x1 - x0, y1 - y0), g = c.getContext("2d");
     g.translate(-x0, -y0); ciz(g, P);
+    if (this.dilim) return seritler(P, x, y, w, d, x0, c.width, (i, en, arka, on) => this.sabit.push({ s: (arka + on) / 2 + one, c, x: x0 + i, y: y0, i, en }));
     this.sabit.push({ s: P.derin(x + w / 2, y + d / 2) + one, c, x: x0, y: y0 });
   }
   blok(x, y, z, w, d, h, renk, parlak, ek, sec) { this.esya(x, y, z, w, d, h, (g, P) => { blok(g, P, x, y, z, w, d, h, renk, parlak); if (ek) ek(g, P); }, sec); }
-  oynar(x, y, ciz, one = 0) { this.canli.push({ s: this.P.derin(x, y) + one, ciz }); }
+  oynar(x, y, ciz, one = 0) {
+    if (!this.taban) return this.canli.push({ s: this.P.derin(x, y) + one, ciz });
+    const { P } = this, [a, b, z, w, d] = this.taban, [ox, oy] = P(a, b, z), x0 = ox - d - 16, y0 = oy - 96, c = tuval(w + d + 32, 112 + (w + d) / 2), k = c.getContext("2d"); let son = null;
+    const kare = (t) => { if (t !== son) { son = t; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, c.width, c.height); k.translate(-x0, -y0); ciz(k, t); } return c; };
+    seritler(P, a, b, w, d, x0, c.width, (i, en, _, on) => this.canli.push({ s: on + 0.05, ciz: (g, t) => g.drawImage(kare(t), i, 0, en, c.height, x0 + i, y0, en, c.height) }));
+  }
   isik(x, y, z, r, renk, guc) { isik(this.zg, ...this.P(x, y, z), r, renk, guc); }
 
   bitki(tur, x, y, z = 0, n = 0) {
@@ -42,7 +54,7 @@ export class Esya {
   }
 
   masa(b, x, y, z, yon, yol) {
-    const n = (this.masalar[b] ||= []).length, h = karma(b + n * 7), yan = yon === "gd", P = this.P;
+    const n = this.bakis ?? (this.masalar[b] ||= []).length, h = karma(b + n * 7), yan = yon === "gd", P = this.P;
     const D = (u, v, w, d) => (yan ? [x + v, y + 36 - u - w, d, w] : [x + u, y + v, w, d]), L = (u, v) => (yan ? [x + v, y + 36 - u] : [x + u, y + v]);
     const bl = (g, u, v, zz, w, d, hh, r, p) => { const [a, c, e, f] = D(u, v, w, d); blok(g, P, a, c, z + zz, e, f, hh, r, p); };
     const yu = (g, u, v, zz, w, d, r) => { const [a, c, e, f] = D(u, v, w, d); yuzey(g, P, a, c, z + zz, e, f, r); };
@@ -58,7 +70,7 @@ export class Esya {
       on(g, 14, 9, 27, 0, 10, "#30120a"); on(g, 14, 9, 27, 0, 2, "#48200e");
       [2, 24].forEach((u) => { on(g, u, 10, 27, 1, 9, "#b8602c"); on(g, u, 10, 27, 5, 1, "#5c2810"); on(g, u, 10, 27, 9, 1, "#e89058"); on(g, u + 3, 4, 27, 7, 1, "#ffe8a0"); on(g, u + 3, 4, 27, 2, 1, "#ffe8a0"); });
       bl(g, 0, 14, 10, 36, 15, 2, ["#f0a068", "#c87040", "#94481c"], "#ffdcb8");
-      for (let i = 0; i < 4; i++) { const u = 3 + ((h >> (i * 3)) % 26); cizgi(g, P(...L(u, 16 + i * 3), z + 12), P(...L(u + 6, 16 + i * 3), z + 12), "#dc8850"); }
+      for (let i = 0; i < 4; i++) { const u = 3 + ((h >>> (i * 3)) % 26); cizgi(g, P(...L(u, 16 + i * 3), z + 12), P(...L(u + 6, 16 + i * 3), z + 12), "#dc8850"); }
       yu(g, 7, 17, 12, 16, 9, "#3c3454"); yu(g, 8, 18, 12, 14, 7, ["#4a4470", "#2c5c60", "#5c2c50", "#44543c"][h % 4]);
       if (h & 128) { const [ax, ay] = P(...L(3, 17), z + 12), [cx, cy] = P(...L(7, 18), z + 20); konturlu(g, (k) => { silindir(k, ax, ay, 2, 1, METAL, "#d8d8e8"); kutu(k, ax, ay - 9, 1, 9, "#a0a0b0"); cizgi(k, [ax, ay - 10], [cx, cy], "#c8c8d8"); donel(k, cx, cy + 2, 4, (j) => 2.6 - j * 0.6, () => ["#ff9878", "#ff5838", "#a83020"]); }); kutu(g, cx - 1, cy + 3, 3, 1, "#fff0a0"); }
       else { const [ax, ay] = P(...L(3, 17), z + 12); kutu(g, ax, ay - 7, 1, 4, "#ffd040"); kutu(g, ax + 1, ay - 8, 1, 5, "#ff5838"); kutu(g, ax - 1, ay - 6, 1, 3, "#40d0c0"); konturlu(g, (k) => silindir(k, ax, ay, 2, 3, ["#78a8f0", "#4880d0", "#285090"], "#a0c8ff")); }
@@ -69,7 +81,7 @@ export class Esya {
     });
     const ekr = (acik) => { const c = tuval(60, 50), g = c.getContext("2d"), [a, b0] = P(...L(14, 22), z + 12); g.translate(30 - a, 34 - b0); if (acik) { bl(g, 9, 18, 0 + 12, 11, 5, 1, ["#a8a8b8", "#70707e", "#50505e"]); bl(g, 9, 23, 12, 11, 1, 8, ["#f0f0f8", "#b8b8c8", "#80808e"], "#ffffff"); } else bl(g, 9, 19, 12, 11, 7, 1, ["#d8d8e4", "#9090a0", "#60606e"], "#ffffff"); return { c, x: a - 30, y: b0 - 34 }; };
     const [ox, oy] = L(14, 8);
-    const m = { z, yon, x: ox, y: oy, acik: ekr(true), kapali: ekr(false), isikYer: P(...L(14, 24), z + 16), ozel: P(...L(30, 17), z + 12), s: P.derin(...L(18, 21)) };
+    const m = { z, yon, x: ox, y: oy, acik: ekr(true), kapali: ekr(false), isikYer: P(...L(14, 24), z + 16), ozel: P(...L(30, 17), z + 12), s: this.dilim ? P.derin(mx, my) + 17.2 : P.derin(...L(18, 21)) };
     m.yol = [[...(yan ? [x + 7, y + 42] : [x + 42, y + 7]), z], [...(yan ? [x + 38, y + 42] : [x + 42, y + 38]), z], ...yol(m)];
     this.masalar[b].push(m);
   }
