@@ -241,6 +241,9 @@ class BolumTesti(unittest.TestCase):
         self.assertTrue(sunucu.ayar_uygun(iyi))
         for kotu in (None, [], {}, {**iyi, "bolumler": []}, {**iyi, "bolumler": [b, b]}, {**iyi, "bolumler": [{**b, "renk": "red"}]}, {**iyi, "bolumler": [{**b, "ad": "x" * 13}]}, {**iyi, "klasorler": {"tez": "yok"}}, {**iyi, "varsayilan": "yok"}, {**iyi, "kisiler": []}, {**iyi, "kisiler": {"local_1": 3}}):
             self.assertFalse(sunucu.ayar_uygun(kotu), kotu)
+        self.assertTrue(sunucu.ayar_uygun({**iyi, "duzen": {"a": [["masa", 1, 2, 0], ["puf", 9, 9, 0]], "eski": []}}))
+        for kotu in ([], {"a": {}}, {"a": [["masa", 1, 2]]}, {"a": [["masa", 1, -2, 0]]}, {"a": [["masa", 1.5, 2, 0]]}, {"a": [["masa", True, 2, 0]]}, {"a": [[3, 1, 2, 0]]}, {"a": [["puf", 1, 1, 0]] * 201}, {"": []}):
+            self.assertFalse(sunucu.ayar_uygun({**iyi, "duzen": kotu}), kotu)
 
     def test_gorev_yalniz_kisiyi_degistirir(self):
         with tempfile.TemporaryDirectory() as k:

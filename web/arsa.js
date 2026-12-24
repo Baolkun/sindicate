@@ -73,12 +73,16 @@ export function zemin(sahne, tema, a) {
 
 function sigan(liste, w, d, kullanilan) { return liste.find((v) => { if (kullanilan.has(v)) return false; const [a, b] = varlikBoyu(v); return a <= w && b <= d; }); }
 
-export function dose(sahne, id, a) {
-  const tema = TEMA[BOLUM[id][2]], z = a.z, k = new Set(), kendi = varlikSec(klasorleri(id)), koy = (v, [x, y, w, d]) => { const [e, f] = varlikBoyu(v); k.add(v); varlikCiz(sahne, v, Math.round(x + (w - e) / 2), Math.round(y + (d - f) / 2), z, tema); };
+export function doseme(id, a) {
+  const tema = TEMA[BOLUM[id][2]], l = [], k = new Set(), kendi = varlikSec(klasorleri(id)), koy = (v, [x, y, w, d]) => { const [e, f] = varlikBoyu(v); k.add(v); l.push([v, Math.round(x + (w - e) / 2), Math.round(y + (d - f) / 2)]); };
   const imza = sigan(tema.imza, a.imza[2], a.imza[3], k) || sigan(kendi, a.imza[2], a.imza[3], k) || sigan(tema.esya, a.imza[2], a.imza[3], k); if (imza) koy(imza, a.imza);
   const n = Math.max(1, a.yer.length - 1);
   a.yer.forEach((yer, i) => { const v = (!i && !tema.imza.includes(imza) && sigan(tema.imza, yer[2], yer[3], k)) || (i < n && sigan(kendi, yer[2], yer[3], k)) || sigan(tema.esya, yer[2], yer[3], k) || sigan(kendi, yer[2], yer[3], k); if (v) koy(v, yer); });
-  for (const [tur, x, y, no] of a.bitki) sahne.bitki(tur, x, y, z, no);
+  return l;
+}
+export function dose(sahne, id, a) {
+  for (const [v, x, y] of doseme(id, a)) varlikCiz(sahne, v, x, y, a.z, TEMA[BOLUM[id][2]]);
+  for (const [tur, x, y, no] of a.bitki) sahne.bitki(tur, x, y, a.z, no);
 }
 
 export function duvarlar(sahne, id, a, arsa) {

@@ -66,7 +66,7 @@ export function kurulumKur(dis) {
   function vazgec() { clearTimeout(zaman); kok.hidden = true; dis.efekt("kapat"); bolumKur(eski); dis.yenile(); }
   $("#kbitti").onclick = () => kaydet(taslak);
   $("#kvazgec").onclick = vazgec;
-  $("#koner").onclick = () => { taslak = { ...oner(liste), kisiler: taslak.kisiler }; dis.efekt("ac"); degis(); };
+  $("#koner").onclick = () => { taslak = { ...oner(liste), kisiler: taslak.kisiler, duzen: taslak.duzen }; dis.efekt("ac"); degis(); };
 
   return { basla, ac, get acik() { return !kok.hidden; }, tus(e) { if (kok.hidden) return false; if (e.key === "Escape" && !ilk) vazgec(); return true; } };
 }

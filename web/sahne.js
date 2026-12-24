@@ -1,13 +1,15 @@
 import { yaz, genislik, sar, temizle, cogul } from "./yazi.js";
 import { karma, koyult } from "./kisi.js";
 import { projeEsyasi } from "./parca.js";
-import { S, tuval, kutu, cizgi, blok, yuzey, duvarX, kasali, neon, kisi, zar, isik, karis, izdusum, konturlu, silindir } from "./cizim.js";
+import { S, tuval, kutu, cizgi, blok, yuzey, duvarX, kasali, neon, kisi, zar, isik, karis, izdusum, konturlu, silindir, serme } from "./cizim.js";
 import { masaustu } from "./masaustu.js";
 import { simgeCiz } from "./islemler.js";
 import { karo } from "./esyalar.js";
 import { Sokak, sehir, duvarda } from "./sokak.js";
-import { BOLUM, bolumBul, elle, ayar } from "./bolumler.js";
+import { BOLUM, TEMA, bolumBul, elle, ayar } from "./bolumler.js";
 import { ARSA, BOYA_SIRASI, arsaBul, paylas, zemin, dose, duvarlar, park } from "./arsa.js";
+import { varlikCiz } from "./varlik.js";
+import { BITKILER, konum, duzeni, yolBul } from "./yerlesim.js";
 import { surprizler } from "./surpriz.js";
 import { sunucuOdasi, ODA } from "./sunucuoda.js";
 import { tusYerleri, tuslariCiz, ipucuCiz } from "./tuslar.js";
@@ -41,7 +43,7 @@ export class Sahne extends Sokak {
     this.surprizler = surprizler(this, Sahne.dis);
     this.sabit.sort((a, b) => a.s - b.s);
     const k = this.kartYeri(); this.isaretler.push([k.x - 4, k.y - 4, k.w + 8, k.h + 8]);
-    this.ustler = [this.isaretler.pop(), [0, 0, 426, 38]]; this.kam = { z: 1, x: 0, y: 0 }; this.secim = null; this.ustte = null;
+    this.ustler = [this.isaretler.pop(), [0, 0, 452, 38]]; this.kam = { z: 1, x: 0, y: 0 }; this.secim = null; this.ustte = null;
     this.yagmur = Array.from({ length: Math.round((W * H) / 3600) }, () => [Math.random() * W, Math.random() * H, 0.3 + Math.random() * 0.25]);
     this.parla = {};
     for (const [d, r] of Object.entries(RENK)) { const c = tuval(60, 32); isik(c.getContext("2d"), 30, 16, 26, r, 0.5); this.parla[d] = c; }
@@ -102,11 +104,13 @@ export class Sahne extends Sokak {
     }
     if (!this.arsalar.C) this.su(150, 176, 20, "#40d8d0"); if (!this.arsalar.D) { this.su(300, 176, 18, "#ff58c8"); this.su(225, 262, 14, "#90e048"); }
     for (const [a, id] of Object.entries(this.arsalar)) {
-      const yer = ARSA[a], [eksen, bas, sabit, h, enCok] = yer.isaret, [mx, mw, my, adim, uz] = yer.merdiven;
+      const yer = ARSA[a], [eksen, bas, sabit, h, enCok] = yer.isaret, [mx, mw, my, adim, uz] = yer.merdiven, elde = Sahne.dis?.duzen ? [] : duzeni(id, yer);
+      this.dilim = !!elde; this.masalar[id] = [];
       this.isaret(id, eksen, bas, sabit, yer.z + h, enCok); duvarlar(this, id, yer, a);
-      for (const [x, y] of yer.masa) this.masa(id, x, y, yer.z, yer.yon, () => yer.yol(y, yer.z));
-      dose(this, id, yer);
+      if (elde) for (const p of elde) { this.parca(id, yer, p); if (p[0] === "masa") this.masalar[id].at(-1).yol = yolBul(yer, elde, p); }
+      else { for (const [x, y] of yer.masa) this.masa(id, x, y, yer.z, yer.yon, () => yer.yol(y, yer.z)); dose(this, id, yer); }
       this.kenar(yer.x, yer.y, yer.w, yer.d, yer.z, yer.kapi); this.merdiven(mx, mw, my, yer.z, adim, uz);
+      this.dilim = false;
     }
 
     this.su(40, 398, 26, "#ff8040"); this.su(130, 418, 22, "#ffb040"); this.su(268, 396, 24, "#ff8a3c"); this.su(360, 414, 20, "#ff58c8"); this.su(412, 180, 14, "#58a0ff"); this.su(400, 40, 12, "#58e890");
@@ -119,6 +123,13 @@ export class Sahne extends Sokak {
     this.oda = sunucuOdasi(this);
     const SERI = [[["#ffc820", "taksi"], 1, 0.075, 409, 0], [["#e84038", ""], 1, 0.095, 409, 520], [["#5060f0", ""], -1, 0.07, 388, 260], [["#e8e8f8", "van"], -1, 0.06, 388, 800]], TUR = W + 420;
     SERI.forEach(([t0, yon, hiz, y, bas]) => { const c = this.araba(t0, yon), yer = (t) => { const u = (bas + t * hiz) % TUR; return yon > 0 ? u - TUR / 2 + 200 : TUR / 2 + 200 - u; }; this.canli.push({ s: (t) => P.derin(yer(t) + 18, y + 8), ciz: (k, t) => { const [a, b] = P(yer(t), y); k.drawImage(c, a - 40, b - 40); } }); });
+  }
+
+  parca(id, a, p) {
+    const [tur, , , n] = p, { x, y, w, d, kay } = konum(a, p), r = this.r;
+    this.r = zar(7); this.taban = [x, y, a.z, w, d]; this.bakis = n >> 1;
+    if (tur === "masa") this.masa(id, x, y, a.z, n & 1 ? "gd" : "gb", () => []); else if (BITKILER.includes(tur)) this.bitki(tur, x + w / 2, y + d / 2, a.z, n); else varlikCiz(this, tur, x, y + kay, a.z, TEMA[BOLUM[id][2]]);
+    this.r = r; this.taban = this.bakis = null;
   }
 
   kuyruk(i) { const s = i % 12; return s < 6 ? [-60 + s * 44, 371, 0] : s < 8 ? [282 + (s - 6) * 44, 366, 0] : [225, 342 - (s - 8) * 44, 0]; }
@@ -172,7 +183,7 @@ export class Sahne extends Sokak {
 
   guncelle(liste) {
     const yer = this.oturt(liste);
-    this.fazla = liste.length - yer.size;
+    this.fazla = Sahne.dis?.duzen ? 0 : liste.length - yer.size;
     for (const w of this.isciler.values()) if (!w.giden && !yer.has(w.o.id)) this.isciler.delete(w.o.id);
     for (const o of liste) {
       const m = yer.get(o.id); if (!m) continue;
@@ -220,6 +231,9 @@ export class Sahne extends Sokak {
   }
   hedefYaz(g) {
     const { hedef: h, dolu, ayni, x, y } = this.tutulan, m = !h ? "drop on a department" : dolu ? `${temizle(BOLUM[h.id][0])} is full` : ayni ? `stay in ${temizle(BOLUM[h.id][0])}` : `move to ${temizle(BOLUM[h.id][0])}`, r = !h ? RENK.bosta : dolu ? "#ff5c5c" : BOLUM[h.id][1];
+    this.balon(g, m, r, x, y);
+  }
+  balon(g, m, r, x, y) {
     const en = genislik(m) + 12, [a, b] = this.ekranda(x, y + 20), i = Math.round(Math.max(2, Math.min(this.W - en - 2, a - en / 2))), j = Math.round(Math.min(this.H - 18, b + 4));
     kutu(g, i - 1, j - 1, en + 2, 16, S); kutu(g, i, j, en, 14, r); kutu(g, i, j, en, 1, karis(r, "#ffffff", 0.5)); yaz(g, m, i + 6, j + 4, "#0a0614");
   }
@@ -259,18 +273,23 @@ export class Sahne extends Sokak {
   }
   parlat(g, w, t, renk) {
     const oturan = this.oturur(w), [x, y] = this.yeri(w), e = w.m.kapali, sol = Math.round(oturan ? Math.min(e.x, x - 14) - 4 : x - 16), ust = Math.round(oturan ? Math.min(e.y, y - 32) - 4 : y - 36);
-    const en = Math.round(oturan ? Math.max(e.x + e.c.width, x + 14) + 4 - sol : 32), boy = Math.round(oturan ? Math.max(e.y + e.c.height, y + 4) + 4 - ust : 42), c = tuval(en, boy), k = c.getContext("2d"), d = tuval(en, boy), n = d.getContext("2d");
+    const en = Math.round(oturan ? Math.max(e.x + e.c.width, x + 14) + 4 - sol : 32), boy = Math.round(oturan ? Math.max(e.y + e.c.height, y + 4) + 4 - ust : 42), c = tuval(en, boy), k = c.getContext("2d");
     k.translate(-sol, -ust);
     if (oturan) this.masaCiz(k, w, t, false);
     this.isciCiz(k, w, t, false);
-    n.drawImage(c, 0, 0); n.globalCompositeOperation = "source-in"; n.fillStyle = renk; n.fillRect(0, 0, en, boy);
-    for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) g.drawImage(d, sol + a, ust + b);
-    g.drawImage(c, sol, ust);
+    this.cevre(g, c, sol, ust, renk);
+  }
+  cevre(g, c, x, y, renk) {
+    const d = tuval(c.width, c.height), n = d.getContext("2d");
+    n.drawImage(c, 0, 0); n.globalCompositeOperation = "source-in"; n.fillStyle = renk; n.fillRect(0, 0, c.width, c.height);
+    for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) g.drawImage(d, x + a, y + b);
+    g.drawImage(c, x, y);
   }
 
   ciz(g, u, t, sesler, arsiv = 0) {
     g.drawImage(this.z, 0, 0);
-    const P = this.P, son = [];
+    const P = this.P, son = [], duzen = Sahne.dis?.duzen;
+    if (duzen) { duzen.zemin(g); son.push(...duzen.parcalar()); }
     for (const [x, y, f] of this.fener) if ((t + f) % 3000 < 1500) { kutu(g, x - 1, y, 3, 1, "#ff4830"); kutu(g, x, y - 1, 1, 3, "#ff9080"); }
     this.sular.forEach(([x, y, w, h], i) => { for (let j = 0; j < 2; j++) { const f = (t / 900 + i * 0.37 + j * 0.5) % 1, n = Math.floor(t / 900 + i * 0.37 + j * 0.5) * 7 + i, a = x + (((n * 37) % 100) / 50 - 1) * w * 0.6, b = y + (((n * 53) % 100) / 50 - 1) * h * 0.5, q = 1 + f * 5; g.globalAlpha = 0.7 * (1 - f); kutu(g, a - q, b, 1, 1, "#c8d0ff"); kutu(g, a + q, b, 1, 1, "#c8d0ff"); kutu(g, a - q * 0.6, b - q * 0.4, q * 1.2, 1, "#a0a8e8"); kutu(g, a - q * 0.6, b + q * 0.4, q * 1.2, 1, "#a0a8e8"); } g.globalAlpha = 1; });
     for (const w of this.isciler.values()) {
@@ -280,8 +299,8 @@ export class Sahne extends Sokak {
     for (const c of this.canli) son.push({ s: typeof c.s === "function" ? c.s(t) : c.s, ciz: () => c.ciz(g, t) });
     son.sort((a, b) => a.s - b.s);
     let i = 0;
-    for (const e of this.sabit) { while (i < son.length && son[i].s < e.s) son[i++].ciz(); g.drawImage(e.c, e.x, e.y); }
-    while (i < son.length) son[i++].ciz();
+    for (const e of this.sabit) { while (i < son.length && son[i].s < e.s) son[i++].ciz(g, t); serme(g, e); }
+    while (i < son.length) son[i++].ciz(g, t);
     for (const s of this.surprizler) s.ciz?.(g, t);
     g.globalAlpha = 0.26; g.fillStyle = "#b8c4ff"; for (const [x, y, v] of this.yagmur) { const b = Math.round((y + t * v) % this.H); g.fillRect(Math.round(x), b, 1, 6); } g.globalAlpha = 1;
     const secilen = this.secim && !this.tutulan ? [...this.isciler.values()].filter((w) => !w.giden && w.o.durum === this.secim) : [], ustte = this.isciler.get(this.ustte);
@@ -293,6 +312,7 @@ export class Sahne extends Sokak {
     if (this.odaUstte && !secilen.length) this.odaEtiketi(u);
     this.etiketler(u, t, secilen, ustte);
     if (this.tutulan) this.hedefYaz(u);
+    if (duzen) duzen.ustu(g, u, t);
     this.baslik(u, sesler, arsiv);
   }
 

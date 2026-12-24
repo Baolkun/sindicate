@@ -10,6 +10,7 @@ A Mac app that shows your Claude Code sessions as people working in a pixel art 
 - **Move people.** With no panel, map or monitor open, drag a person and drop them on another department. They keep that desk until you move them again.
 - **Hire.** The **Hire** button (the person with a plus) starts a new session: pick a department and folder, write the task and press Hire. The session starts in Claude while you stay here.
 - **Furniture from folder names.** Rooms are furnished by what your folders are called: a folder with `weather` in its name brings a globe, `music` a guitar, `shop` a shopping cart.
+- **Arrange the rooms.** The armchair button opens a grid in every room. Drag desks, furniture and plants to a new spot or another room, drag new pieces in from the list, turn a desk with `R`, remove a piece with `Delete`. The way to the door stays free. **Done** saves it, **Reset room** brings the automatic room back.
 - **Server room.** If you use Obsidian, your notes spin in the middle of the room. Click the room to open a map of your notes.
 - **The line.** Finished work comes to you one by one. Press "OK" and the next one steps up. You can also answer a session right there.
 - **Monitor.** Watch a video while you work. It pauses when a session needs you.
@@ -91,6 +92,7 @@ python3 test_sunucu.py
 node test_bolumler.mjs
 node test_televizyon.mjs
 node test_tur.mjs
+node test_yerlesim.mjs
 python3 sunucu.py --kapi 8793
 ```
 
