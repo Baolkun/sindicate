@@ -237,19 +237,26 @@ export function isik(g, x, y, r, renk, guc = 0.5) {
 
 const YESIL = [["#0c4a2c", "#1c8040", "#48b850", "#a8e070"], ["#0e4438", "#1a7458", "#3cac78", "#90dca8"], ["#285018", "#4a8c20", "#84c030", "#d0ec70"]];
 const SAKSI = [["#ff9468", "#d8603c", "#943820", "#ffb890"], ["#ffffff", "#d0d0dc", "#8c8ca4", "#ffffff"], ["#58d8d0", "#24a09c", "#125c60", "#a0f4ec"], ["#ffdc60", "#dca020", "#966410", "#fff0a0"], ["#8c78e8", "#5c48b8", "#382880", "#b8a8ff"]];
+const BICIM = { deve: (o) => 0.68 + o * 0.32, pasa: () => 0.86, palmiye: (o) => 0.74 + Math.sin(o * 3.1) * 0.26, kaucuk: (o) => 0.55 + Math.sqrt(o) * 0.45, egrelti: (o) => 0.4 + Math.sqrt(o) * 0.6, kaktus: (o) => (o < 0.25 ? 1 : 0.66 + o * 0.2) };
+const INIS = { deve: 3, pasa: 2, palmiye: 3, kaucuk: 2, egrelti: 3, kaktus: 1 };
 const bitkiKap = new Map();
 export function bitkiResmi(tur, n = 0) {
   const a = tur + n;
   if (bitkiKap.has(a)) return bitkiKap.get(a);
   const c = tuval(46, 62), g = c.getContext("2d"), x = 23, r = zar(n * 77 + 5), Y = YESIL[n % 3], [sa, so, sk, su] = SAKSI[n % 5];
-  const saksi = (y, rr, h) => { silindir(g, x, y, rr, h, [sa, so, sk], su, "#3a2014"); for (let i = -rr; i <= rr; i++) if (n % 2 && (i + rr) % 3 === 0) kutu(g, x + i, y - Math.floor(h / 2) + Math.round(Math.sqrt(1 - (i / (rr + 0.3)) ** 2) * rr * 0.4), 1, 2, su); };
+  const saksi = (y, rr, h) => {
+    const B = BICIM[tur], H = h + 2, govde = h;
+    donel(g, x, y + 1, H, (j) => (j >= govde ? rr : rr * B(j / govde)), (j) => (j >= govde ? [su, sa, so] : n % 2 && j === Math.floor(govde / 2) ? [su, su, sa] : [sa, so, sk]));
+    for (let i = 1 - rr; i < rr; i++) { const k = Math.max(0, Math.round(Math.sqrt(1 - (i / (rr + 0.3)) ** 2) * rr * 0.5) - 1); kutu(g, x + i, y - h - k, 1, 2 * k + 1, i < 0 ? "#4c2c1c" : "#3a2014"); }
+    g.translate(0, INIS[tur]);
+  };
   const sap = (x1, y1, x2, y2, renk) => { for (let i = 0; i <= 12; i++) { const o = i / 12; kutu(g, x + x1 + (x2 - x1) * o * o, y1 + (y2 - y1) * o, 1, 1, renk); } };
   if (tur === "deve") {
     saksi(56, 6, 8); const t = 46;
     [[-9, -10, 2.9, 11, 9], [9, -11, 0.2, 11, 9], [-6, -19, -2.5, 12, 9], [7, -20, -0.7, 12, 10], [0, -23, -1.5, 13, 9], [-3, -9, 2.2, 9, 7], [4, -8, 0.8, 9, 7]].forEach(([a, b, k, boy, en]) => { sap(0, t, a * 0.7, t + b, Y[0]); yaprak(g, x + Math.round(a * 0.6), t + b, boy, en, k, Y, true); });
   } else if (tur === "pasa") {
     saksi(56, 6, 8);
-    [[-4, 17, -0.16], [4, 18, 0.15], [-2, 24, -0.06], [2, 26, 0.05], [0, 20, 0], [-5, 11, -0.3], [5, 12, 0.28]].forEach(([a, h, e]) => { for (let i = 0; i < h; i++) { const w = i > h - 3 ? 1 : i > h * 0.7 ? 2 : 3, px = x + a + Math.round(e * i) - Math.floor(w / 2), y = 47 - i; kutu(g, px, y, w, 1, (i + a + 9) % 4 === 0 ? Y[0] : Y[1]); if (w > 1) { kutu(g, px, y, 1, 1, "#d8e878"); kutu(g, px + w - 1, y, 1, 1, i % 3 ? Y[2] : "#d8e878"); } } });
+    [[-4, 17, -0.16], [4, 18, 0.15], [-2, 24, -0.06], [2, 26, 0.05], [0, 20, 0], [-5, 11, -0.3], [5, 12, 0.28]].forEach(([a, h, e]) => { for (let i = 0; i < h; i++) { const w = i > h - 3 ? 1 : i > h * 0.7 ? 2 : 3, px = x + a + Math.round(e * i) - Math.floor(w / 2), y = 47 - i - (Math.abs(a) > 3 ? 1 : 0); kutu(g, px, y, w, 1, (i + a + 9) % 4 === 0 ? Y[0] : Y[1]); if (w > 1) { kutu(g, px, y, 1, 1, "#d8e878"); kutu(g, px + w - 1, y, 1, 1, i % 3 ? Y[2] : "#d8e878"); } } });
   } else if (tur === "palmiye") {
     saksi(56, 6, 9);
     [[-17, -8], [17, -9], [-14, -20], [14, -21], [-6, -28], [7, -29], [-10, -4], [11, -3], [1, -24]].forEach(([dx, dy], k) => { for (let i = 0; i <= 22; i++) { const o = i / 22, px = x + dx * o, py = 46 + dy * Math.sin((o * Math.PI) / 1.7) * 1.02 + o * o * 5; kutu(g, px, py, 1, 1, Y[0]); if (i > 6) { const l = Math.round(4 * Math.sin(o * Math.PI)) + 1; for (let m = 1; m <= l; m++) { kutu(g, px + Math.sign(dx) * m * 0.4, py + m, 1, 1, m < l ? Y[1] : Y[2]); if (i % 2) kutu(g, px + Math.sign(dx) * m * 0.6, py - m * 0.6, 1, 1, k % 2 ? Y[2] : Y[3]); } } } });
@@ -268,6 +275,6 @@ export function bitkiResmi(tur, n = 0) {
     [[9, 27, 10, 8, 2], [-9, 27, 11, 8, 4], [0, 31, 12, 6, 6], [-5, 17, 11, 9, 8], [6, 16, 11, 9, 9], [0, 10, 9, 7, 12]].forEach(([a, b, p, q, t]) => kure(g, x + a, b, p, q, G, t + n, 0.75));
     for (let i = 0; i < 9; i++) kutu(g, x - 15 + r() * 30, 8 + r() * 24, 1, 1, "#ffe8a0");
   }
-  bitkiKap.set(a, cevrele(c));
+  g.resetTransform(); bitkiKap.set(a, cevrele(c));
   return c;
 }

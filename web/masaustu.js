@@ -41,13 +41,14 @@ const CIZ = {
     kure(k.g, a - 2, b - 5, 2, 2, ["#a82870", "#e048a0", "#ff80c8"], 1, 0); kure(k.g, a + 2, b - 5, 2, 2, ["#107068", "#28b0a0", "#78e8d8"], 2, 0);
   },
   lens: (k) => {
-    const [a, b] = k.yer(2, -1), [p, q] = k.yer(-2, 1);
-    silindir(k.g, a, b, 2, 5, ["#e8fcfc", "#88dce0", "#3c98a4"], "#c8f4f4"); kutu(k.g, a - 2, b - 3, 5, 2, "#189890"); silindir(k.g, a, b - 6, 1, 2, ["#ff8060", "#f04830", "#a02818"], "#ffa088");
-    silindir(k.g, p, q, 3, 1, ["#ffffff", "#d8d8e4", "#9898a8"], "#ffffff"); kutu(k.g, p - 2, q - 1, 2, 1, "#58d8e8"); kutu(k.g, p + 1, q - 1, 2, 1, "#6088ff");
+    const [a, b] = k.yer(1, -1), [p, q] = k.yer(-3, 2), D = ["#585868", "#30303c", "#18181f"];
+    silindir(k.g, a, b, 3, 2, D, "#30303c"); silindir(k.g, a, b - 2, 3, 1, ["#f0f0f8", "#b8b8c8", "#80808e"], "#d8d8e4"); silindir(k.g, a, b - 3, 3, 3, D, "#101018", "#2858c8"); kutu(k.g, a - 3, b - 5, 7, 1, "#f05030"); kutu(k.g, a - 1, b - 7, 2, 1, "#90d8ff"); kutu(k.g, a + 1, b - 6, 1, 1, "#ffffff");
+    silindir(k.g, p, q, 2, 1, D, "#484858"); kutu(k.g, p - 1, q - 1, 2, 1, "#c8c8d4");
   },
   kamera: (k) => {
-    k.bl(-4, -1, 0, 8, 3, 3, ["#f0a058", "#d87830", "#984c18"]); k.bl(-4, -1, 3, 8, 3, 2, ["#e8e8f0", "#b8b8c8", "#80808e"], "#ffffff"); k.bl(-1, -1, 5, 3, 2, 1, ["#d8d8e4", "#a8a8b8", "#70707e"]);
-    for (let v = 2; v <= 3; v++) k.halka(0, v, 2, 1, "#26262e"); k.halka(0, 4, 2, 1, "#50505e"); k.nokta(0, 4, 2, "#4870ff"); k.nokta(-1, 4, 3, "#c8f0ff");
+    const D = ["#484858", "#26262e", "#141418"];
+    k.bl(-4, -1, 0, 8, 3, 4, D); k.bl(-4, -1, 4, 8, 3, 1, ["#a0a0b0", "#70707e", "#484852"], "#d8d8e4"); k.bl(-1, -1, 5, 3, 2, 1, ["#d8d8e4", "#a8a8b8", "#70707e"]); k.bl(-4, -1, 5, 1, 1, 1, ["#f05030", "#c03820", "#802010"]);
+    for (let v = 2; v <= 4; v++) k.halka(1, v, 2, 2, v < 4 ? "#50505e" : "#e8e8f0"); k.halka(1, 4, 2, 1, "#2858c8"); k.nokta(1, 4, 3, "#c8f0ff"); k.nokta(-3, 2, 3, "#ffd840");
   },
   beyin: (k) => {
     const [a, b] = k.yer(0, 0);
@@ -75,11 +76,11 @@ const CIZ = {
 };
 
 function robotCiz(k, a) {
-  for (const u of [-3, 1]) k.bl(u, -1, 0, 2, 3, 1, ["#50505e", "#38383f", "#1c1c22"]);
-  k.bl(-2, -1, 1, 4, 3, 3 + a, ["#ffffff", "#d8d8e4", "#9090a0"]); k.on(-1, 2, 2, 2 + a, 1, "#30b8a8");
-  k.bl(-4, -2, 4 + a, 8, 5, 5, ["#ffffff", "#d0d0dc", "#8c8c9c"], "#ffffff"); k.on(-3, 6, 3, 5 + a, 3, "#101018");
-  k.desen(-3, 3, 5 + a, [".c..c.", ".c..c."]);
-  const [x, y] = k.yer(0, 0, 9 + a); kutu(k.g, x, y - 2, 1, 2, "#8c8c9c"); kutu(k.g, x - 1, y - 4, 2, 2, a ? "#ffd840" : "#f05030");
+  const D = ["#606070", "#3c3c48", "#1c1c22"], G = ["#58c8d8", "#2c8ca0", "#186070"];
+  for (const u of [-3, 1]) k.bl(u, -1, 0, 2, 3, 1, D);
+  k.bl(-3, 0, 2 + a, 1, 1, 3, D); k.bl(-2, -1, 1, 4, 3, 4, G); k.on(-1, 2, 2, 2, 2, "#ffd840"); k.bl(2, 0, 2 + a, 1, 1, 3, D);
+  k.bl(-3, -2, 5, 6, 4, 4, ["#ffffff", "#d0d0dc", "#8c8c9c"], "#ffffff"); k.on(-2, 4, 2, 6, 2, "#101018"); k.on(-2, 1, 2, 6, 2 - a, "#90f0f8"); k.on(1, 1, 2, 6, 2 - a, "#90f0f8");
+  const [x, y] = k.yer(0, 0, 9); kutu(k.g, x, y - 2, 1, 2, "#8c8c9c"); kutu(k.g, x - 1, y - 4, 2, 2, a ? "#ffd840" : "#f05030");
 }
 
 export function masaustu(g, ad, yan, x, y) {
