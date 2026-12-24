@@ -5,7 +5,8 @@ import { S, tuval, kutu, cizgi, blok, yuzey, duvarX, kasali, neon, kisi, zar, is
 import { masaustu } from "./masaustu.js";
 import { simgeCiz } from "./islemler.js";
 import { karo } from "./esyalar.js";
-import { Sokak, sehir, duvarda } from "./sokak.js";
+import { Sokak, duvarda } from "./sokak.js";
+import { sehir } from "./sehir.js";
 import { BOLUM, TEMA, bolumBul, elle, ayar } from "./bolumler.js";
 import { ARSA, BOYA_SIRASI, arsaBul, paylas, zemin, dose, duvarlar, park } from "./arsa.js";
 import { varlikCiz } from "./varlik.js";
@@ -36,7 +37,7 @@ export function sure(ms) {
 export class Sahne extends Sokak {
   constructor(W, H, olcek = 1.5) {
     super();
-    Object.assign(this, { W, H, olcek, sabit: [], canli: [], masalar: {}, isaretler: [], sular: [], fener: [], isciler: new Map(), fazla: 0, ilk: true });
+    Object.assign(this, { W, H, olcek, sabit: [], canli: [], masalar: {}, isaretler: [], sular: [], fener: [], kuleler: [], isciler: new Map(), fazla: 0, ilk: true });
     this.r = zar(21); this.z = tuval(W, H); this.zg = this.z.getContext("2d");
     this.P = izdusum(Math.round(W / 2) + 4, 148 + Math.max(-14, Math.round((H - ORTA) * 0.5)), [1, 0.5], [-1, 0.5]);
     this.kur();
@@ -81,16 +82,22 @@ export class Sahne extends Sokak {
     this.arsalar = paylas();
     const ekli = ["E", "F"].filter((a) => this.arsalar[a]).map((a) => ARSA[a]);
     kutu(g, 0, 0, W, H, "#0e0a24");
-    sehir(this, r, (x, y, i) => (y + i > 376 && y < 462) || (x + i > -34 && x < 438 && y + i > -34 && y < 462), (x, y, i) => (x + i > 440 && x < ODA.x + ODA.w + 14 && y + i > ODA.y - 14 && y < ODA.y + ODA.d + 20) || ekli.some((a) => x + i > a.x - 8 && x < a.x + a.w + 8 && y + i > a.y - 8 && y < a.y + a.d + (a.x < 0 ? 40 : 14)), (x, y, r) => (y > 440 || x > 420 ? 10 + r() * 24 : x < -20 && y > 150 ? 40 + r() * 70 : 60 + r() * 150));
+    const kural = (x, y, r) => {
+      if ((x + 58 > -34 && x < 438 && y + 58 > -34 && y < 462) || (y >= 340 && y < 462) || (x + 58 > 440 && x < ODA.x + ODA.w + 14 && y + 58 > ODA.y - 14 && y < 340) || ekli.some((a) => x + 58 > a.x - 8 && x < a.x + a.w + 8 && y + 58 > a.y - 8 && y < a.y + a.d + (a.x < 0 ? 40 : 14))) return null;
+      const on = y >= 462 || x >= 438, d = y < 340 && y + 58 > 340 ? 340 - y : 58;
+      return on ? (y >= 462 && y < 540 ? { on, arsa: true } : { on, d, alcak: true, h: x < 528 && y < 462 ? 8 + r() * 6 : 10 + r() * 24 }) : { on, d, h: x < -20 && y > 150 ? 40 + r() * 70 : 60 + r() * 150 };
+    };
+    sehir(this, kural, false);
     const N = W + 200;
     karo(g, P, -36, -36, 472, 420, 0, ["#5c5a74", "#54526c", "#3c3a52"], 12, r);
     for (const a of ekli) karo(g, P, a.x - 10, a.y - 10, a.x < 0 ? -36 - a.x + 10 : a.w + 20, a.x < 0 ? 340 - a.y + 10 : -36 - a.y + 10, 0, ["#5c5a74", "#54526c", "#3c3a52"], 12, r);
+    karo(g, P, 436, ODA.y - 14, ODA.x + ODA.w + 14 - 436, 354 - ODA.y, 0, ["#5c5a74", "#54526c", "#3c3a52"], 12, r);
     yuzey(g, P, -N, 340, 0, N - 36, 42, "#54526c"); yuzey(g, P, 436, 340, 0, N, 42, "#54526c");
     for (let x = -N; x < N; x += 14) if (x < -36 || x > 436) cizgi(g, P(x, 340), P(x, 382), "#3c3a52");
     yuzey(g, P, -N, 382, 0, 2 * N, 3, "#c8c4dc"); yuzey(g, P, -N, 384, 0, 2 * N, 1, "#1a1828"); yuzey(g, P, -N, 385, 0, 2 * N, 45, "#24223a", "#1e1c32", 0.4);
     for (let i = 0; i < 500; i++) { const [a, b] = P(-N + r() * 2 * N, 386 + r() * 43); kutu(g, a, b, 1 + r() * 2, 1, r() < 0.5 ? "#34324e" : "#16142a"); }
     for (let x = -N; x < N; x += 30) yuzey(g, P, x, 406, 0, 16, 2, "#ffd040"); yuzey(g, P, -N, 388, 0, 2 * N, 1, "#8c88a8"); yuzey(g, P, -N, 426, 0, 2 * N, 1, "#8c88a8");
-    yuzey(g, P, -N, 430, 0, 2 * N, 3, "#a8a4c0"); yuzey(g, P, -N, 433, 0, 2 * N, 22, "#504e68"); for (let x = -N; x < N; x += 14) cizgi(g, P(x, 433), P(x, 455), "#3a3850");
+    yuzey(g, P, -N, 430, 0, 2 * N, 3, "#a8a4c0"); yuzey(g, P, -N, 433, 0, 2 * N, 28, "#504e68"); for (let x = -N; x < N; x += 14) cizgi(g, P(x, 433), P(x, 461), "#3a3850"); yuzey(g, P, -N, 461, 0, 2 * N, 1, "#1a1828");
     for (let i = 0; i < 6; i++) yuzey(g, P, 206 + i * 7, 388, 0, 4, 39, "#e8e8f4", "#c8c8dc", 0.3);
     yuzey(g, P, 208, -30, 0, 34, 410, "#28263e", "#222036", 0.4); yuzey(g, P, -30, 156, 0, 460, 38, "#28263e", "#222036", 0.4);
     for (let i = 0; i < 260; i++) { const y = r() < 0.5, [a, b] = y ? P(209 + r() * 32, r() * 340) : P(r() * 420, 157 + r() * 36); kutu(g, a, b, 2, 1, r() < 0.5 ? "#38365a" : "#1a182c"); }
@@ -115,12 +122,13 @@ export class Sahne extends Sokak {
 
     this.su(40, 398, 26, "#ff8040"); this.su(130, 418, 22, "#ffb040"); this.su(268, 396, 24, "#ff8a3c"); this.su(360, 414, 20, "#ff58c8"); this.su(412, 180, 14, "#58a0ff"); this.su(400, 40, 12, "#58e890");
     LAMBA.forEach((l) => this.lamba(...l));
-    [[424, -8, 5], [420, 196, 6], [428, 296, 7], [-112, 374, 8]].forEach(([x, y, n]) => this.agac(x, y, n));
-    [[60, 446, 9], [160, 446, 10], [262, 446, 11], [362, 446, 12], [462, 446, 13]].forEach(([x, y, n]) => this.agac(x, y, n));
+    [[424, -8, 5], [420, 196, 6], [428, 296, 7], [-112, 374, 8], [470, 322, 15], [566, 322, 16]].forEach(([x, y, n]) => this.agac(x, y, n));
+    [[-40, 446, 14], [60, 446, 9], [160, 446, 10], [262, 446, 11], [362, 446, 12], [462, 446, 13]].forEach(([x, y, n]) => this.agac(x, y, n));
     this.gazete(384, 354); this.posta(424, 352); this.hidrant(334, 378); this.cop(268, 350); this.bank(400, 304); this.bisiklet(300, 440, "#ff5048"); this.cayMasasi(406, 232); this.trafik(244, 381); this.durak(184, 436); this.logar(300, 404); if (!this.arsalar.D) this.logar(226, 220); this.arsalar.D ? this.kedi(398, 362, 33) : this.kedi(300, 300, 0); if (this.arsalar.C) this.menuTahtasi(-6, 350); this.cayMasasi(-92, 360); this.bitki("egrelti", 398, -10, 0, 0);
     if (this.arsalar.B) for (let i = 0; i < 3; i++) this.esya(394, 14 + i * 10, 0, 7, 7, 14, (k) => { const [a, b] = P(398, 18 + i * 10); konturlu(k, (q) => silindir(q, a, b - 1, 4, 5, ["#d0dcec", "#8c98b0", "#586480"], "#2c3448")); for (let j = 0; j < 7; j++) { kutu(k, a - 4 + j * 1.4, b - 12 + (j % 3), 1, 6, "#309048"); kutu(k, a - 4 + j * 1.4, b - 13 + (j % 3), 2, 2, [["#ff5890", "#ffc0d8"], ["#ffd840", "#fff0a0"], ["#c070ff", "#e8c8ff"], ["#ff8038", "#ffd0a0"]][i][j % 2]); } });
 
     this.oda = sunucuOdasi(this);
+    sehir(this, kural, true);
     const SERI = [[["#ffc820", "taksi"], 1, 0.075, 409, 0], [["#e84038", ""], 1, 0.095, 409, 520], [["#5060f0", ""], -1, 0.07, 388, 260], [["#e8e8f8", "van"], -1, 0.06, 388, 800]], TUR = W + 420;
     SERI.forEach(([t0, yon, hiz, y, bas]) => { const c = this.araba(t0, yon), yer = (t) => { const u = (bas + t * hiz) % TUR; return yon > 0 ? u - TUR / 2 + 200 : TUR / 2 + 200 - u; }; this.canli.push({ s: (t) => P.derin(yer(t) + 18, y + 8), ciz: (k, t) => { const [a, b] = P(yer(t), y); k.drawImage(c, a - 40, b - 40); } }); });
   }

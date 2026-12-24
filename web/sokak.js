@@ -1,4 +1,4 @@
-import { S, tuval, kutu, cokgen, cizgi, blok, yuzey, duvarX, duvarY, yapistir, kasali, neon, zar, isik, kure, silindir, karis, resim, izdusum, kisi, konturlu, disk3, esik } from "./cizim.js";
+import { S, tuval, kutu, cokgen, cizgi, blok, yuzey, duvarX, duvarY, kasali, zar, isik, kure, silindir, karis, resim, izdusum, kisi, konturlu, disk3, esik } from "./cizim.js";
 import { Esya, uc, nokta, METAL, KOYU } from "./esyalar.js";
 import { koyult, gorunus } from "./kisi.js";
 import { genislik, yaz } from "./yazi.js";
@@ -131,40 +131,4 @@ function tabelaYuzu(ad, m, ana, tur) {
   for (let j = 3; j < 14; j++) for (let i = 3; i < m - 3; i++) { const isik = Math.max(0, 1 - Math.hypot((i - m * 0.25) / 11, (j - 2) / 9), 1 - Math.hypot((i - m * 0.75) / 11, (j - 2) / 9)); kutu(g, i, j, 1, 1, isik * 1.3 > esik(i, j) ? ust : dip); }
   const [sekil, boya] = SIMGE[tur]; for (const [a, r] of [[1, S], [0, null]]) sekil.forEach((s, j) => [...s].forEach((h, i) => { if (boya[h]) kutu(g, 4 + i + a, 4 + j + a, 1, 1, r || boya[h]); }));
   return c;
-}
-
-const TON = [["#4a3a8c", "#2a1e58", "#1a1240"], ["#40367c", "#241a50", "#150f38"], ["#5c3480", "#381c50", "#240f38"], ["#345080", "#1c3058", "#101e40"]];
-export function cati(g, P, x, y, z, w, d, r, T) {
-  yuzey(g, P, x + 3, y + 3, z, w - 6, d - 6, koyult(T[0], 0.62), koyult(T[0], 0.52), 0.35); cizgi(g, P(x + 3, y + 3, z), P(x + w - 3, y + 3, z), S); cizgi(g, P(x + 3, y + 3, z), P(x + 3, y + d - 3, z), S);
-  const s = r();
-  if (s >= 0.6 && s < 0.7) { blok(g, P, x + 9, y + 11, z, 38, 26, 4, ["#d8d4f0", "#8c88b0", "#605c84"], "#ffffff"); yuzey(g, P, x + 12, y + 14, z + 4, 32, 20, "#28a8d8", "#58d8f0", 0.35); yuzey(g, P, x + 14, y + 16, z + 4, 12, 2, "#c0f8ff"); yuzey(g, P, x + 28, y + 26, z + 4, 9, 2, "#c0f8ff"); }
-  else if (s < 0.24) { const [a, b] = P(x + w * 0.35, y + d * 0.4, z); [[-6, 1], [6, 1], [0, 4]].forEach(([i, j]) => kutu(g, a + i, b + j - 9, 1, 9, "#8c7cc0")); silindir(g, a, b - 7, 8, 12, ["#a87058", "#744838", "#482c28"], "#c89070"); for (let i = 0; i < 6; i++) { const n = 8 - i * 1.5; kutu(g, a - n, b - 22 - i, 2 * n + 1, 1, i ? "#584878" : S); } }
-  else if (s < 0.6) { [[8, 8], [24, 9]].forEach(([a, b]) => { if (a + 14 < w) { blok(g, P, x + a, y + b, z, 13, 11, 6, ["#8c84b8", "#5c5488", "#403864"], "#b8b0e0"); const [p, q] = P(x + a + 6, y + b + 5, z + 6); for (let j = -2; j <= 2; j++) kutu(g, p - 5 + Math.abs(j), q + j, 10 - 2 * Math.abs(j), 1, j ? "#2c2648" : "#6c64a0"); } }); if (r() < 0.6) blok(g, P, x + 10, y + 30, z, 22, 4, 3, ["#7068a0", "#48407c", "#342c5c"]); }
-  else if (s < 0.86) { blok(g, P, x + 9, y + 9, z, 26, 20, 5, ["#ffd870", "#a87030", "#7c4c20"], "#fff0b0"); [15, 21, 27].forEach((i) => cizgi(g, P(x + i, y + 9, z + 5), P(x + i, y + 29, z + 5), "#8c5828")); cizgi(g, P(x + 9, y + 19, z + 5), P(x + 35, y + 19, z + 5), "#8c5828"); }
-  else { for (let i = 8; i < w - 10; i += 12) for (let j = 8; j < d - 10; j += 13) { yuzey(g, P, x + i, y + j, z, 10, 9, "#583820"); const [a, b] = P(x + i + 5, y + j + 4, z); kure(g, a, b - 3, 6, 4, ["#0c3028", "#185840", "#309058", "#68c070"], i + j, 0.6); } }
-  if (r() < 0.4) { const [a, b] = P(x + w - 10, y + 10, z); kutu(g, a, b - 24, 1, 24, "#9c8cd8"); [8, 13, 18].forEach((i, k) => kutu(g, a - 4 + k, b - i - 4, 9 - 2 * k, 1, "#9c8cd8")); kutu(g, a, b - 25, 1, 1, "#ff4830"); return [a, b - 25]; }
-}
-
-export function sehir(sahne, r, bos, yok, boy) {
-  const { zg, P, W, H } = sahne, l = [], hic = tuval(1, 1).getContext("2d"), A = 78, I = 58, N = Math.ceil((W + H) / A) + 1;
-  for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) l.push([i * A - 18, j * A - 6]);
-  l.sort((a, b) => a[0] + a[1] - b[0] - b[1]).forEach(([x, y]) => {
-    const [px, py] = P(x, y);
-    if (px < -80 || px > W + 80 || py < -40 || bos(x, y, I)) return;
-    const gizli = yok(x, y, I), g = gizli ? hic : zg, h = Math.round(boy(x, y, r)), T = TON[Math.floor(r() * 4)], tip = r(), oran = 0.24 + r() * 0.3; if (py - h > H + 70) return;
-    for (let k = 0; k < A; k += 6) { const a = P(x + I + 10, y + k), b = P(x + k, y + I + 10); if (r() < 0.45) kutu(g, a[0], a[1], 2, 1, r() < 0.5 ? "#ff5038" : "#ffd890"); if (r() < 0.45) kutu(g, b[0], b[1], 2, 1, r() < 0.5 ? "#ff8a3c" : "#fff0c0"); }
-    blok(g, P, x, y, 0, I, I, h, T, karis(T[0], "#ffffff", 0.35)); const ucu = cati(g, P, x, y, h, I, I, r, T); if (ucu && !gizli) sahne.fener.push([...ucu, r() * 3000]);
-    [["x", x, y + I, T[1]], ["y", y, x + I, T[2]]].forEach(([e, b, s, renk], yan) => {
-      const D = duvarda(g, P, e, s), ac = karis(renk, "#ffffff", 0.13), ko = karis(renk, "#000000", 0.35);
-      D(b, I, h - 4, 1, ko); if (tip < 0.35) for (let i = 4; i < I; i += 10) D(b + i, 2, 0, h - 5, ac);
-      for (let z = h - 13; z > 3; z -= tip > 0.7 ? 8 : 10) {
-        if (P(...(e === "x" ? [b, s, z] : [s, b, z]))[1] > H + 40) break;
-        if (tip > 0.7) { D(b + 3, I - 6, z, 4, ko); for (let i = 3; i < I - 8; i += 6) if (r() < oran) D(b + i, 6, z, 4, yan ? "#c08828" : "#ffc848"); continue; }
-        if (tip >= 0.35 && (h - 13 - z) % 40 === 30) D(b, I, z - 3, 1, ac);
-        for (let i = 7; i < I - 6; i += 10) { const y1 = r() < oran, c = r(); D(b + i, 5, z, 6, y1 ? (c < 0.72 ? (yan ? "#d89828" : "#ffc848") : c < 0.88 ? (yan ? "#3c98a0" : "#60d8d8") : yan ? "#b04c80" : "#ff80b8") : ko); if (y1) D(b + i, 5, z + 4, 2, c < 0.72 ? "#fff0a8" : "#e8ffff"); }
-      }
-      if (!yan && r() < 0.2 && h > 34) { const c = neon(["HOTEL", "BAR", "CINEMA", "TAXI", "TEA", "VINYL", "BOOKS"][Math.floor(r() * 7)], ["#ff48c8", "#40f0e0", "#ff8a3c", "#ffd820"][Math.floor(r() * 4)], 1); if (c.width < 62) yapistir(g, P, c, "x", x + 2, y + I, h - 5); }
-    });
-    g.globalAlpha = 0.16; for (let i = 0; i < 3; i++) { duvarX(g, P, x, I, y + I, 0, Math.min(h, 7 + i * 8), "#e060c0"); duvarY(g, P, y, I, x + I, 0, Math.min(h, 7 + i * 8), "#8048d0"); } g.globalAlpha = 1;
-  });
 }

@@ -91,14 +91,14 @@ function sapka(g, x, y) { const [f, k, a] = SAPKALI.takim; kutu(g, x - 6, y - 1,
 
 function kuleler(sahne) {
   const { zg, W, H } = sahne, v = zg.getImageData(0, 0, zg.canvas.width, zg.canvas.height), oku = ([x, y]) => (x < 0 || y < 0 || x >= W || y >= H ? -1 : (v.data[(y * v.width + x) * 4] << 16) | (v.data[(y * v.width + x) * 4 + 1] << 8) | v.data[(y * v.width + x) * 4 + 2]);
-  return sahne.fener.flatMap(([fx, fy]) => {
-    const Q = izdusum(fx - 38, fy - 4, [1, 0.5], [-1, 0.5]), yuz = ["x", "y"].map((e) => {
+  return sahne.kuleler.flatMap(([ox, oy]) => {
+    const Q = izdusum(ox, oy, [1, 0.5], [-1, 0.5]), yuz = ["x", "y"].map((e) => {
       const N = (u, d) => (e === "x" ? Q(u, 58, -d) : Q(58, u, -d)), renk = oku(N(2, 9));
       if (renk < 0) return { e, d: 0 };
       const derin = [2, 56].map((u) => { let d = 9, fark = 0; while (d < 150 && fark < 3) { fark = oku(N(u, d)) === renk ? 0 : fark + 1; d++; } return d - fark; });
       return { e, d: Math.min(...derin), renk: "#" + renk.toString(16).padStart(6, "0") };
     }), en = yuz[0].d >= yuz[1].d ? 0 : 1;
-    return yuz[en].d < 54 ? [] : [{ Q, yuz, en, kutu: [fx - 78, fy - 2, 80, 44] }];
+    return yuz[en].d < 54 ? [] : [{ Q, yuz, en, kutu: [ox - 40, oy + 2, 80, 44] }];
   });
 }
 
