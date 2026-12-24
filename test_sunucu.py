@@ -7,6 +7,7 @@ import urllib.error
 import urllib.request
 
 import islem
+import limit
 import notlar
 import sunucu
 
@@ -367,6 +368,57 @@ class BolumTesti(unittest.TestCase):
     def test_proje_her_klasorde_bulunur(self):
         for metin, ad in ((f"{sunucu.EV}/Documents/kod/a.py", "kod"), ("cd ~/Developer/oyun/src", "oyun"), ("$HOME/code/web/x", "web"), (f"{sunucu.EV}/Library/Caches/x/", ""), ("~/.claude/skills/x/", "")):
             self.assertEqual(next((a for a in sunucu.PROJE.findall(metin)), ""), ad, metin)
+
+
+
+class LimitTesti(unittest.TestCase):
+    def sahte(self, klasor, rapor, girili):
+        yol = os.path.join(klasor, "claude")
+        with open(yol, "w") as f:
+            f.write("#!/bin/sh\necho x >> " + klasor + "/say\nif [ \"$1\" = auth ]; then echo '" + json.dumps({"loggedIn": girili}) + "'; else echo bozuk; echo '" + json.dumps({"type": "assistant", **rapor}) + "'; fi\n")
+        os.chmod(yol, 0o755)
+        return limit.Limit(lambda: yol)
+
+    def test_haller(self):
+        satir = {"kind": "session", "group": "session", "percent": 80, "resets_at": "2026-01-01T00:00:00Z", "scope": None}
+        model = {"kind": "weekly_scoped", "group": "weekly", "percent": 130, "resets_at": None, "scope": {"surface": None, "model": {"display_name": "Fable"}}}
+        rapor = lambda l: {"usage_report": {"rate_limits": l}}
+        for r, girili, hal in ((rapor({"limits": [satir, model]}), True, "tamam"), (rapor({"limits": []}), True, "plan"), (rapor(None), True, "hata"), (rapor({"limits": None}), True, "hata"), ({}, True, "plan"), ({}, False, "giris")):
+            with tempfile.TemporaryDirectory() as k:
+                v = self.sahte(k, r, girili).ver()
+                self.assertEqual(v["hal"], hal, r)
+                if hal == "tamam":
+                    self.assertEqual([(l["tur"], l["yuzde"], l["model"], l["biter"]) for l in v["limitler"]], [("session", 80, "", "2026-01-01T00:00:00Z"), ("weekly_scoped", 100, "Fable", None)])
+        self.assertEqual(limit.Limit(lambda: None).ver()["hal"], "yok")
+
+    def test_eski_veri_kalir_giris_bitince_yenilenir(self):
+        with tempfile.TemporaryDirectory() as k:
+            l = self.sahte(k, {"usage_report": {"rate_limits": {"limits": [{"kind": "session", "percent": 5}]}}}, True)
+            say = lambda: os.path.getsize(os.path.join(k, "say")) // 2
+            ilk = l.ver()
+            self.assertEqual(l.ver(), ilk)
+            self.assertEqual(say(), 1)
+            self.assertTrue(l.gir())
+            l.giris.wait()
+            self.assertGreaterEqual(l.ver()["zaman"], ilk["zaman"])
+            self.assertEqual(say(), 3)
+            self.sahte(k, {"usage_report": {"rate_limits": None}}, True)
+            l.son = 0
+            self.assertEqual(l.ver()["limitler"], ilk["limitler"])
+
+    def test_soru_kendisi_oturum_sayilmaz(self):
+        with tempfile.TemporaryDirectory() as k:
+            for pid, kimlik in ((1, "asil"), (2, "soru")):
+                with open(os.path.join(k, f"{pid}.json"), "w") as f:
+                    json.dump({"pid": pid, "sessionId": kimlik}, f)
+            o = sunucu.Okuyucu()
+            o.surecler = lambda: ({1: "/x/claude --resume a", 2: "/x/claude " + " ".join(limit.SORU)}, {})
+            o.masaustu = lambda: []
+            eski, sunucu.KAYIT = sunucu.KAYIT, k
+            try:
+                self.assertEqual([x["id"] for x in o.topla()["oturumlar"]], ["asil"])
+            finally:
+                sunucu.KAYIT = eski
 
 
 if __name__ == "__main__":

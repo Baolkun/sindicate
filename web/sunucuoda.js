@@ -2,6 +2,7 @@ import { S, tuval, kutu, cizgi, blok, yuzey, duvarX, duvarY, kasali, neon, karis
 import { karma, koyult } from "./kisi.js";
 import { karo } from "./esyalar.js";
 import { Isik } from "./ag.js";
+import { cogul } from "./yazi.js";
 
 export const ODA = { x: 464, y: 114, w: 112, d: 114, z: 20 };
 const RENK = "#a888ff", M = [ODA.x + 66, ODA.y + 64], KARE = 96, EN = 104, BOY = 82;
@@ -114,9 +115,12 @@ export function sunucuOdasi(sahne) {
 
   const kose = [P(x, y, z + 44), P(x + w, y, z + 44), P(x + w, y + d, z), P(x + w, y + d), P(x, y + d), P(x, y + d, z + 44)];
   return {
-    merkez: [ha, merkezY(hb)], kutu: [P(x, y + d)[0], P(x, y, z + 84)[1] + 20, w + d, P(x + w, y + d)[1] - P(x, y, z + 84)[1] - 20],
-    icinde: (a, b) => { let v = false; for (let i = 0, j = kose.length - 1; i < kose.length; j = i++) { const [p, q] = kose[i], [e, f] = kose[j]; if (q > b !== f > b && a < ((e - p) * (b - q)) / (f - q) + p) v = !v; } return v; },
-    cerceve: (g, renk) => { for (const o of [0, 1]) kose.forEach((p, i) => { const q = kose[(i + 1) % kose.length]; cizgi(g, [p[0], p[1] - o], [q[0], q[1] - o], renk); }); },
+    ...alan(kose), merkez: [ha, merkezY(hb)], renk: RENK, etiket: () => { const n = sahne.ag?.dugum.length || 0; return n ? `${cogul(n, "note")}, open the map` : "no notes found"; },
+    kutu: [P(x, y + d)[0], P(x, y, z + 84)[1] + 20, w + d, P(x + w, y + d)[1] - P(x, y, z + 84)[1] - 20],
   };
 }
 const merkezY = (hb) => hb - 84;
+export const alan = (kose) => ({
+  icinde: (a, b) => { let v = false; for (let i = 0, j = kose.length - 1; i < kose.length; j = i++) { const [p, q] = kose[i], [e, f] = kose[j]; if (q > b !== f > b && a < ((e - p) * (b - q)) / (f - q) + p) v = !v; } return v; },
+  cerceve: (g, renk) => { for (const o of [0, 1]) kose.forEach((p, i) => { const q = kose[(i + 1) % kose.length]; cizgi(g, [p[0], p[1] - o], [q[0], q[1] - o], renk); }); },
+});

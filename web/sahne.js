@@ -14,6 +14,7 @@ import { BITKILER, konum, duzeni } from "./yerlesim.js";
 import { sokakAgi, odaAgi, rota } from "./rota.js";
 import { surprizler } from "./surpriz.js";
 import { sunucuOdasi, ODA } from "./sunucuoda.js";
+import { limitSantrali } from "./santral.js";
 import { tusYerleri, tuslariCiz, ipucuCiz } from "./tuslar.js";
 
 export const RENK = { calisiyor: "#4ff0b0", arkada: "#74bdff", bekliyor: "#ff6b93", bitti: "#ffd24a", bosta: "#a39cc9" };
@@ -28,7 +29,7 @@ const bolKelime = (k, en) => {
   return [k.slice(0, n) + "-", ...bolKelime(k.slice(n), en)];
 };
 const calisir = (o) => o.durum === "calisiyor" || o.durum === "arkada";
-const SIRA = { calisiyor: 0, arkada: 1, bekliyor: 2, bitti: 2, bosta: 2 }, ORTA = 546, LAMBA = [[118, 379, 0], [383, 382, 0], [418, 100, 0, true], [418, 268, -1]];
+const SIRA = { calisiyor: 0, arkada: 1, bekliyor: 2, bitti: 2, bosta: 2 }, ORTA = 546, LAMBA = [[118, 379, 0], [383, 382, 0], [418, 100, 0, true], [414, 330, -1]];
 
 export function sure(ms) {
   const d = Math.floor(ms / 60000);
@@ -123,12 +124,12 @@ export class Sahne extends Sokak {
 
     this.su(40, 398, 26, "#ff8040"); this.su(130, 418, 22, "#ffb040"); this.su(268, 396, 24, "#ff8a3c"); this.su(360, 414, 20, "#ff58c8"); this.su(412, 180, 14, "#58a0ff"); this.su(400, 40, 12, "#58e890");
     LAMBA.forEach((l) => this.lamba(...l));
-    [[424, -8, 5], [420, 196, 6], [428, 296, 7], [-112, 374, 8], [470, 322, 15], [566, 322, 16]].forEach(([x, y, n]) => this.agac(x, y, n));
+    [[424, -8, 5], [420, 196, 6], [-112, 374, 8]].forEach(([x, y, n]) => this.agac(x, y, n));
     [[-40, 446, 14], [60, 446, 9], [160, 446, 10], [262, 446, 11], [362, 446, 12], [462, 446, 13]].forEach(([x, y, n]) => this.agac(x, y, n));
-    this.gazete(384, 354); this.posta(424, 352); this.hidrant(334, 378); this.cop(268, 350); this.bank(400, 304); this.bisiklet(300, 440, "#ff5048"); this.cayMasasi(406, 232); this.trafik(244, 381); this.durak(184, 436); this.logar(300, 404); if (!this.arsalar.D) this.logar(226, 220); this.arsalar.D ? this.kedi(398, 362, 33) : this.kedi(300, 300, 0); if (this.arsalar.C) this.menuTahtasi(-6, 350); this.cayMasasi(-92, 360); this.bitki("egrelti", 398, -10, 0, 0);
+    this.gazete(384, 354); this.posta(424, 352); this.hidrant(334, 378); this.cop(268, 350); this.bank(400, 304); this.bisiklet(300, 440, "#ff5048"); this.cayMasasi(524, 266); this.trafik(244, 381); this.durak(184, 436); this.logar(300, 404); if (!this.arsalar.D) this.logar(226, 220); this.arsalar.D ? this.kedi(398, 362, 33) : this.kedi(300, 300, 0); if (this.arsalar.C) this.menuTahtasi(-6, 350); this.cayMasasi(-92, 360); this.bitki("egrelti", 398, -10, 0, 0);
     if (this.arsalar.B) for (let i = 0; i < 3; i++) this.esya(394, 14 + i * 10, 0, 7, 7, 14, (k) => { const [a, b] = P(398, 18 + i * 10); konturlu(k, (q) => silindir(q, a, b - 1, 4, 5, ["#d0dcec", "#8c98b0", "#586480"], "#2c3448")); for (let j = 0; j < 7; j++) { kutu(k, a - 4 + j * 1.4, b - 12 + (j % 3), 1, 6, "#309048"); kutu(k, a - 4 + j * 1.4, b - 13 + (j % 3), 2, 2, [["#ff5890", "#ffc0d8"], ["#ffd840", "#fff0a0"], ["#c070ff", "#e8c8ff"], ["#ff8038", "#ffd0a0"]][i][j % 2]); } });
 
-    this.oda = sunucuOdasi(this);
+    this.oda = sunucuOdasi(this); this.santral = limitSantrali(this);
     sehir(this, kural, true);
     const SERI = [[["#ffc820", "taksi"], 1, 0.075, 409, 0], [["#e84038", ""], 1, 0.095, 409, 520], [["#5060f0", ""], -1, 0.07, 388, 260], [["#e8e8f8", "van"], -1, 0.06, 388, 800]], TUR = W + 420;
     SERI.forEach(([t0, yon, hiz, y, bas]) => { const c = this.araba(t0, yon), yer = (t) => { const u = (bas + t * hiz) % TUR; return yon > 0 ? u - TUR / 2 + 200 : TUR / 2 + 200 - u; }; this.canli.push({ s: (t) => P.derin(yer(t) + 18, y + 8), ciz: (k, t) => { const [a, b] = P(yer(t), y); k.drawImage(c, a - 40, b - 40); } }); });
@@ -322,7 +323,7 @@ export class Sahne extends Sokak {
     if (this.tutulan) this.hedefCiz(g);
     if (secilen.length) { g.globalAlpha = 0.62; kutu(g, 0, 0, this.W, this.H, "#06040f"); g.globalAlpha = 1; for (const w of secilen.sort((a, b) => a.y - b.y)) this.parlat(g, w, t, RENK[this.secim]); }
     else if (ustte && !ustte.giden) this.parlat(g, ustte, t, "#ffffff");
-    if (this.odaUstte && !secilen.length) this.oda.cerceve(g, "#ffffff");
+    if (this.odaUstte && !secilen.length) this.odaUstte.cerceve(g, "#ffffff");
     u.clearRect(0, 0, this.W, this.H);
     if (this.odaUstte && !secilen.length) this.odaEtiketi(u);
     this.etiketler(u, t, secilen, ustte);
@@ -389,8 +390,8 @@ export class Sahne extends Sokak {
 
   surprizBul(x, y) { return [...this.surprizler].reverse().find((s) => { const k = typeof s.kutu === "function" ? s.kutu() : s.kutu; return k && x >= k[0] && y >= k[1] && x < k[0] + k[2] && y < k[1] + k[3]; }); }
   odaEtiketi(g) {
-    const n = this.ag?.dugum.length || 0, m = n ? `${cogul(n, "note")}, open the map` : "no notes found", en = genislik(m) + 12, [a, b] = this.ekranda(...this.oda.merkez), x = Math.round(Math.max(2, Math.min(this.W - en - 2, a - en / 2))), y = Math.max(4, Math.round(b) - 14);
-    kutu(g, x - 1, y - 1, en + 2, 16, S); kutu(g, x, y, en, 14, "#a888ff"); kutu(g, x, y, en, 1, "#e0d4ff"); yaz(g, m, x + 6, y + 4, "#0a0614");
+    const o = this.odaUstte, m = o.etiket(), en = genislik(m) + 12, [a, b] = this.ekranda(...o.merkez), x = Math.round(Math.max(2, Math.min(this.W - en - 2, a - en / 2))), y = Math.max(4, Math.round(b) - 14);
+    kutu(g, x - 1, y - 1, en + 2, 16, S); kutu(g, x, y, en, 14, o.renk); kutu(g, x, y, en, 1, karis(o.renk, "#ffffff", 0.65)); yaz(g, m, x + 6, y + 4, "#0a0614");
   }
 
   baslik(g, sesler, arsiv) {
