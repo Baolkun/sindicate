@@ -71,13 +71,14 @@ class Notlar:
         if eski and eski[0] == (s.st_mtime_ns, s.st_size):
             return eski[1]
         b = ([], [], os.path.basename(yol)[:-3])
-        if not getattr(s, "st_flags", 0) & BULUTTA:
-            try:
-                with open(os.path.join(self.kasa, yol), "rb") as f:
-                    metin = f.read(OKU).decode("utf-8", "replace")
-                    b = (*baglari(metin), basligi(yol, metin))
-            except OSError:
-                return b
+        if getattr(s, "st_flags", 0) & BULUTTA:
+            return b
+        try:
+            with open(os.path.join(self.kasa, yol), "rb") as f:
+                metin = f.read(OKU).decode("utf-8", "replace")
+                b = (*baglari(metin), basligi(yol, metin))
+        except OSError:
+            return b
         self.kap[yol] = ((s.st_mtime_ns, s.st_size), b)
         return b
 

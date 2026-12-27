@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import threading
+import types
 import unittest
 import urllib.error
 import urllib.request
@@ -112,6 +113,29 @@ class DokumTesti(unittest.TestCase):
         self.ekle(satir("user", "<local-command-stdout>x</local-command-stdout>", 4))
         self.assertEqual((len(self.d.gelen), self.d.istek), (4, "/a:denetle"))
 
+    def test_etiketle_baslayan_mesaj_okunur(self):
+        hatirlatma = "<system-reminder>\nnot\n</system-reminder>\n"
+        for n, (ham, beklenen) in enumerate((
+            (hatirlatma + hatirlatma + "ilk isteğim bu", "ilk isteğim bu"),
+            ('<pasted_content id="1a">\nhata kaydı\n</pasted_content>\nbunu düzelt', "hata kaydı bunu düzelt"),
+            ("<!-- reply 1 -->\n> alıntı satırı\n\nbu ne demek", "alıntı satırı bu ne demek"),
+            ("<div> neden kayıyor", "<div> neden kayıyor"),
+        )):
+            self.ekle(satir("user", ham if n else [{"type": "text", "text": ham}], n))
+            self.assertEqual((self.d.istek, len(self.d.gelen)), (beklenen, n + 1))
+        for ham in (hatirlatma, hatirlatma + "<side-sessions-event>x</side-sessions-event>", '<cross-session-message from="a">x</cross-session-message>', "<bash-input>ls</bash-input>"):
+            self.ekle(satir("user", ham, 5))
+        self.assertEqual((self.d.istek, len(self.d.gelen)), ("<div> neden kayıyor", 4))
+        self.ekle(satir("user", hatirlatma + "<command-name>/compact</command-name>", 6))
+        self.assertEqual(self.d.gelen[-1][2], "/compact")
+        kuyruk = lambda islem, **k: json.dumps({"type": "queue-operation", "operation": islem, "timestamp": "2026-12-09T08:00:06Z", **k}, separators=(",", ":")) + "\n"
+        self.ekle(kuyruk("enqueue", content=hatirlatma + "<side-sessions-event>x"))
+        self.assertIsNone(self.d.kuyruk)
+        self.ekle(kuyruk("enqueue", content="<pasted_content>x</pasted_content>"))
+        self.assertTrue(self.d.kuyruk["acik"])
+        self.ekle(kuyruk("dequeue"))
+        self.assertFalse(self.d.kuyruk["acik"])
+
     def test_en_cok_dokunulan_proje(self):
         yol = os.path.join(sunucu.EV, "Desktop")
         self.ekle(*[satir("assistant", arac(f"p{i}", "Read", file_path=f"{yol}/defter/a.md"), i) for i in range(3)])
@@ -167,6 +191,21 @@ class DokumTesti(unittest.TestCase):
 
 
 class OkuyucuTesti(unittest.TestCase):
+    def test_bozuk_oturum_dosyasi_digerlerini_durdurmaz(self):
+        with tempfile.TemporaryDirectory() as k:
+            os.makedirs(os.path.join(k, "a", "b"))
+            for ad, veri in (("1.json", {"pid": 1}), ("2.json", [1]), ("3.json", {"pid": 1, "sessionId": "iyi"}), ("a/b/local_1.json", [1])):
+                with open(os.path.join(k, ad), "w") as f:
+                    json.dump(veri, f)
+            eski = sunucu.KAYIT, sunucu.MASAUSTU
+            sunucu.KAYIT = sunucu.MASAUSTU = k
+            try:
+                o = sunucu.Okuyucu()
+                o.surecler = lambda: ({1: "claude"}, {})
+                self.assertEqual([x["id"] for x in o.topla()["oturumlar"]], ["iyi"])
+            finally:
+                sunucu.KAYIT, sunucu.MASAUSTU = eski
+
     def test_biten_yardimci_bellekten_silinir(self):
         with tempfile.TemporaryDirectory() as k:
             os.makedirs(os.path.join(k, "p", "o1", "subagents"))
@@ -304,6 +343,13 @@ class NotTesti(unittest.TestCase):
         self.assertEqual({frozenset((ad[a], ad[b])) for a, b in v["baglar"]}, {frozenset(("a/bir.md", "b/iki.md")), frozenset(("b/iki.md", "b/uc bir.md"))})
         g = {x["ad"]: x for x in v["gruplar"]}
         self.assertEqual((g["b"]["renk"], g["b"]["n"], g[""]["n"]), ("#102030", 2, 1))
+
+    def test_buluttan_inen_not_yeniden_okunur(self):
+        s = os.stat(os.path.join(self.kasa, "a/bir.md"))
+        self.n.kasa = self.kasa
+        bulutta = types.SimpleNamespace(st_flags=notlar.BULUTTA, st_mtime_ns=s.st_mtime_ns, st_size=s.st_size)
+        self.assertEqual(self.n.bag("a/bir.md", bulutta)[0], [])
+        self.assertEqual(self.n.bag("a/bir.md", s)[0], ["iki", "b/iki"])
 
     def test_karma_adli_notun_basligi_metinden_gelir(self):
         self.assertEqual(notlar.basligi("r/" + "ab12" * 8 + ".md", "ek satir\n---\n{\"a\": 1}\n---\n\n# Bitti *oldu*\n"), "Bitti oldu")

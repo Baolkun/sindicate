@@ -115,7 +115,6 @@ const sirada = () => [...sahne.isciler.values()].filter((w) => w.sira >= 0);
 function veriAl(v) {
   const kalan = new Set();
   arsiv = v.arsiv || [];
-  for (const a of arsiv) giden.delete(a.id);
   for (const o of v.oturumlar) {
     if (giden.has(o.id)) continue;
     kalan.add(o.id);
@@ -220,7 +219,8 @@ async function arsivle(id) {
   ses.efekt("tamam");
   yerlestir();
   sayacYaz();
-  if (!(await arsivYolla(id, true))) giden.delete(id);
+  await arsivYolla(id, true);
+  giden.delete(id);
 }
 
 const el = (ad, sinif = "", ...ic) => { const e = document.createElement(ad); if (sinif) e.className = sinif; e.append(...ic); return e; };

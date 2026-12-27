@@ -75,10 +75,18 @@ def cumleler(metin, sinir=0):
 
 KISA_ISTEK = 45
 KOMUT = re.compile(r"\s*<command-(name|message)>")
+HATIRLATMA = re.compile(r"\A(?:\s*<system-reminder>.*?</system-reminder>)+\s*", re.S)
+ETIKET = re.compile(r"</?pasted_content\b[^>]*>|<!-- reply \d+ -->")
+SISTEM = re.compile(r"\s*<[a-z]+-[a-z-]+[\s>]")
 SEKME = re.compile(r'^\s*• tabId (\S+): "(.*)" \("(.*)"\)\s*$', re.M)
 KARE = re.compile(r"(?:coordinate frame: |[Ss]creenshot size: |screenshot \()(\d{2,5})x(\d{2,5})")
 RESIM = {"image/jpeg", "image/png", "image/webp"}
 PROJE = re.compile(r"(?:" + re.escape(EV) + r"|~|\$HOME)/(?!Library/|Applications/|Pictures/|Movies/|Music/|Public/)[^/.\s\"'\\][^/\s\"'\\]*/([^/.\s\"'\\][^/\s\"'\\]*)/")
+
+
+def kullanici_metni(metin):
+    metin = HATIRLATMA.sub("", metin)
+    return "" if SISTEM.match(metin) else ETIKET.sub("", metin).strip()
 
 
 class Dokum:
@@ -120,6 +128,7 @@ class Dokum:
         self.gelen = (self.gelen + [[zaman, len(yalin), yalin[:80]]])[-8:]
 
     def yazilan(self, metin, ekle, zaman):
+        metin = HATIRLATMA.sub("", metin)
         komut = KOMUT.match(metin)
         if komut:
             ad, ek = (re.search(rf"<command-{e}>(.*)</command-{e}>", metin, re.S) for e in ("name", "args"))
@@ -132,7 +141,9 @@ class Dokum:
             if komut.group(1) == "name":
                 self.gelen_ekle(metin, zaman)
                 return False
-        elif metin.lstrip().startswith("<"):
+        else:
+            metin = kullanici_metni(metin)
+        if not metin:
             return False
         self.istek_al(metin, ekle, zaman)
         return True
@@ -191,8 +202,9 @@ class Dokum:
     def isle(self, d):
         tur = d.get("type")
         if tur == "queue-operation":
-            self.biten.update(re.findall(r"<task-id>([^<]+)</task-id>", str(d.get("content") or "")))
-            if not str(d.get("content") or "").startswith("<"):
+            metin = str(d.get("content") or "")
+            self.biten.update(re.findall(r"<task-id>([^<]+)</task-id>", metin))
+            if not metin or kullanici_metni(metin):
                 if d.get("operation") == "enqueue":
                     self.kuyruk = {"zaman": ms(d.get("timestamp")), "acik": True}
                 elif self.kuyruk:
@@ -202,7 +214,8 @@ class Dokum:
         if tur == "attachment" and ek.get("type") == "queued_command" and ek.get("commandMode") == "prompt" and not ek.get("isMeta"):
             p = ek.get("prompt")
             p = p if isinstance(p, str) else " ".join(c.get("text", "") for c in p or [] if isinstance(c, dict))
-            if p.strip() and not p.lstrip().startswith("<"):
+            p = kullanici_metni(p)
+            if p:
                 self.istek_al(p, True, ms(d.get("timestamp")))
             return
         if (d.get("isSidechain") and not self.yan) or d.get("isCompactSummary") or tur not in ("assistant", "user"):
@@ -384,7 +397,7 @@ class Okuyucu:
                 continue
             if self.masa.get(yol, (0,))[0] != damga:
                 d = json_oku(yol)
-                if d:
+                if isinstance(d, dict):
                     self.masa[yol] = (damga, d)
         for yol in set(self.masa) - gorulen:
             del self.masa[yol]
@@ -447,8 +460,11 @@ class Okuyucu:
         canlilar = {}
         for yol in glob.glob(os.path.join(KAYIT, "*.json")):
             k = json_oku(yol)
-            if k and "claude" in komut.get(k.get("pid"), "") and IZ not in komut[k["pid"]]:
-                canlilar[k.get("hostSessionId") or k["sessionId"]] = k
+            if not isinstance(k, dict):
+                continue
+            kimlik = k.get("hostSessionId") or k.get("sessionId")
+            if kimlik and "claude" in komut.get(k.get("pid"), "") and IZ not in komut[k["pid"]]:
+                canlilar[kimlik] = k
         self.okunan.clear()
         kayitlar = {d["sessionId"]: d for d in self.masaustu() if d.get("sessionId")}
         secilen = [
