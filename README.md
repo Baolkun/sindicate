@@ -97,6 +97,10 @@ python3 sunucu.py --kapi 8793
 
 After the last command, open the address it prints in your browser. The address carries a key that changes on every start; without it the server gives out no data. The drawings are in `web/`, in plain JavaScript with no packages. File and variable names in the code are in Turkish.
 
+## Support
+
+Sindicate is free. If it helps you, you can [sponsor it on GitHub](https://github.com/sponsors/Baolkun).
+
 ## License
 
 [MIT](LICENSE)
