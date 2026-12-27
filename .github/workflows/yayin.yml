@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  mac:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read version
+        id: surum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          S=$(sed -n 's:.*<key>CFBundleShortVersionString</key><string>\([0-9.]*\)</string>.*:\1:p' uygulama/yap.sh)
+          [ -n "$S" ]
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' > "$RUNNER_TEMP/surumler" && grep -qxF "v$S" "$RUNNER_TEMP/surumler"; then
+            echo "Sindicate $S is already released."
+            exit 0
+          fi
+          [ -s "$RUNNER_TEMP/surumler" ]
+          [ -s "surumler/$S.md" ] || { echo "::error::Write the release notes in surumler/$S.md"; exit 1; }
+          echo "yeni=$S" >> "$GITHUB_OUTPUT"
+
+      - name: Set up signing
+        if: steps.surum.outputs.yeni
+        env:
+          SERTIFIKA_P12: ${{ secrets.SERTIFIKA_P12 }}
+          SERTIFIKA_PAROLA: ${{ secrets.SERTIFIKA_PAROLA }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          [ -n "$SERTIFIKA_P12" ] && [ -n "$ASC_KEY_P8" ] || { echo "::error::The signing secrets are missing"; exit 1; }
+          umask 077
+          K="$RUNNER_TEMP/imza.keychain-db"
+          P=$(uuidgen)
+          printf %s "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          printf %s "$SERTIFIKA_P12" | base64 --decode > "$RUNNER_TEMP/s.p12"
+          security create-keychain -p "$P" "$K"
+          security set-keychain-settings -lut 7200 "$K"
+          security unlock-keychain -p "$P" "$K"
+          security import "$RUNNER_TEMP/s.p12" -P "$SERTIFIKA_PAROLA" -k "$K" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/s.p12"
+          for C in DeveloperIDCA DeveloperIDG2CA; do
+            curl -fsSL "https://www.apple.com/certificateauthority/$C.cer" -o "$RUNNER_TEMP/$C.cer"
+            security import "$RUNNER_TEMP/$C.cer" -k "$K" || true
+          done
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$P" "$K" >/dev/null
+          security list-keychains -d user -s "$K" login.keychain-db
+          security find-identity -v -p codesigning "$K" | grep -q "Developer ID Application" || { echo "::error::The Developer ID certificate is missing or has expired"; exit 1; }
+
+      - name: Test, build, sign and notarize
+        if: steps.surum.outputs.yeni
+        env:
+          ASC_KEY: ${{ runner.temp }}/asc.p8
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: ./uygulama/paylas.sh
+
+      - name: Publish
+        if: steps.surum.outputs.yeni
+        env:
+          GH_TOKEN: ${{ github.token }}
+          S: ${{ steps.surum.outputs.yeni }}
+        run: gh release create "v$S" dagitim/Sindicate.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Sindicate $S" --notes-file "surumler/$S.md"
