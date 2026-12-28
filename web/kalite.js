@@ -28,3 +28,10 @@ export function yanitlanabilirMi(o, kopru) {
   if (kopru && o.id?.startsWith("local_")) return true;
   return !!o.yanitlanabilir;
 }
+
+export function yerelTanklar(v) {
+  if (v?.hal !== "tamam" && Array.isArray(v?.yerel) && v.yerel.length) {
+    return { hal: "tamam", limitler: v.yerel, yerelMi: true };
+  }
+  return v;
+}

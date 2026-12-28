@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import subprocess
@@ -64,6 +65,8 @@ def token_ekle(toplam, kullanim):
     onbellek = kullanim.get("cache_read_input_tokens")
     if onbellek is None:
         onbellek = kullanim.get("cached_input_tokens")
+    if onbellek is None:
+        onbellek = kullanim.get("cache_read_tokens")
     onbellek_yaz = kullanim.get("cache_creation_input_tokens")
     for ad, deger in (("girdi", girdi), ("cikti", cikti), ("onbellek", onbellek), ("onbellek_yaz", onbellek_yaz)):
         if isinstance(deger, (int, float)) and not isinstance(deger, bool) and deger > 0:
@@ -227,6 +230,74 @@ def _git(cwd, *args):
         return 127, ""
 
 
+_VARSAYILAN_POLITIKA = {
+    "checks": [],
+    "max_files": 15,
+    "max_lines": 1000,
+    "block_secrets": True,
+    "block_conflicts": True,
+    "warn_debug": True,
+    "block_on_warn": False,
+}
+
+_SEMBOL_DESEN = re.compile(
+    r"^(?:def\s+(\w+)|class\s+(\w+)|function\s+(\w+)|export\s+(?:default\s+)?(?:async\s+)?(?:function|class|const)\s+(\w+))"
+)
+
+
+def politika_oku(cwd):
+    sonuc = dict(_VARSAYILAN_POLITIKA)
+    if not cwd or not os.path.isdir(cwd):
+        return sonuc
+    yol = os.path.join(cwd, ".sindicate.json")
+    try:
+        with open(yol, "r", encoding="utf-8") as f:
+            ham = json.load(f)
+    except (OSError, ValueError):
+        return sonuc
+    if not isinstance(ham, dict):
+        return sonuc
+    if isinstance(ham.get("checks"), list):
+        sonuc["checks"] = [str(c).strip() for c in ham["checks"] if str(c).strip()][:10]
+    for k in ("max_files", "max_lines"):
+        if isinstance(ham.get(k), int) and ham[k] > 0:
+            sonuc[k] = ham[k]
+    for k in ("block_secrets", "block_conflicts", "warn_debug", "block_on_warn"):
+        if isinstance(ham.get(k), bool):
+            sonuc[k] = ham[k]
+    return sonuc
+
+
+def _sembol_ozeti(cwd, dosyalar):
+    sonuc = []
+    uzantilar = (".py", ".js", ".mjs", ".ts", ".tsx")
+    for rel in dosyalar:
+        if len(sonuc) >= 5:
+            break
+        if not rel.lower().endswith(uzantilar):
+            continue
+        tam = os.path.join(cwd, *sistem.yol_posix(rel).split("/"))
+        if not os.path.isfile(tam):
+            continue
+        try:
+            with open(tam, "r", encoding="utf-8", errors="replace") as f:
+                icerik = f.read(64 << 10)
+        except OSError:
+            continue
+        bulunan = []
+        for satir in icerik.splitlines():
+            m = _SEMBOL_DESEN.match(satir)
+            if m:
+                ad = next((g for g in m.groups() if g), "")
+                if ad and ad not in bulunan:
+                    bulunan.append(ad)
+            if len(bulunan) >= 6:
+                break
+        if bulunan:
+            sonuc.append({"dosya": sistem.yol_posix(rel), "semboller": bulunan})
+    return sonuc
+
+
 def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60):
     if not cwd or not os.path.isdir(cwd):
         return {
@@ -238,8 +309,12 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60):
             "gizli": [],
             "bulgular": ["Workspace directory does not exist."],
             "test": None,
+            "kontroller": [],
+            "politika_var": False,
         }
     cwd = os.path.abspath(cwd)
+    politika_var = os.path.isfile(os.path.join(cwd, ".sindicate.json"))
+    politika = politika_oku(cwd)
     dosyalar = []
     eklenen = 0
     silinen = 0
@@ -271,31 +346,43 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60):
         eklenen_metin = "\n".join(eklenen_satirlar)
         gizli = gizli_tara(eklenen_metin)
         if gizli:
-            hal = "fail"
+            if politika["block_secrets"]:
+                hal = "fail"
+            elif hal == "pass":
+                hal = "warn"
             bulgular.append(f"{len(gizli)} possible secret(s) in added lines.")
         catisma_sayisi = sum(1 for s in eklenen_satirlar if _CATISMA_ISARET.match(s))
         if catisma_sayisi:
-            hal = "fail"
-            bulgular.append(f"{catisma_sayisi} merge conflict marker(s) found in added lines.")
-        debug_sayisi = sum(1 for s in eklenen_satirlar if _DEBUG_DESEN.search(s))
-        if debug_sayisi:
-            if hal == "pass":
+            if politika["block_conflicts"]:
+                hal = "fail"
+            elif hal == "pass":
                 hal = "warn"
-            bulgular.append(f"{debug_sayisi} debug statement(s) added (breakpoint/pdb/debugger/console.debug).")
-        if len(dosyalar) > 15 or (eklenen + silinen) > 1000:
+            bulgular.append(f"{catisma_sayisi} merge conflict marker(s) found in added lines.")
+        if politika["warn_debug"]:
+            debug_sayisi = sum(1 for s in eklenen_satirlar if _DEBUG_DESEN.search(s))
+            if debug_sayisi:
+                if hal == "pass":
+                    hal = "warn"
+                bulgular.append(f"{debug_sayisi} debug statement(s) added (breakpoint/pdb/debugger/console.debug).")
+        if len(dosyalar) > politika["max_files"] or (eklenen + silinen) > politika["max_lines"]:
             if hal == "pass":
                 hal = "warn"
             bulgular.append(f"Large diff ({len(dosyalar)} files, +{eklenen}/-{silinen} lines).")
     else:
         bulgular.append("Not a git repository; skipped diff inspection.")
 
+    komutlar = [komut] if komut else list(politika["checks"])
+    kontroller = []
     test_sonuc = None
-    if komut:
+    for k in komutlar:
+        if not k:
+            continue
+        etiket = " ".join(str(x) for x in k) if isinstance(k, list) else str(k)
         try:
-            calistir_komut = komut if isinstance(komut, list) else str(komut)
+            calistir_komut = k if isinstance(k, list) else str(k)
             r = subprocess.run(
                 calistir_komut,
-                shell=not isinstance(komut, list),
+                shell=not isinstance(k, list),
                 cwd=cwd,
                 capture_output=True,
                 text=True,
@@ -305,18 +392,27 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60):
             )
             cikti_satirlari = ((r.stdout or "") + "\n" + (r.stderr or "")).splitlines()
             kuyruk = [s.strip() for s in cikti_satirlari if s.strip()][-20:]
-            test_sonuc = {"kod": r.returncode, "gecti": r.returncode == 0, "cikti": kuyruk}
+            sonuc = {"komut": etiket, "kod": r.returncode, "gecti": r.returncode == 0, "cikti": kuyruk}
+            kontroller.append(sonuc)
+            test_sonuc = sonuc
             if r.returncode != 0:
                 hal = "fail"
-                bulgular.append(f"Check command exited with code {r.returncode}.")
+                bulgular.append(f"Check '{etiket}' exited with code {r.returncode}.")
         except subprocess.TimeoutExpired:
+            sonuc = {"komut": etiket, "kod": -1, "gecti": False, "cikti": ["Timed out"]}
+            kontroller.append(sonuc)
+            test_sonuc = sonuc
             hal = "fail"
-            test_sonuc = {"kod": -1, "gecti": False, "cikti": ["Timed out"]}
-            bulgular.append("Check command timed out.")
+            bulgular.append(f"Check '{etiket}' timed out.")
         except OSError as e:
+            sonuc = {"komut": etiket, "kod": -1, "gecti": False, "cikti": [str(e)]}
+            kontroller.append(sonuc)
+            test_sonuc = sonuc
             hal = "fail"
-            test_sonuc = {"kod": -1, "gecti": False, "cikti": [str(e)]}
-            bulgular.append(f"Check command failed to start: {e}")
+            bulgular.append(f"Check '{etiket}' failed to start: {e}")
+
+    if politika["block_on_warn"] and hal == "warn":
+        hal = "fail"
 
     return {
         "hal": hal,
@@ -327,20 +423,25 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60):
         "gizli": gizli,
         "bulgular": bulgular,
         "test": test_sonuc,
+        "kontroller": kontroller,
+        "politika_var": politika_var,
     }
 
 
-def baglam_paketi(klasor, konu, oturumlar, notlar_veri, notlar_okuyucu=None, sinir=1800):
+def baglam_paketi(klasor, konu, oturumlar, notlar_veri, notlar_okuyucu=None, sinir=1800, cwd=None):
     hedef = sistem.yol_sonu(klasor or "").lower()
     anahtarlar = {k for k in re.split(r"[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ_-]+", f"{klasor or ''} {konu or ''}".lower()) if len(k) >= 3}
 
     aktif = []
     son_biten = []
+    ilk_cwd = cwd if (cwd and os.path.isdir(cwd)) else ""
     for o in oturumlar or []:
         o_klasor = sistem.yol_sonu(o.get("klasor") or o.get("cwd") or o.get("proje") or "").lower()
         eslesti = not hedef or o_klasor == hedef or (hedef and hedef in o_klasor)
         if not eslesti:
             continue
+        if not ilk_cwd and o.get("cwd") and os.path.isdir(o["cwd"]):
+            ilk_cwd = o["cwd"]
         kal = o.get("kalite") or {}
         if o.get("durum") in ("calisiyor", "arkada"):
             aktif.append(
@@ -356,6 +457,17 @@ def baglam_paketi(klasor, konu, oturumlar, notlar_veri, notlar_okuyucu=None, sin
             son_biten.append({"ad": o.get("ad"), "saglayici": o.get("saglayici", "claude"), "ozet": ozet, "bitis": o.get("bitis") or 0})
     son_biten.sort(key=lambda x: -(x["bitis"] or 0))
     son_biten = son_biten[:3]
+
+    git_bilgi = {"degisen": [], "son_kayitlar": [], "semboller": []}
+    if ilk_cwd:
+        rc_s, out_s = _git(ilk_cwd, "status", "--short")
+        if rc_s == 0:
+            degisen = [s[3:].strip().replace("\\", "/") for s in out_s.splitlines() if len(s) >= 4][:8]
+            git_bilgi["degisen"] = degisen
+            rc_l, out_l = _git(ilk_cwd, "log", "-n", "5", "--oneline")
+            if rc_l == 0:
+                git_bilgi["son_kayitlar"] = [s.strip() for s in out_l.splitlines() if s.strip()][:5]
+            git_bilgi["semboller"] = _sembol_ozeti(ilk_cwd, degisen)
 
     not_listesi = []
     if isinstance(notlar_veri, dict) and notlar_veri.get("hal") == "tamam":
@@ -384,6 +496,16 @@ def baglam_paketi(klasor, konu, oturumlar, notlar_veri, notlar_okuyucu=None, sin
         satirlar.append("Recent work:")
         for b in son_biten:
             satirlar.append(f"- {b['ad']} ({b['saglayici']}): {b['ozet']}")
+    if git_bilgi["degisen"] or git_bilgi["son_kayitlar"]:
+        satirlar.append("Git:")
+        if git_bilgi["degisen"]:
+            satirlar.append(f"- Modified: {', '.join(git_bilgi['degisen'][:6])}")
+        for c in git_bilgi["son_kayitlar"][:3]:
+            satirlar.append(f"- {c[:100]}")
+    if git_bilgi["semboller"]:
+        satirlar.append("Symbols:")
+        for s in git_bilgi["semboller"][:4]:
+            satirlar.append(f"- {s['dosya']}: {', '.join(s['semboller'])}")
     if not_listesi:
         satirlar.append("Relevant notes:")
         for n in not_listesi:
@@ -397,6 +519,7 @@ def baglam_paketi(klasor, konu, oturumlar, notlar_veri, notlar_okuyucu=None, sin
         "konu": konu or "",
         "aktif": aktif[:5],
         "son_biten": son_biten,
+        "git": git_bilgi,
         "notlar": not_listesi,
         "metin": metin,
     }

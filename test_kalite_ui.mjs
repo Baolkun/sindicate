@@ -1,5 +1,5 @@
 import assert from "node:assert";
-const { saglayiciEtiketi, tokenMetni, kaliteRozeti, yanitlanabilirMi } = await import("./web/kalite.js");
+const { saglayiciEtiketi, tokenMetni, kaliteRozeti, yanitlanabilirMi, yerelTanklar } = await import("./web/kalite.js");
 
 assert.deepEqual(saglayiciEtiketi("claude"), ["CLAUDE", "#d89458"]);
 assert.deepEqual(saglayiciEtiketi("codex"), ["CODEX", "#4ff0b0"]);
@@ -22,4 +22,9 @@ assert.equal(yanitlanabilirMi({ id: "local_1" }, {}), true);
 assert.equal(yanitlanabilirMi({ id: "local_1" }, null), false);
 assert.equal(yanitlanabilirMi({ id: "codex_1", yanitlanabilir: true }, null), true);
 assert.equal(yanitlanabilirMi({ id: "agy_1", yanitlanabilir: true }, null), true);
+
+const yerel = [{ tur: "local_tokens", yuzde: 40, model: "Tokens" }];
+assert.equal(yerelTanklar({ hal: "yok", yerel }).yerelMi, true);
+assert.equal(yerelTanklar({ hal: "yok", yerel }).hal, "tamam");
+assert.equal(yerelTanklar({ hal: "tamam", limitler: [{ tur: "session", yuzde: 10 }], yerel }).yerelMi, undefined);
 console.log("tamam");

@@ -538,6 +538,13 @@ class Okuyucu:
         for o in KOPRU.oturumlar():
             ekstra_harita[o["id"]] = o
         oturumlar.extend(ekstra_harita.values())
+        for o in oturumlar:
+            ekler = KOPRU.gelen_ekleri(o["id"])
+            if ekler:
+                mevcut = {tuple(x) for x in o.get("gelen") or []}
+                for e in ekler:
+                    if tuple(e) not in mevcut:
+                        o["gelen"] = (o.get("gelen", []) + [e])[-8:]
         kalite.cakisma_bul(oturumlar)
         oturumlar.sort(key=lambda o: o["acilis"])
         self.simi_kim_tutuyor(oturumlar)
@@ -706,9 +713,37 @@ class Klasorler:
                 say[ad] += len(dosyalar)
                 yerler[ad] = max(yerler.get(ad, (0, "")), (len(dosyalar), yer))
         for o in oturumlar:
-            if o["proje"] and o["proje"] not in say:
+            cwd = (o.get("cwd") or "").rstrip("/\\")
+            if cwd and cwd != EV and "/scratch-workspaces/" not in cwd and "\\scratch-workspaces\\" not in cwd and "/worktrees/" not in cwd and "\\worktrees\\" not in cwd:
+                ad = sistem.yol_sonu(cwd)
+                if ad:
+                    say[ad] += 1
+                    yerler.setdefault(ad, (1, cwd))
+                    continue
+            if o.get("proje") and o["proje"] not in say:
                 say[o["proje"]] = 1
         return [{"ad": k, "n": n, "yol": yerler.get(k, (0, ""))[1]} for k, n in say.most_common(200)]
+
+
+def yerel_limit_ozeti(oturumlar):
+    if not oturumlar:
+        return []
+    toplam_tok = sum(int((o.get("token") or {}).get("toplam") or 0) for o in oturumlar)
+    tum_girdi = sum(
+        int((o.get("token") or {}).get("girdi") or 0)
+        + int((o.get("token") or {}).get("onbellek") or 0)
+        + int((o.get("token") or {}).get("onbellek_yaz") or 0)
+        for o in oturumlar
+    )
+    onbellek = sum(int((o.get("token") or {}).get("onbellek") or 0) for o in oturumlar)
+    cache_yuzde = int(round((onbellek / tum_girdi) * 100)) if tum_girdi > 0 else 0
+    gecen = sum(1 for o in oturumlar if (o.get("kalite") or {}).get("hal") == "pass")
+    kalite_yuzde = int(round((gecen / len(oturumlar)) * 100))
+    return [
+        {"tur": "local_tokens", "grup": "local", "yuzde": min(100, round(toplam_tok / 2500)), "biter": None, "model": "Tokens", "detay": f"{toplam_tok:,} tok"},
+        {"tur": "local_cache", "grup": "local", "yuzde": cache_yuzde, "biter": None, "model": "Cache", "detay": f"{cache_yuzde}% hit"},
+        {"tur": "local_quality", "grup": "local", "yuzde": kalite_yuzde, "biter": None, "model": "Quality", "detay": f"{gecen}/{len(oturumlar)} pass"},
+    ]
 
 
 class Arsiv:
@@ -761,6 +796,12 @@ class Istek(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.yetkisiz():
+            try:
+                boy = min(int(self.headers.get("Content-Length") or 0), 64 << 10)
+                if boy > 0:
+                    self.rfile.read(boy)
+            except (ValueError, OSError):
+                pass
             return self.send_error(403)
         if self.path == "/bolumler":
             try:
@@ -841,11 +882,12 @@ class Istek(BaseHTTPRequestHandler):
             qs = parse_qs(urlsplit(self.path).query)
             klasor = (qs.get("folder") or qs.get("klasor") or [""])[0]
             konu = (qs.get("topic") or qs.get("konu") or [""])[0]
+            cwd = (qs.get("cwd") or [""])[0]
             try:
                 sinir = max(200, min(8000, int((qs.get("limit") or qs.get("sinir") or ["1800"])[0])))
             except ValueError:
                 sinir = 1800
-            paket = kalite.baglam_paketi(klasor, konu, OKUYUCU.durum()["oturumlar"], NOTLAR.ver(), NOTLAR.oku, sinir)
+            paket = kalite.baglam_paketi(klasor, konu, OKUYUCU.durum()["oturumlar"], NOTLAR.ver(), NOTLAR.oku, sinir, cwd=cwd or None)
             return self.ver(json.dumps(paket, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol == "/ekran":
             resim = OKUYUCU.goruntuler.get((parse_qs(urlsplit(self.path).query).get("id") or [""])[0])
@@ -859,7 +901,9 @@ class Istek(BaseHTTPRequestHandler):
         if yol == "/notlar":
             return self.ver(json.dumps(NOTLAR.ver(), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol == "/limit":
-            return self.ver(json.dumps(LIMIT.ver(), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
+            veri = dict(LIMIT.ver())
+            veri["yerel"] = yerel_limit_ozeti(OKUYUCU.durum()["oturumlar"])
+            return self.ver(json.dumps(veri, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol == "/not":
             metin = NOTLAR.oku((parse_qs(urlsplit(self.path).query).get("yol") or [""])[0])
             return self.send_error(404) if metin is None else self.ver(metin.encode("utf-8", "replace"), "text/plain")

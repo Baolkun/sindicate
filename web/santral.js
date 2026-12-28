@@ -4,6 +4,7 @@ import { karo } from "./esyalar.js";
 import { yaz, genislik, sigdir, temizle } from "./yazi.js";
 import { alan } from "./sunucuoda.js";
 import { kisa, renk, ozet } from "./limit.js";
+import { yerelTanklar } from "./kalite.js";
 
 export const SANTRAL = { x: 442, y: 243, w: 42, d: 90, z: 20 };
 const RENK = "#40f0e0", TANK = [74, 44, 14].map((i) => [SANTRAL.x + 23, SANTRAL.y + i]), R = 12, H = 42;
@@ -28,13 +29,14 @@ export function limitSantrali(sahne) {
   TANK.forEach(([a, b], i) => sahne.oynar(a, b, (k, t) => tank(k, P(a, b, z + 5), sahne.limit, i, t), 1));
   const u = z + H + 36, kose = [P(x, y, u), P(x + w, y, u), P(x + w, y), P(x + w, y + d), P(x, y + d), P(x, y + d, u)], ust = P(...TANK[1], z + H + 58);
   return {
-    ...alan(kose), merkez: ust, renk: RENK, etiket: () => ozet(sahne.limit),
+    ...alan(kose), merkez: ust, renk: RENK, etiket: () => ozet(yerelTanklar(sahne.limit)),
     kutu: [kose[4][0], ust[1] + 6, w + d, kose[3][1] - ust[1] - 6],
   };
 }
 
 function tank(g, [a, b], veri, i, t) {
-  const l = veri?.limitler?.[i], bagli = veri?.hal === "tamam", renkli = l ? renk(l.yuzde) : "#5c6c84", dolu = l ? Math.round((H - 2) * l.yuzde / 100) : 0, dar = l?.yuzde >= 90, ust = b - H;
+  const gorunen = yerelTanklar(veri);
+  const l = gorunen?.limitler?.[i], bagli = gorunen?.hal === "tamam", renkli = l ? renk(l.yuzde) : "#5c6c84", dolu = l ? Math.round((H - 2) * l.yuzde / 100) : 0, dar = l?.yuzde >= 90, ust = b - H;
   silindir(g, a, b, R + 1, H, [S, S, S], S);
   silindir(g, a, b - 1, R, H - 2, ["#24485c", "#16303f", "#0c1c28"], "#2c5468", "#0a1620");
   if (dolu) {

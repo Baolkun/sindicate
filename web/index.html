@@ -65,6 +65,11 @@ html, body { height: 100%; overflow: hidden; background: #08060f; font: 14px/1.5
 #kutu .m .uyari { color: #ffd24a; margin-top: calc(3 * var(--p)); white-space: normal; }
 #kutu .m .uyari.fail { color: #ff8aa8; }
 #kutu .m .oneri { color: #c4b8ec; margin-top: calc(2 * var(--p)); white-space: normal; }
+#kutu .denetim { margin-top: calc(5 * var(--p)); padding: calc(4 * var(--p)) calc(5 * var(--p)); background: #0c0820; box-shadow: inset 0 0 0 var(--p) #352a60; white-space: normal; }
+#kutu .denetim .ust { align-items: center; }
+#kutu .denetle-btn { margin-top: calc(4 * var(--p)); padding: var(--p) calc(5 * var(--p)); font-size: calc(8 * var(--p)); }
+#alim input[type=text] { display: block; width: calc(100% - 2 * var(--p)); font: inherit; color: #fff4dc; background: #050308; border: 0; border-radius: 0; margin: calc(3 * var(--p)) var(--p) 0; padding: calc(3 * var(--p)) calc(5 * var(--p)); box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) #4c4080; outline: 0; }
+#alim input[type=text]:focus { box-shadow: 0 0 0 var(--p) #000, inset 0 0 0 var(--p) var(--r); }
 #kutu .m { flex: 1; min-height: 0; padding: calc(9 * var(--p)) calc(8 * var(--p)); }
 #kutu .m section { margin-bottom: calc(11 * var(--p)); }
 #kutu h2 { font: inherit; color: var(--r); display: flex; align-items: center; gap: calc(5 * var(--p)); margin-bottom: calc(3 * var(--p)); }
@@ -339,7 +344,7 @@ body:has(#duzen:not([hidden])) #kart { visibility: hidden; }
 <section id="alim" class="cer" aria-label="Hire someone" hidden>
   <header>HIRE SOMEONE</header>
   <form>
-    <div class="m"><h2 id="abolum">Department</h2><div class="ekler" role="group" aria-labelledby="abolum"></div><h2><label for="aklasor">Folder</label></h2><select id="aklasor"></select><h2><label for="ametin">Task</label></h2><textarea id="ametin" maxlength="4000" placeholder="What should they do?"></textarea><p class="not">They start right away and take a desk here in a few seconds.</p></div>
+    <div class="m"><h2 id="abolum">Department</h2><div class="ekler" role="group" aria-labelledby="abolum"></div><h2><label for="asaglayici">Agent</label></h2><select id="asaglayici"><option value="claude">Claude Code</option><option value="codex">OpenAI Codex</option><option value="antigravity">Google Antigravity</option></select><h2><label for="aklasor">Folder</label></h2><select id="aklasor"></select><input type="text" id="aklasoryol" placeholder="Or paste a folder path" autocomplete="off" spellcheck="false"><h2><label for="ametin">Task</label></h2><textarea id="ametin" maxlength="4000" placeholder="What should they do?"></textarea><p class="not">Claude starts right away; Codex/Antigravity tasks are queued on /ise_al.</p></div>
     <footer><button class="ana" id="abitti">Hire</button><button type="button" id="avazgec">Cancel</button><p class="hata" role="alert"></p></footer>
   </form>
 </section>

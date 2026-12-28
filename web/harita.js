@@ -119,7 +119,7 @@ export function haritaKur(dis) {
   function bosHal() {
     const hal = dis.hal(), n = ag.dugum.length;
     bos.hidden = n > 0; $("aside").hidden = alt.hidden = !n; $("#hsigdir").hidden = !n;
-    bos.textContent = !hal ? "Reading notes…" : hal === "izin" ? "Sindicate needs permission to read your notes folder. Allow it in System Settings > Privacy & Security > Files & Folders." : hal === "yok" ? "No Obsidian vault was found on this Mac. Open a vault in Obsidian and your notes will show up here as a network." : "This vault has no notes yet.";
+    bos.textContent = !hal ? "Reading notes…" : hal === "izin" ? "Sindicate needs permission to read your notes folder. Allow it in System Settings > Privacy & Security > Files & Folders." : hal === "yok" ? "No Obsidian vault was found on this computer. Open a vault in Obsidian and your notes will show up here as a network." : "This vault has no notes yet.";
     $("#hbilgi").textContent = n ? `${ag.kasa} · ${ag.toplam > n ? `latest ${n} of ${ag.toplam} notes` : cogul(n, "note")} · ${cogul(ag.bag.length, "link")}` : "";
   }
 

@@ -112,6 +112,76 @@ class PullAdaptersTesti(unittest.TestCase):
             self.assertEqual(res[0]["durum"], "bitti")
             self.assertEqual(res[0]["kalite"]["dosya_sayisi"], 1)
 
+    def test_antigravity_gercek_sema(self):
+        with tempfile.TemporaryDirectory() as k:
+            log_dir = os.path.join(k, "real9999", ".system_generated", "logs")
+            os.makedirs(log_dir)
+            yol = os.path.join(log_dir, "transcript.jsonl")
+            satirlar = [
+                {
+                    "step_index": 0,
+                    "type": "USER_INPUT",
+                    "created_at": "2026-12-28T10:00:00Z",
+                    "content": "<USER_REQUEST>\nFix build script\n</USER_REQUEST>\n<ADDITIONAL_METADATA>time</ADDITIONAL_METADATA>",
+                },
+                {
+                    "step_index": 1,
+                    "type": "PLANNER_RESPONSE",
+                    "created_at": "2026-12-28T10:00:01Z",
+                    "input_tokens": 1200,
+                    "cache_read_tokens": 8000,
+                    "output_tokens": 300,
+                    "tool_calls": [
+                        {"name": "edit_file", "args": {"Path": json.dumps(r"D:\proj\demo\build.py")}},
+                    ],
+                },
+                {
+                    "step_index": 2,
+                    "type": "GENERIC",
+                    "created_at": "2026-12-28T10:00:02Z",
+                    "exit_code": 0,
+                    "content": "Updated",
+                },
+                {
+                    "step_index": 3,
+                    "type": "PLANNER_RESPONSE",
+                    "created_at": "2026-12-28T10:00:03Z",
+                    "input_tokens": 500,
+                    "cache_read_tokens": 9000,
+                    "output_tokens": 100,
+                    "content": "All done fixing build.py.",
+                },
+            ]
+            with open(yol, "w", encoding="utf-8") as f:
+                f.writelines(json.dumps(s) + "\n" for s in satirlar)
+            res = kopru.AntigravityOkuyucu(k).topla()
+            self.assertEqual(len(res), 1)
+            s = res[0]
+            self.assertEqual(s["istek"], "Fix build script")
+            self.assertEqual(s["sonuc"], "All done fixing build.py.")
+            self.assertEqual(s["klasor"], "demo")
+            self.assertEqual(s["durum"], "bitti")
+            self.assertEqual(s["token"]["onbellek"], 17000)
+            self.assertEqual(s["token"]["toplam"], 19100)
+            self.assertEqual(s["kalite"]["dosya_sayisi"], 1)
+
+    def test_cekilen_oturum_gelen_ekleri_ve_klasor_ve_yerel_limit(self):
+        k = kopru.Kopru()
+        self.assertTrue(k.cevap_ekle("agy_pulled", "Ship it"))
+        self.assertEqual(len(k.gelen_ekleri("agy_pulled")), 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            eski, sunucu.PROJELER = sunucu.PROJELER, tmp
+            try:
+                kl = sunucu.Klasorler().ver([{"cwd": r"D:\proj\alpha", "proje": "alpha"}, {"cwd": r"D:\proj\alpha", "proje": "alpha"}])
+            finally:
+                sunucu.PROJELER = eski
+        self.assertEqual(kl[0]["ad"], "alpha")
+        self.assertEqual(kl[0]["n"], 2)
+        yerel = sunucu.yerel_limit_ozeti([{"token": {"girdi": 1000, "onbellek": 9000, "toplam": 10000}, "kalite": {"hal": "pass"}}])
+        self.assertEqual(len(yerel), 3)
+        self.assertEqual(yerel[1]["yuzde"], 90)
+        self.assertEqual(yerel[2]["yuzde"], 100)
+
 
 class KopruKapiTesti(unittest.TestCase):
     def setUp(self):

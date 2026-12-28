@@ -306,8 +306,19 @@ function sekmeYaz(o) {
   return bolum("Its monitor", el("div", "monitor" + (s.suruyor ? " surer" : ""), el("div", "kasa", cam, alt), el("div", "ayak"), etiket));
 }
 
+const denetimler = new Map(), denetlenen = new Set();
+async function denetleCalistir(o) {
+  if (!o?.cwd || denetlenen.has(o.id)) return;
+  denetlenen.add(o.id); panelAd = ""; panelYaz();
+  const c = await iste("/denetle", { cwd: o.cwd });
+  denetlenen.delete(o.id);
+  const v = c?.ok ? await c.json().catch(() => null) : null;
+  denetimler.set(o.id, v || { hal: "fail", dosyalar: [], satir_eklenen: 0, satir_silinen: 0, bulgular: ["Quality gate request failed."], kontroller: [] });
+  ses.efekt(v?.hal === "pass" ? "tamam" : "kapat");
+  panelAd = ""; panelYaz();
+}
 function kaliteYaz(o) {
-  const k = o.kalite, cak = o.cakisma || [], rozet = kaliteRozeti(k, cak), tok = tokenMetni(o.token);
+  const k = o.kalite, cak = o.cakisma || [], rozet = kaliteRozeti(k, cak), tok = tokenMetni(o.token), rapor = denetimler.get(o.id), suruyor = denetlenen.has(o.id);
   const ic = [];
   if (rozet) {
     const ust = el("div", "etiketler"), [sad, srenk] = saglayiciEtiketi(o.saglayici);
@@ -320,6 +331,18 @@ function kaliteYaz(o) {
   for (const u of (k?.uyarilar || []).slice(0, 4)) ic.push(el("p", `uyari${k?.hal === "fail" ? " fail" : ""}`, `• ${u}`));
   for (const n of (k?.oneriler || []).slice(0, 2)) ic.push(el("p", "oneri", n));
   if (tok) ic.push(el("p", "token", tok));
+  if (o.cwd) {
+    const btn = el("button", "denetle-btn", suruyor ? "Running gate…" : "Run gate");
+    btn.type = "button"; btn.disabled = suruyor; btn.onclick = () => denetleCalistir(o);
+    ic.push(btn);
+  }
+  if (rapor) {
+    const box = el("div", "denetim"), ust = el("div", "ust", el("span", `kalite ${rapor.hal}`, rapor.hal.toUpperCase()), el("span", "sayan", `${rapor.dosyalar?.length || 0} files · +${rapor.satir_eklenen || 0}/-${rapor.satir_silinen || 0}`));
+    box.append(ust);
+    for (const b of (rapor.bulgular || []).slice(0, 4)) box.append(el("p", `uyari${rapor.hal === "fail" ? " fail" : ""}`, `• ${b}`));
+    for (const chk of (rapor.kontroller || []).slice(0, 4)) box.append(el("p", chk.gecti ? "token" : "uyari fail", `${chk.gecti ? "✓" : "×"} ${chk.komut} (${chk.kod})`));
+    ic.push(box);
+  }
   return ic.length ? bolum("Quality & workflow", ic) : null;
 }
 
@@ -333,7 +356,7 @@ function panelYaz() {
   $("#gordum").hidden = !(sahne.isciler.get(secili)?.sira >= 0);
   const [sad] = saglayiciEtiketi(o.saglayici);
   panel.querySelector(".d").textContent = `${sad} · ${SOZ[o.durum]} · ${sure(Date.now() - o.beri)}`;
-  const ad = JSON.stringify([F, o.id, o.ad, o.durum, o.ekran, o.simdi, o.arka, o.adimlar, o.plan, o.istek, o.oncesi, o.sonuc, o.saglayici, o.kalite, o.token, o.cakisma, sekmeVar(o.sekme) && o.sekme]), ayni = panelAd.startsWith(o.id);
+  const ad = JSON.stringify([F, o.id, o.ad, o.durum, o.ekran, o.simdi, o.arka, o.adimlar, o.plan, o.istek, o.oncesi, o.sonuc, o.saglayici, o.kalite, o.token, o.cakisma, o.cwd, denetlenen.has(o.id), denetimler.get(o.id), sekmeVar(o.sekme) && o.sekme]), ayni = panelAd.startsWith(o.id);
   if (panelAd === o.id + ad) return;
   panelAd = o.id + ad;
   panel.style.setProperty("--r", RENK[o.durum]);

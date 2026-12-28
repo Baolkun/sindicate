@@ -126,6 +126,7 @@ ARACLAR = [
             "properties": {
                 "folder": {"type": "string"},
                 "topic": {"type": "string"},
+                "cwd": {"type": "string", "description": "Optional workspace path for git status/log and symbol outline."},
                 "limit": {"type": "integer", "description": "Max character length (default 1800)."},
             },
         },
@@ -221,6 +222,7 @@ def arac_cagir(ad, args):
             {
                 "folder": a.get("folder", ""),
                 "topic": a.get("topic", ""),
+                "cwd": a.get("cwd", ""),
                 "limit": int(a.get("limit") or 1800),
             }
         )

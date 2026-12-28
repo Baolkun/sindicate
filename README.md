@@ -126,9 +126,38 @@ Pass `-ApplyCodex` or `-ApplyAntigravity` to write directly to your user config 
 
 ## Token tracking, collision detection & quality gates
 
-- **Token & cache efficiency:** tracks input, output, cache-read, and cache-write tokens from transcripts and warns on high usage or low cache hit rate.
+- **Token & cache efficiency:** tracks input, output, cache-read, and cache-write tokens from Claude, Codex, and Antigravity transcripts and warns on high usage or low cache hit rate. When Claude plan limits are not connected, the `LIMITS` street tanks automatically show live local metrics (`Tokens`, `Cache`, `Quality`).
 - **File-collision warnings:** alerts when two active sessions (across Claude, Codex, or Antigravity) edit the same files or workspace concurrently.
-- **Quality gate badges:** highlights `PASS` / `WARN` / `FAIL` for possible secrets, failed or missing tests after edits, retry loops, repeated file reads, and large blast radius.
+- **Quality gate badges & live Run gate:** highlights `PASS` / `WARN` / `FAIL` for possible secrets, failed or missing tests after edits, retry loops, repeated file reads, and large blast radius. Click **Run gate** inside any session panel to inspect the live git diff and run configured checks.
+- **Multi-provider Hire:** choose Claude Code, OpenAI Codex, or Google Antigravity (or paste a custom folder path) in the **Hire** panel. Codex/Antigravity tasks are queued at `POST /ise_al`.
+- **Git & symbol-aware context packs:** `GET /baglam` / `sindicate_context_pack` combines active sessions, recent work, `git status`/`git log`, changed file symbol outlines, and matching Obsidian notes within a compact token budget.
+
+### Per-repo quality policy (`.sindicate.json`)
+
+Add an optional `.sindicate.json` at the root of any repo to customize deterministic checks:
+
+```json
+{
+  "checks": ["pytest -q", "ruff check ."],
+  "max_files": 12,
+  "max_lines": 800,
+  "block_secrets": true,
+  "block_conflicts": true,
+  "warn_debug": true,
+  "block_on_warn": false
+}
+```
+
+### Automatic enforcement hooks (`hooks/`)
+
+Run the gate manually or install it as a Git `pre-commit` hook (and print the Claude Code `Stop` hook config):
+
+```powershell
+python hooks\quality_gate.py --cwd . --strict
+powershell -ExecutionPolicy Bypass -File hooks\install_hooks.ps1 -RepoPath .
+```
+
+On Windows, `windows\sindicate_win.py` also includes a single-instance guard (`--new-instance` to override), desktop balloon notifications (`--no-notify` to disable), and a generated multi-size icon (`windows\simge.ico`).
 
 ## Support
 

@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -118,6 +119,60 @@ class CalismaAlaniDenetleTesti(unittest.TestCase):
             self.assertEqual(bad["hal"], "fail")
             self.assertFalse(bad["test"]["gecti"])
             self.assertTrue(len(bad["gizli"]) >= 1)
+
+    def test_politika_ve_hook_ve_sembol_baglam(self):
+        with tempfile.TemporaryDirectory() as k:
+            subprocess.run(["git", "init"], cwd=k, capture_output=True, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=k, capture_output=True, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=k, capture_output=True, check=True)
+            with open(os.path.join(k, "svc.py"), "w", encoding="utf-8") as f:
+                f.write("class AuthService:\n    pass\ndef verify_token():\n    return True\n")
+            with open(os.path.join(k, ".sindicate.json"), "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "checks": [f'"{sys.executable}" -c "print(\'ok\')"'],
+                        "max_files": 1,
+                        "block_on_warn": True,
+                    },
+                    f,
+                )
+            subprocess.run(["git", "add", "."], cwd=k, capture_output=True, check=True)
+            subprocess.run(["git", "commit", "-m", "init"], cwd=k, capture_output=True, check=True)
+
+            # Modify svc.py -> policy runs check and passes, plus context pack includes git & symbols
+            with open(os.path.join(k, "svc.py"), "a", encoding="utf-8") as f:
+                f.write("def refresh():\n    return True\n")
+            r = kalite.calisma_alani_denetle(k)
+            self.assertTrue(r["politika_var"])
+            self.assertEqual(len(r["kontroller"]), 1)
+            self.assertEqual(r["hal"], "pass")
+
+            paket = kalite.baglam_paketi("repo", "auth", [], {"hal": "yok"}, cwd=k)
+            self.assertIn("svc.py", paket["git"]["degisen"])
+            self.assertTrue(any("verify_token" in s["semboller"] for s in paket["git"]["semboller"]))
+            self.assertIn("Git:", paket["metin"])
+            self.assertIn("Symbols:", paket["metin"])
+
+            # Add second file -> exceeds max_files=1 and block_on_warn=True -> fail
+            with open(os.path.join(k, "extra.py"), "w", encoding="utf-8") as f:
+                f.write("a = 1\n")
+            r2 = kalite.calisma_alani_denetle(k)
+            self.assertEqual(r2["hal"], "fail")
+
+            # Hook CLI & Claude Stop hook mode
+            hook = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hooks", "quality_gate.py")
+            p1 = subprocess.run([sys.executable, hook, "--cwd", k, "--json"], capture_output=True, text=True)
+            self.assertEqual(p1.returncode, 1)
+            self.assertEqual(json.loads(p1.stdout)["hal"], "fail")
+
+            p2 = subprocess.run(
+                [sys.executable, hook, "--claude-stop-hook"],
+                input=json.dumps({"cwd": k}),
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(p2.returncode, 0)
+            self.assertEqual(json.loads(p2.stdout)["decision"], "block")
 
 
 class BaglamPaketiTesti(unittest.TestCase):

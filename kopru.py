@@ -54,6 +54,7 @@ class Kopru:
         self.kilit = threading.Lock()
         self._oturumlar = {}
         self._cevaplar = {}
+        self._son_gelen = {}
         self._alimlar = []
 
     def olay_al(self, veri):
@@ -191,13 +192,19 @@ class Kopru:
         with self.kilit:
             self._cevaplar.setdefault(kimlik, []).append({"id": kimlik, "metin": metin, "zaman": zaman})
             self._cevaplar[kimlik] = self._cevaplar[kimlik][-50:]
+            uzunluk, bas = _yalin_damga(metin)
+            damga_kayit = [zaman, uzunluk, bas]
+            self._son_gelen[kimlik] = (self._son_gelen.get(kimlik, []) + [damga_kayit])[-8:]
             o = self._oturumlar.get(kimlik)
             if o is not None:
-                uzunluk, bas = _yalin_damga(metin)
-                o["gelen"] = (o.get("gelen", []) + [[zaman, uzunluk, bas]])[-8:]
+                o["gelen"] = (o.get("gelen", []) + [damga_kayit])[-8:]
                 o["kuyruk"] = {"zaman": zaman, "acik": False}
                 o["_son_goruldu"] = time.time()
         return True
+
+    def gelen_ekleri(self, kimlik):
+        with self.kilit:
+            return list(self._son_gelen.get(kimlik) or [])
 
     def cevaplari_al(self, kimlik):
         kimlik = _guvenli_metin(kimlik, 128)
@@ -499,6 +506,35 @@ class CodexOkuyucu:
         return sonuc
 
 
+_USER_REQ = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.S)
+_USER_META = re.compile(r"<(?:ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>.*?</(?:ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>", re.S)
+_MUTLAK_YOL = re.compile(r"""([A-Za-z]:\\[^\s"'<>|]+|/(?:Users|home|workspace|repos|app|var|opt)/[^\s"'<>|]+)""")
+
+
+def _coz_args(args):
+    if not isinstance(args, dict):
+        return {}
+    sonuc = {}
+    for k, v in args.items():
+        if isinstance(v, str) and len(v) >= 2 and v[0] in ('"', "[", "{"):
+            try:
+                sonuc[k] = json.loads(v)
+                continue
+            except ValueError:
+                pass
+        sonuc[k] = v
+    return sonuc
+
+
+def _kullanici_istegi(metin):
+    if not isinstance(metin, str):
+        return ""
+    m = _USER_REQ.search(metin)
+    if m:
+        return m.group(1).strip()
+    return _USER_META.sub("", metin).strip()
+
+
 class AntigravityOkuyucu:
     def __init__(self, kok=None):
         self.kok = kok
@@ -510,19 +546,67 @@ class AntigravityOkuyucu:
         for k in ("Cwd", "cwd", "Path", "path", "AbsolutePath", "TargetFile"):
             v = girdi.get(k)
             if isinstance(v, str) and _IZINLI_YOL.match(v):
+                v = v.rstrip("/\\")
                 return os.path.dirname(v) if "." in sistem.yol_sonu(v) else v
+        cmd = girdi.get("CommandLine") or girdi.get("command") or ""
+        if isinstance(cmd, str):
+            m = _MUTLAK_YOL.search(cmd)
+            if m:
+                aday = m.group(1).rstrip("/\\.,;")
+                if "." in sistem.yol_sonu(aday):
+                    aday = os.path.dirname(aday)
+                return aday
         return ""
 
     def _isle(self, o, d):
-        zaman = _ms(d.get("timestamp") or d.get("time")) or time.time() * 1000
+        zaman = _ms(d.get("created_at") or d.get("timestamp") or d.get("time")) or time.time() * 1000
         if not o.acilis:
             o.acilis = zaman
         o.son_zaman = max(o.son_zaman, zaman)
         tur = str(d.get("type") or d.get("role") or "").lower()
+
+        if tur == "user_input":
+            metin = _kullanici_istegi(d.get("content") or "")
+            if metin:
+                o.istek = metin[:3000]
+                o.gelen = (o.gelen + [[zaman, *_yalin_damga(metin)]])[-8:]
+                o.bitis = 0
+                o.bekliyor = False
+            return
+
+        if tur == "planner_response":
+            if any(isinstance(d.get(k), (int, float)) for k in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_read_input_tokens")):
+                o.token = token_ekle(o.token, d)
+            araclar = d.get("tool_calls") if isinstance(d.get("tool_calls"), list) else []
+            for idx, tc in enumerate(araclar):
+                if not isinstance(tc, dict) or not tc.get("name"):
+                    continue
+                girdi = _coz_args(tc.get("args") or tc.get("input") or {})
+                cid = str(tc.get("id") or f"{d.get('step_index', zaman)}_{idx}")
+                if not o.cwd:
+                    o.cwd = self._cwd_cikar(girdi)
+                o._arac_cagri(cid, str(tc["name"]), girdi, zaman)
+            icerik = d.get("content")
+            if isinstance(icerik, str) and icerik.strip() and not araclar:
+                o.sonuc = icerik.strip()[:6000]
+                o.bitis = zaman
+                o.acik.clear()
+                o.satirlar = (o.satirlar + [{"kim": o.ad or "antigravity", "zaman": zaman, "metin": o.sonuc[:80]}])[-4:]
+            return
+
+        if tur == "generic":
+            kod = d.get("exit_code")
+            hata_mi = isinstance(kod, int) and kod != 0
+            cid = str(d.get("tool_call_id") or "")
+            if not cid and o.acik:
+                cid = next(iter(o.acik))
+            o._arac_sonuc(cid, hata_mi)
+            return
+
         icerik = d.get("content") or d.get("text") or (d.get("message") or {}).get("content") if isinstance(d.get("message"), dict) else (d.get("content") or d.get("text"))
         if tur in ("user", "user_message"):
             metin = icerik if isinstance(icerik, str) else " ".join(str(c.get("text") or "") for c in icerik or [] if isinstance(c, dict))
-            metin = metin.strip()
+            metin = _kullanici_istegi(metin)
             if metin:
                 o.istek = metin[:3000]
                 o.gelen = (o.gelen + [[zaman, *_yalin_damga(metin)]])[-8:]
@@ -545,18 +629,18 @@ class AntigravityOkuyucu:
                         o.satirlar = (o.satirlar + [{"kim": o.ad or "antigravity", "zaman": zaman, "metin": o.sonuc[:80]}])[-4:]
                     elif ct in ("tool_use", "tool_call"):
                         ad = str(c.get("name") or "")
-                        girdi = c.get("input") or c.get("args") or {}
+                        girdi = _coz_args(c.get("input") or c.get("args") or {})
                         cid = str(c.get("id") or f"{ad}_{zaman}")
                         if not o.cwd:
                             o.cwd = self._cwd_cikar(girdi)
-                        o._arac_cagri(cid, ad, girdi if isinstance(girdi, dict) else {}, zaman)
+                        o._arac_cagri(cid, ad, girdi, zaman)
         tool_ad = d.get("tool") or d.get("tool_name") or (d.get("tool_call") or {}).get("name")
         if tool_ad:
-            girdi = d.get("args") or d.get("input") or (d.get("tool_call") or {}).get("args") or {}
+            girdi = _coz_args(d.get("args") or d.get("input") or (d.get("tool_call") or {}).get("args") or {})
             cid = str(d.get("tool_call_id") or d.get("id") or f"{tool_ad}_{zaman}")
             if not o.cwd:
                 o.cwd = self._cwd_cikar(girdi)
-            o._arac_cagri(cid, str(tool_ad), girdi if isinstance(girdi, dict) else {}, zaman)
+            o._arac_cagri(cid, str(tool_ad), girdi, zaman)
         if tur in ("tool_result", "tool_response") or d.get("tool_result") is not None:
             cid = str(d.get("tool_call_id") or d.get("tool_use_id") or "")
             hata_mi = bool(d.get("is_error") or d.get("error"))

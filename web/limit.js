@@ -1,5 +1,6 @@
 import { cogul } from "./yazi.js";
 import { iste } from "./iste.js";
+import { yerelTanklar } from "./kalite.js";
 
 const ANA = { session: ["5-hour limit", "5H"], weekly_all: ["Weekly, all models", "WEEK"] };
 export const adi = (l) => ANA[l.tur]?.[0] || (l.model ? `${l.grup === "weekly" ? "Weekly, " : ""}${l.model}` : l.tur.replaceAll("_", " "));
@@ -22,7 +23,7 @@ const NOT = {
   "": "Reading your limits…",
   giris: "See how much of your Claude plan is used, right here in the tanks.\n\nPress Connect and Claude opens its own sign-in page in your browser. You do this once. Sindicate never sees your password.",
   bekliyor: "Finish signing in in your browser. The tanks fill up here by themselves.",
-  yok: "Claude was not found on this Mac. Install the Claude app and your limits show up here.",
+  yok: "Claude was not found on this computer. Install Claude Code or connect Codex/Antigravity to see live workflow tanks.",
   plan: "This account has no plan limits to show.",
   hata: "Claude did not give the limits right now. Sindicate asks again in a few minutes.",
 };
@@ -36,15 +37,18 @@ export function limitKur(dis) {
     if (kok.hidden) return;
     const giris = veri.hal === "giris";
     bagla.hidden = !giris || veri.bekliyor;
-    if (veri.hal !== "tamam") return govde.replaceChildren(el("p", "", NOT[giris && veri.bekliyor ? "bekliyor" : veri.hal]));
-    govde.replaceChildren(...veri.limitler.map((l) => {
+    const gosterilen = yerelTanklar(veri);
+    if (gosterilen?.hal !== "tamam") return govde.replaceChildren(el("p", "", NOT[giris && veri.bekliyor ? "bekliyor" : veri.hal]));
+    const notlar = [];
+    if (gosterilen.yerelMi && veri.hal) notlar.push(el("p", "zaman", veri.hal === "yok" ? "Showing live local session metrics (Claude CLI not installed)." : "Showing live local session metrics."));
+    govde.replaceChildren(...gosterilen.limitler.map((l) => {
       const k = el("section", "", ""), ust = el("h2", "", adi(l)), cubuk = el("div", "olcer", ""), n = Math.round(l.yuzde);
-      k.style.setProperty("--i", renk(l.yuzde)); ust.append(el("b", "", `${n}% used`));
+      k.style.setProperty("--i", renk(l.yuzde)); ust.append(el("b", "", l.detay || `${n}% used`));
       cubuk.role = "meter"; cubuk.ariaLabel = adi(l); cubuk.ariaValueMin = 0; cubuk.ariaValueMax = 100; cubuk.ariaValueNow = n;
       cubuk.append(...Array.from({ length: 20 }, (_, i) => el("i", i < Math.ceil(l.yuzde / 5) ? "dolu" : "", "")));
-      k.append(ust, cubuk, el("p", "", kalan(l.biter, Date.now())));
+      k.append(ust, cubuk, el("p", "", l.biter ? kalan(l.biter, Date.now()) : gosterilen.yerelMi ? "across active & recent sessions" : ""));
       return k;
-    }), el("p", "zaman", `updated ${dis.sure(Date.now() - veri.zaman)}${Date.now() - veri.zaman < 60000 ? "" : " ago"}`));
+    }), ...(gosterilen.yerelMi ? notlar : [el("p", "zaman", `updated ${dis.sure(Date.now() - veri.zaman)}${Date.now() - veri.zaman < 60000 ? "" : " ago"}`)]));
   }
   async function sor() {
     clearTimeout(saat);

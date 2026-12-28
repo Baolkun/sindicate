@@ -34,14 +34,19 @@ try {
     }
     Copy-Item -Recurse (Join-Path $Root "web") (Join-Path $Stage "web")
     Copy-Item -Recurse (Join-Path $Root "windows") (Join-Path $Stage "windows")
+    Copy-Item -Recurse (Join-Path $Root "hooks") (Join-Path $Stage "hooks")
     Copy-Item (Join-Path $Root "README.md") (Join-Path $Stage "README.md")
     Copy-Item (Join-Path $Root "LICENSE") (Join-Path $Stage "LICENSE")
 
     if ($Exe) {
         if (Get-Command pyinstaller -ErrorAction SilentlyContinue) {
             Write-Host "Building standalone executable with PyInstaller..."
-            pyinstaller --noconfirm --onefile --windowed --name Sindicate `
+            $IconArg = @()
+            $IconPath = Join-Path $Root "windows\simge.ico"
+            if (Test-Path $IconPath) { $IconArg = @("--icon", $IconPath) }
+            pyinstaller --noconfirm --onefile --windowed --name Sindicate @IconArg `
                 --add-data "web;web" `
+                --add-data "hooks;hooks" `
                 --add-data "sunucu.py;." `
                 --add-data "islem.py;." `
                 --add-data "limit.py;." `
