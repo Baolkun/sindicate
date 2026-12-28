@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Python tests
+        run: python -m unittest discover -s . -p "test_*.py" -v
+
+      - name: Run JS tests (POSIX)
+        if: runner.os != 'Windows'
+        run: |
+          for t in test_*.mjs; do
+            echo "=== $t ==="
+            node "$t"
+          done
+
+      - name: Run JS tests (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem -Filter "test_*.mjs" | ForEach-Object {
+            Write-Host "=== $($_.Name) ==="
+            node $_.FullName
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }

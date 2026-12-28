@@ -5,8 +5,10 @@ import threading
 import time
 from urllib.parse import unquote
 
-EV = os.path.expanduser("~")
-OBSIDIAN = os.path.join(EV, "Library/Application Support/obsidian/obsidian.json")
+import sistem
+
+EV = sistem.EV
+OBSIDIAN = sistem.obsidian_ayari()
 EN_COK = 4000
 OKU = 256 << 10
 BULUTTA = 0x40000000
@@ -60,7 +62,7 @@ class Notlar:
                         s = os.stat(yol, follow_symlinks=False)
                     except OSError:
                         continue
-                    l.append((os.path.relpath(yol, self.kasa), s))
+                    l.append((os.path.relpath(yol, self.kasa).replace("\\", "/"), s))
         if not l and any(isinstance(h, PermissionError) for h in hatalar):
             raise PermissionError
         l.sort(key=lambda n: -n[1].st_mtime)
@@ -74,7 +76,7 @@ class Notlar:
         if getattr(s, "st_flags", 0) & BULUTTA:
             return b
         try:
-            with open(os.path.join(self.kasa, yol), "rb") as f:
+            with open(os.path.join(self.kasa, *yol.split("/")), "rb") as f:
                 metin = f.read(OKU).decode("utf-8", "replace")
                 b = (*baglari(metin), basligi(yol, metin))
         except OSError:
@@ -106,7 +108,7 @@ class Notlar:
         except PermissionError:
             return {"hal": "izin"}
         l = hepsi[:EN_COK]
-        yerler = {os.path.normpath(y)[:-3].lower(): i for i, (y, _) in enumerate(l)}
+        yerler = {y[:-3].lower(): i for i, (y, _) in enumerate(l)}
         adlar = {}
         for i, (y, _) in enumerate(l):
             adlar.setdefault(os.path.basename(y)[:-3].lower(), i)
@@ -116,20 +118,20 @@ class Notlar:
             wiki, md, ad = self.bag(y, s)
             basliklar.append(ad)
             for hedef in wiki:
-                a = os.path.normpath(hedef).lower()
+                a = os.path.normpath(hedef).replace("\\", "/").lower()
                 a = a[:-3] if a.endswith(".md") else a
                 j = yerler.get(a, adlar.get(os.path.basename(a)))
                 if j is not None and j != i:
                     baglar.add((min(i, j), max(i, j)))
             for hedef in md:
-                a = os.path.normpath(os.path.join(os.path.dirname(y), hedef))[:-3].lower()
-                j = yerler.get(a, yerler.get(os.path.normpath(hedef)[:-3].lower()))
+                a = os.path.normpath(os.path.join(os.path.dirname(y), hedef)).replace("\\", "/")[:-3].lower()
+                j = yerler.get(a, yerler.get(os.path.normpath(hedef).replace("\\", "/")[:-3].lower()))
                 if j is not None and j != i:
                     baglar.add((min(i, j), max(i, j)))
         self.kap = {y: self.kap[y] for y, _ in l if y in self.kap}
         say = {}
         for y, _ in l:
-            g = y.split(os.sep)[0] if os.sep in y else ""
+            g = y.split("/")[0] if "/" in y else ""
             say[g] = say.get(g, 0) + 1
         gruplar = sorted(say, key=lambda g: (-say[g], g))
         renk = self.renkler(gruplar)
@@ -139,7 +141,7 @@ class Notlar:
             "kasa": os.path.basename(os.path.normpath(self.kasa)),
             "toplam": len(hepsi),
             "gruplar": [{"ad": g, "renk": renk[g], "n": say[g]} for g in gruplar],
-            "notlar": [[y, sira[y.split(os.sep)[0] if os.sep in y else ""], int(s.st_mtime * 1000), ad] for (y, s), ad in zip(l, basliklar)],
+            "notlar": [[y, sira[y.split("/")[0] if "/" in y else ""], int(s.st_mtime * 1000), ad] for (y, s), ad in zip(l, basliklar)],
             "baglar": sorted(baglar),
         }
 
@@ -150,10 +152,11 @@ class Notlar:
             return self.son[1]
 
     def oku(self, yol):
+        yol = str(yol or "").replace("\\", "/")
         v = self.ver()
         if v["hal"] != "tamam" or not any(n[0] == yol for n in v["notlar"]):
             return None
-        tam = os.path.realpath(os.path.join(self.kasa, yol))
+        tam = os.path.realpath(os.path.join(self.kasa, *yol.split("/")))
         if not tam.startswith(os.path.realpath(self.kasa) + os.sep):
             return None
         try:

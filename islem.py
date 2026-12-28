@@ -20,7 +20,7 @@ EKRAN = {"tap": "tapping the screen", "swipe": "swiping the screen", "touch_path
          "screenshot": "taking a screenshot", "inspect": "reading the screen", "launch": "opening the app", "attach": "connecting to the simulator", "detach": "leaving the simulator", "button": "pressing a device button",
          "rotate": "rotating the device", "open_url": "opening a link", "set_appearance": "switching light or dark mode"}
 FARE = {"left_click": "clicking", "double_click": "double-clicking", "type": "typing", "key": "pressing a key", "screenshot": "taking a screenshot", "scroll": "scrolling the page", "zoom": "taking a closer look", "wait": "waiting for the page", "hover": "hovering"}
-SESSIZ = re.compile(r"ToolSearch|update_plan|wrap_up|mark_chapter|MarkChapter|ScheduleWakeup|TaskStop|TaskCreate|TaskUpdate|TaskList|TaskGet|TodoWrite|Skill|AskUserQuestion|ExitPlanMode|EnterPlanMode|SendUserFile|ccd_|ListAgents|SendMessage|dismiss_task|request_access|visualize|Cron")
+SESSIZ = re.compile(r"ToolSearch|update_plan|wrap_up|mark_chapter|MarkChapter|ScheduleWakeup|TaskStop|TaskCreate|TaskUpdate|TaskList|TaskGet|TodoWrite|Skill|AskUserQuestion|ExitPlanMode|EnterPlanMode|SendUserFile|ccd_|ListAgents|SendMessage|dismiss_task|request_access|visualize|Cron|update_steps|update_focus|enter_plan_mode|exit_plan_mode|ask_question|manage_task|send_message")
 
 
 def maske(metin):
@@ -49,28 +49,50 @@ def komut_turu(komut):
 
 
 def dosya(yol):
-    return os.path.basename(str(yol or "").rstrip("/"))
+    return os.path.basename(str(yol or "").rstrip("/\\"))
+
+
+_PATCH_DOSYA = re.compile(r"^\*\*\* (?:Update|Add|Delete) File:\s*(.+?)\s*$", re.M)
+
+
+def duzenlenen_dosya(ad, g):
+    g = g if isinstance(g, dict) else {}
+    if ad in ("Edit", "Write", "MultiEdit", "NotebookEdit", "edit_file", "write_file", "replace_file_content", "multi_replace_file_content"):
+        yol = g.get("file_path") or g.get("notebook_path") or g.get("Path") or g.get("path") or g.get("TargetFile")
+        return [str(yol)] if yol else []
+    if ad == "apply_patch":
+        ham = str(g.get("patch") or g.get("input") or g.get("command") or "")
+        return [m.strip() for m in _PATCH_DOSYA.findall(ham) if m.strip()]
+    return []
 
 
 def islem(ad, g):
     g = g if isinstance(g, dict) else {}
     metin = lambda k: str(g.get(k) or "")
-    if ad == "Bash":
-        return komut_turu(metin("command")), metin("description")
+    if ad in ("Bash", "run_command", "shell", "exec_command", "shell_command"):
+        cmd = metin("command") or metin("CommandLine") or metin("cmd")
+        if not cmd and isinstance(g.get("command"), list):
+            cmd = " ".join(str(x) for x in g["command"])
+        return komut_turu(cmd), metin("description") or metin("toolSummary")
     if ad in ("Monitor",):
         return "bekle", metin("description")
-    if ad in ("Read", "NotebookRead"):
-        return "oku", dosya(g.get("file_path"))
-    if ad in ("Grep", "Glob", "LS"):
-        return "oku", metin("pattern") or dosya(g.get("path"))
-    if ad in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
-        return "kod", dosya(g.get("file_path") or g.get("notebook_path"))
-    if ad in ("Agent", "Task", "Workflow"):
-        return "ajan", metin("description")
-    if ad == "WebSearch":
+    if ad in ("Read", "NotebookRead", "read_file", "view_file"):
+        return "oku", dosya(g.get("file_path") or g.get("Path") or g.get("path") or g.get("AbsolutePath"))
+    if ad in ("Grep", "Glob", "LS", "list_dir", "find_by_name", "grep_search", "search_files"):
+        return "oku", metin("pattern") or metin("Query") or dosya(g.get("path") or g.get("Path") or g.get("SearchPath"))
+    if ad in ("Edit", "Write", "MultiEdit", "NotebookEdit", "edit_file", "write_file", "replace_file_content", "multi_replace_file_content"):
+        return "kod", dosya(g.get("file_path") or g.get("notebook_path") or g.get("Path") or g.get("path") or g.get("TargetFile"))
+    if ad == "apply_patch":
+        dosyalar = duzenlenen_dosya(ad, g)
+        return "kod", dosya(dosyalar[0]) if dosyalar else "patch"
+    if ad in ("Agent", "Task", "Workflow", "invoke_subagent", "spawn_agent", "run_workflow"):
+        return "ajan", metin("description") or metin("Role") or metin("Description")
+    if ad in ("WebSearch", "search_web"):
         return "web", metin("query")
-    if ad == "WebFetch":
-        return "web", re.sub(r"^https?://(?:www\.)?([^/]+).*", r"\1", metin("url"), flags=re.S)
+    if ad in ("WebFetch", "read_url_content"):
+        return "web", re.sub(r"^https?://(?:www\.)?([^/]+).*", r"\1", metin("url") or metin("Url"), flags=re.S)
+    if ad == "browser_subagent":
+        return "tarayici", metin("Role") or metin("TaskName")
     if "iOS_Simulator" in ad:
         if ad.endswith("build"):
             return "derle", ""
@@ -179,8 +201,12 @@ def son_satirlar(yol, adet=4):
 
 
 def plan_guncelle(plan, ad, g):
+    g = g if isinstance(g, dict) else {}
     if ad == "TodoWrite" and isinstance(g.get("todos"), list):
         return [{"ad": str(t.get("content") or ""), "hal": t.get("status")} for t in g["todos"] if isinstance(t, dict)]
+    if ad == "update_steps" and isinstance(g.get("steps"), list):
+        cevir = {"done": "completed", "in_progress": "in_progress", "pending": "pending", "skipped": "completed", "failed": "pending"}
+        return [{"ad": str(t.get("title") or t.get("content") or ""), "hal": cevir.get(t.get("status"), "pending")} for t in g["steps"] if isinstance(t, dict)]
     if ad.endswith("__wrap_up"):
         return [{**p, "hal": "completed"} for p in plan]
     if not ad.endswith("__update_plan"):

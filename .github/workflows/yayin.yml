@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write
+    outputs:
+      yeni: ${{ steps.surum.outputs.yeni }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,3 +79,39 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           S: ${{ steps.surum.outputs.yeni }}
         run: gh release create "v$S" dagitim/Sindicate.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Sindicate $S" --notes-file "surumler/$S.md"
+
+  windows:
+    needs: [mac]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test and package Windows build
+        shell: pwsh
+        run: ./windows/build.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sindicate-win
+          path: dagitim/Sindicate-win.zip
+
+      - name: Attach Windows build to release
+        if: needs.mac.outputs.yeni
+        env:
+          GH_TOKEN: ${{ github.token }}
+          S: ${{ needs.mac.outputs.yeni }}
+        run: gh release upload "v$S" dagitim/Sindicate-win.zip --repo "$GITHUB_REPOSITORY" --clobber

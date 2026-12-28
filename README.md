@@ -90,12 +90,74 @@ git clone https://github.com/Baolkun/sindicate.git ~/sindicate
 ## Development
 
 ```bash
-python3 test_sunucu.py
+python3 -m unittest discover -s . -p "test_*.py"
 for t in test_*.mjs; do node "$t" || break; done
 python3 sunucu.py --kapi 8793
 ```
 
 After the last command, open the address it prints in your browser. The address carries a key that changes on every start; without it the server gives out no data. The drawings are in `web/`, in plain JavaScript with no packages. File and variable names in the code are in Turkish.
+
+## Windows
+
+Requires Python 3.10+ (and Edge/Chrome or optional `pywebview` for an app window).
+
+- **Run:** double-click `windows\Sindicate.bat` or run `python windows\sindicate_win.py` (`--browser` opens your default browser).
+- **Package portable zip:** `powershell -ExecutionPolicy Bypass -File windows\build.ps1` (creates `dagitim\Sindicate-win.zip`; pass `-Exe` if PyInstaller is installed).
+
+## Multi-agent bridge (Antigravity & Codex)
+
+Sindicate now supports **Claude Code**, **OpenAI Codex** (`~/.codex/sessions`), and **Google Antigravity** (`~/.gemini/antigravity/brain`) side by side, plus a zero-dependency MCP server (`sindicate_mcp.py`) and local HTTP event bridge (`/olay`, `/cevap`, `/cevaplar`, `/ise_al`, `/baglam`, `/denetle`).
+
+To print (or apply) MCP config snippets for Codex and Antigravity:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\setup_agents.ps1
+```
+
+Pass `-ApplyCodex` or `-ApplyAntigravity` to write directly to your user config files.
+
+### MCP tools (`sindicate_mcp.py`)
+- `sindicate_report_status` — push live status, active tool, edited files, tokens, and quality verdict.
+- `sindicate_ask_user` — post a question to the Sindicate queue and optionally wait for a reply.
+- `sindicate_get_replies` — drain replies sent by the user from Sindicate.
+- `sindicate_check_collisions` — detect other active sessions editing the same workspace or files.
+- `sindicate_quality_gate` — run secret scanning, conflict-marker/debug checks, blast-radius checks, and an optional test/lint command (works even if the server is offline).
+- `sindicate_context_pack` — fetch a compact token-saving briefing from active sessions, recent work, and matching Obsidian notes.
+
+## Token tracking, collision detection & quality gates
+
+- **Token & cache efficiency:** tracks input, output, cache-read, and cache-write tokens from Claude, Codex, and Antigravity transcripts and warns on high usage or low cache hit rate. When Claude plan limits are not connected, the `LIMITS` street tanks automatically show live local metrics (`Tokens`, `Cache`, `Quality`).
+- **File-collision warnings:** alerts when two active sessions (across Claude, Codex, or Antigravity) edit the same files or workspace concurrently.
+- **Quality gate badges & live Run gate:** highlights `PASS` / `WARN` / `FAIL` for possible secrets, failed or missing tests after edits, retry loops, repeated file reads, and large blast radius. Click **Run gate** inside any session panel to inspect the live git diff and run configured checks.
+- **Multi-provider Hire:** choose Claude Code, OpenAI Codex, or Google Antigravity (or paste a custom folder path) in the **Hire** panel. Codex/Antigravity tasks are queued at `POST /ise_al`.
+- **Git & symbol-aware context packs:** `GET /baglam` / `sindicate_context_pack` combines active sessions, recent work, `git status`/`git log`, changed file symbol outlines, and matching Obsidian notes within a compact token budget.
+
+### Per-repo quality policy (`.sindicate.json`)
+
+Add an optional `.sindicate.json` at the root of any repo to customize deterministic checks:
+
+```json
+{
+  "checks": ["pytest -q", "ruff check ."],
+  "max_files": 12,
+  "max_lines": 800,
+  "block_secrets": true,
+  "block_conflicts": true,
+  "warn_debug": true,
+  "block_on_warn": false
+}
+```
+
+### Automatic enforcement hooks (`hooks/`)
+
+Run the gate manually or install it as a Git `pre-commit` hook (and print the Claude Code `Stop` hook config):
+
+```powershell
+python hooks\quality_gate.py --cwd . --strict
+powershell -ExecutionPolicy Bypass -File hooks\install_hooks.ps1 -RepoPath .
+```
+
+On Windows, `windows\sindicate_win.py` also includes a single-instance guard (`--new-instance` to override), desktop balloon notifications (`--no-notify` to disable), and a generated multi-size icon (`windows\simge.ico`).
 
 ## Support
 

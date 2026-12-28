@@ -34,8 +34,9 @@ export function eslestir(oturumlar, elle) {
 }
 
 export function alimKur(dis) {
-  const kok = document.querySelector("#alim"), $ = (s) => kok.querySelector(s), secenekler = $(".ekler"), klasor = $("select"), metin = $("textarea"), hata = $(".hata"), bitti = $("#abitti");
+  const kok = document.querySelector("#alim"), $ = (s) => kok.querySelector(s), secenekler = $(".ekler"), saglayici = $("#asaglayici"), klasor = $("#aklasor"), elleYol = $("#aklasoryol"), metin = $("textarea"), hata = $(".hata"), bitti = $("#abitti");
   let liste = [], secili = null, suruyor = false;
+  const seciliYol = () => (elleYol?.value?.trim() || klasor.value || "");
 
   function sec(id) {
     secili = id;
@@ -43,7 +44,7 @@ export function alimKur(dis) {
     klasor.value = liste.find((k) => k.yol && bolumBul({ id: "", ad: "", klasor: k.ad, proje: "" }) === id)?.yol || "";
     dugmeler();
   }
-  function dugmeler() { bitti.disabled = suruyor || !klasor.value || !metin.value.trim(); metin.disabled = klasor.disabled = suruyor; bitti.textContent = suruyor ? "Hiring…" : "Hire"; }
+  function dugmeler() { bitti.disabled = suruyor || !seciliYol() || !metin.value.trim(); metin.disabled = klasor.disabled = suruyor; if (elleYol) elleYol.disabled = suruyor; if (saglayici) saglayici.disabled = suruyor; bitti.textContent = suruyor ? "Hiring…" : "Hire"; }
 
   async function ac() {
     if (!kok.hidden) return kapat();
@@ -59,18 +60,30 @@ export function alimKur(dis) {
 
   $("form").onsubmit = async (e) => {
     e.preventDefault();
-    const m = metin.value.trim(), yol = klasor.value;
+    const m = metin.value.trim(), yol = seciliYol(), tur = saglayici?.value || "claude";
     if (!m || !yol || suruyor) return;
     suruyor = true; dugmeler(); hata.textContent = "";
-    const is = { bolum: secili, klasor: yol.split("/").pop(), damga: dis.damga(m), zaman: Date.now() };
+    const is = { bolum: secili, klasor: yol.split(/[\\/]/).pop(), damga: dis.damga(m), zaman: Date.now() };
     let s = "gonderildi";
-    if (dis.kopru) s = await dis.kopru.postMessage({ klasor: yol, metin: m }).catch(() => "hata"); else location.href = adres(yol, m);
+    if (tur !== "claude") {
+      const c = await iste("/ise_al", { saglayici: tur, klasor: yol, metin: m });
+      s = c?.ok ? "kuyruk" : "hata";
+    } else if (dis.kopru) s = await dis.kopru.postMessage({ klasor: yol, metin: m }).catch(() => "hata");
+    else location.href = adres(yol, m);
     suruyor = false; dugmeler();
+    if (s === "kuyruk") {
+      metin.value = "";
+      hata.textContent = `Queued for ${tur}. Pick it up from /ise_al or your runner.`;
+      dis.efekt("tamam");
+      return;
+    }
     if (s === "gonderildi" || s === "yarim") localStorage.setItem("alim", JSON.stringify([...oku(), is].slice(-20)));
     if (s !== "gonderildi") { if (kok.hidden) { dis.acilirken(); kok.hidden = false; } hata.textContent = HATA[s] ?? "Not hired. Try again."; return; }
     metin.value = ""; kok.hidden = true; dis.efekt("tamam");
   };
   metin.oninput = klasor.onchange = dugmeler;
+  if (elleYol) elleYol.oninput = dugmeler;
+  if (saglayici) saglayici.onchange = dugmeler;
   metin.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
   $("#avazgec").onclick = kapat;
 
