@@ -111,6 +111,7 @@ jobs:
 
       - name: Attach Windows build to release
         if: needs.mac.outputs.yeni
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           S: ${{ needs.mac.outputs.yeni }}
