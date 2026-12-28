@@ -619,7 +619,7 @@ class Okuyucu:
             "token": kalite.token_ozet(d_.token if d_ else None),
             "kalite": kalite.kalite_degerlendir(d_.analiz() if d_ else None, durum),
             "cakisma": [],
-            "yanitlanabilir": bool(not sistem.MACOS and sistem.claude_yolu() and yer and os.path.isdir(yer) and not kimlik.startswith("local_")),
+            "yanitlanabilir": bool(not sistem.MACOS and not k and sistem.claude_yolu() and yer and os.path.isdir(yer) and not kimlik.startswith("local_")),
             "satirlar": [{"kim": ad, "zaman": z, "metin": cumleler(m, 80)} for z, m in metinler[-4:] if z > sinir],
         }
 
@@ -723,7 +723,7 @@ class Klasorler:
 def yerel_limit_ozeti(oturumlar):
     if not oturumlar:
         return []
-    en_buyuk_baglam = max(int((o.get("token") or {}).get("son_baglam") or 0) for o in oturumlar)
+    dolu, baglam = max((t["son_baglam"] / t["pencere"], t["son_baglam"]) if (t := o.get("token") or {}).get("pencere") else (0, 0) for o in oturumlar)
     tum_girdi = sum(
         int((o.get("token") or {}).get("girdi") or 0)
         + int((o.get("token") or {}).get("onbellek") or 0)
@@ -735,8 +735,8 @@ def yerel_limit_ozeti(oturumlar):
     gecen = sum(1 for o in oturumlar if (o.get("kalite") or {}).get("hal") == "pass")
     kalite_yuzde = int(round((gecen / len(oturumlar)) * 100))
     sonuc = []
-    if en_buyuk_baglam > 0:
-        sonuc.append({"tur": "local_context", "grup": "local", "yuzde": min(100, round(en_buyuk_baglam / 2000)), "biter": None, "model": "Context", "detay": f"{en_buyuk_baglam // 1000}k ctx"})
+    if dolu:
+        sonuc.append({"tur": "local_context", "grup": "local", "yuzde": min(100, round(dolu * 100)), "biter": None, "model": "Context", "detay": f"{baglam // 1000}k ctx"})
     sonuc.extend([
         {"tur": "local_cache", "grup": "local", "yuzde": cache_yuzde, "biter": None, "model": "Cache", "detay": f"{cache_yuzde}% hit"},
         {"tur": "local_quality", "grup": "local", "yuzde": kalite_yuzde, "biter": None, "model": "Quality", "detay": f"{gecen}/{len(oturumlar)} pass"},

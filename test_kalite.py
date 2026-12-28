@@ -39,11 +39,14 @@ class TokenTesti(unittest.TestCase):
         self.assertEqual(ozet["uyari"], "")
 
     def test_uzun_oturum_tek_basina_uyari_degil(self):
-        t = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 90_000, "output_tokens": 500_000, "cache_read_input_tokens": 50_000})
+        t = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 90_000, "output_tokens": 500_000, "cache_read_input_tokens": 50_000_000})
         self.assertEqual(kalite.kalite_degerlendir({"token": t})["hal"], "pass")
-        # Context window nearing 200k limit DOES warn
-        t_ctx = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 10_000, "cache_read_input_tokens": 180_000})
-        self.assertIn("Context window near limit", kalite.token_ozet(t_ctx)["uyari"])
+
+    def test_baglam_uyarisi_yalniz_pencere_bilinince(self):
+        t = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 10_000, "cache_read_input_tokens": 440_000})
+        self.assertEqual(kalite.token_ozet(t)["uyari"], "")
+        self.assertEqual(kalite.token_ozet({**t, "pencere": 1_000_000})["uyari"], "")
+        self.assertIn("Context window near limit", kalite.token_ozet({**t, "pencere": 480_000})["uyari"])
 
     def test_streaming_mesaj_tekillestirme(self):
         toplam = kalite.bos_token()
@@ -106,6 +109,12 @@ class CakismaTesti(unittest.TestCase):
 
 
 class CalismaAlaniDenetleTesti(unittest.TestCase):
+    def test_ozel_anahtar_govdesi_gizlenir(self):
+        bas, son = "-----BEGIN PRIVATE" + " KEY-----", "-----END PRIVATE" + " KEY-----"
+        self.assertNotIn("MIIEvQ", kalite._diff_maskele(f"+a\n+{bas}\n+MIIEvQIBADAN\n+{son}\n+b"))
+        self.assertTrue(kalite._diff_maskele(f"+a\n+{bas}\n+MIIEvQIBADAN\n+{son}\n+b").endswith("+b"))
+        self.assertNotIn("MIIEvQ", kalite._diff_maskele(f"+{bas}\n+MIIEvQIBADAN"))
+
     def test_git_depo_denetimi(self):
         with tempfile.TemporaryDirectory() as k:
             subprocess.run(["git", "init"], cwd=k, capture_output=True, check=True)

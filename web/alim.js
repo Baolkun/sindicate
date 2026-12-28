@@ -35,7 +35,7 @@ export function eslestir(oturumlar, elle) {
 
 export function alimKur(dis) {
   const kok = document.querySelector("#alim"), $ = (s) => kok.querySelector(s), secenekler = $(".ekler"), saglayiciKap = $("#asaglayicik"), saglayici = $("#asaglayici"), klasor = $("#aklasor"), elleYol = $("#aklasoryol"), metin = $("textarea"), notAlani = $(".not"), hata = $(".hata"), bitti = $("#abitti");
-  let liste = [], durum = { claude_cli: false, codex_cli: false, mcp_bagli: [] }, secili = null, suruyor = false;
+  let liste = [], durum = { codex_cli: false, mcp_bagli: [] }, secili = null, suruyor = false;
   const seciliYol = () => elleYol.value.trim() || klasor.value;
 
   function saglayiciListesi() {
@@ -62,9 +62,9 @@ export function alimKur(dis) {
   function notYaz() {
     if (!notAlani) return;
     const tur = saglayici?.value || "claude";
-    if (tur === "claude") notAlani.textContent = dis.kopru || !durum.claude_cli ? "Starts a new Claude Code session right away." : "Starts `claude -p` directly in that folder.";
-    else if (tur === "codex" && durum.codex_cli) notAlani.textContent = "Launches `codex exec` directly in that folder.";
-    else notAlani.textContent = `Queued for connected ${tur} MCP agent (sindicate_get_hires).`;
+    if (tur === "claude") notAlani.textContent = "They start right away and take a desk here in a few seconds.";
+    else if (tur === "codex" && durum.codex_cli) notAlani.textContent = "Codex starts right away with your own Codex settings. Unless you changed them, it can read the folder but not edit files, and the folder must be a Git repository.";
+    else notAlani.textContent = `Your ${tur} agent gets this task the next time it checks Sindicate.`;
   }
 
   function sec(id) {
@@ -93,11 +93,11 @@ export function alimKur(dis) {
     if (!m || !yol || suruyor) return;
     suruyor = true; dugmeler(); hata.textContent = "";
     const is = { bolum: secili, klasor: yol.split(/[\\/]/).pop(), damga: dis.damga(m), zaman: Date.now() };
-    let s = "gonderildi";
-    if (tur !== "claude" || (!dis.kopru && durum.claude_cli)) {
+    let s = "gonderildi", neden = "";
+    if (tur !== "claude") {
       const c = await iste("/ise_al", { saglayici: tur, klasor: yol, metin: m });
       const v = c?.ok ? await c.json().catch(() => null) : null;
-      s = !c?.ok ? "hata" : v?.durum === "baslatildi" ? "baslatildi" : "kuyruk";
+      s = v?.durum || "hata"; neden = v?.neden;
     } else if (dis.kopru) s = await dis.kopru.postMessage({ klasor: yol, metin: m }).catch(() => "hata");
     else location.href = adres(yol, m);
     suruyor = false; dugmeler();
@@ -108,12 +108,12 @@ export function alimKur(dis) {
     }
     if (s === "kuyruk") {
       metin.value = elleYol.value = "";
-      hata.textContent = `Saved for ${tur}. Claim via GET /ise_al or MCP sindicate_get_hires.`;
+      hata.textContent = `Saved. Your ${tur} agent gets it the next time it checks Sindicate.`;
       dis.efekt("tamam");
       return;
     }
     if (s === "gonderildi" || s === "yarim") localStorage.setItem("alim", JSON.stringify([...oku(), is].slice(-20)));
-    if (s !== "gonderildi") { if (kok.hidden) { dis.acilirken(); kok.hidden = false; } hata.textContent = HATA[s] ?? "Not hired. Try again."; return; }
+    if (s !== "gonderildi") { if (kok.hidden) { dis.acilirken(); kok.hidden = false; } hata.textContent = neden ? `Not hired: ${neden}` : HATA[s] ?? "Not hired. Try again."; return; }
     metin.value = elleYol.value = ""; kok.hidden = true; dis.efekt("tamam");
   };
   metin.oninput = elleYol.oninput = dugmeler;

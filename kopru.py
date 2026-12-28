@@ -2,8 +2,8 @@ import glob
 import json
 import os
 import re
-import shutil
 import subprocess
+import tempfile
 import threading
 import time
 from collections import Counter
@@ -12,6 +12,7 @@ from datetime import datetime
 import sistem
 from islem import duzenlenen_dosya, islem, plan_guncelle
 from kalite import bos_token, gizli_tara, kalite_degerlendir, token_ekle, token_ozet
+from limit import ortam
 
 YAKIN_MS = 12 * 3600 * 1000
 GECERLI_DURUMLAR = {"calisiyor", "arkada", "bekliyor", "bitti", "bosta"}
@@ -67,18 +68,29 @@ def claude_cli_cevapla(oturum_id, cwd, metin):
     yol = sistem.claude_yolu()
     if not yol:
         return False
-    try:
-        subprocess.Popen(
-            sistem.komut_hazirla(yol, "--resume", oturum_id, "-p", metin),
-            cwd=cwd,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            **sistem.subprocess_gizli(),
-        )
-        return True
-    except OSError:
-        return False
+    return not _baslat(yol, ["--resume", oturum_id, "-p"], cwd, metin)
+
+
+def _baslat(yol, secenekler, cwd, metin, bekle=3):
+    with tempfile.TemporaryFile() as cikti:
+        try:
+            p = subprocess.Popen(sistem.komut_hazirla(yol, *secenekler), cwd=cwd, env={**ortam(), "PATH": os.pathsep.join([os.path.dirname(yol), os.environ.get("PATH", "")])}, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=cikti, **sistem.subprocess_gizli())
+        except OSError as e:
+            return str(e)
+        try:
+            with p.stdin:
+                p.stdin.write(metin.encode("utf-8"))
+        except OSError:
+            pass
+        try:
+            kod = p.wait(bekle)
+        except subprocess.TimeoutExpired:
+            return ""
+        if kod == 0:
+            return ""
+        cikti.seek(0)
+        satirlar = [s.strip() for s in cikti.read().decode("utf-8", "replace").splitlines() if s.strip()]
+        return satirlar[-1][:300] if satirlar else f"exit code {kod}"
 
 
 class Kopru:
@@ -275,41 +287,11 @@ class Kopru:
             "zaman": time.time() * 1000,
             "durum": "kuyruk",
         }
-        if baslat and os.path.isdir(klasor):
-            if saglayici == "claude":
-                yol = sistem.claude_yolu()
-                if yol:
-                    try:
-                        p = subprocess.Popen(
-                            sistem.komut_hazirla(yol, "-p", metin),
-                            cwd=klasor,
-                            stdin=subprocess.DEVNULL,
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL,
-                            **sistem.subprocess_gizli(),
-                        )
-                        kayit["durum"] = "baslatildi"
-                        kayit["pid"] = p.pid
-                        return kayit
-                    except OSError:
-                        pass
-            elif saglayici == "codex":
-                codex_bin = shutil.which("codex")
-                if codex_bin:
-                    try:
-                        p = subprocess.Popen(
-                            sistem.komut_hazirla(codex_bin, "exec", metin),
-                            cwd=klasor,
-                            stdin=subprocess.DEVNULL,
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL,
-                            **sistem.subprocess_gizli(),
-                        )
-                        kayit["durum"] = "baslatildi"
-                        kayit["pid"] = p.pid
-                        return kayit
-                    except OSError:
-                        pass
+        yol = sistem.codex_yolu() if baslat and saglayici == "codex" else None
+        if yol:
+            klasor = os.path.expanduser(klasor)
+            neden = _baslat(yol, ["exec", "-"], klasor, metin) if os.path.isdir(klasor) else "Folder not found."
+            return {**kayit, "durum": "hata" if neden else "baslatildi", "neden": neden}
         with self.kilit:
             self._alimlar.append(kayit)
             self._alimlar = self._alimlar[-50:]
@@ -333,8 +315,7 @@ class Kopru:
         with self.kilit:
             mcp_bagli = sorted({str(v.get("saglayici")) for v in self._oturumlar.values() if v.get("saglayici")})
         return {
-            "claude_cli": bool(sistem.claude_yolu()),
-            "codex_cli": bool(shutil.which("codex")),
+            "codex_cli": bool(sistem.codex_yolu()),
             "mcp_bagli": mcp_bagli,
         }
 
@@ -500,6 +481,7 @@ class CodexOkuyucu:
                 if isinstance(son_k, dict):
                     onbellek = son_k.get("cached_input_tokens") or 0
                     o.token = token_ekle(o.token, {**son_k, "input_tokens": max(0, (son_k.get("input_tokens") or 0) - onbellek)})
+                    o.token["pencere"] = bilgi.get("model_context_window") or 0
             elif ptur == "agent_message" and p.get("message"):
                 metin = str(p["message"]).strip()
                 if metin:

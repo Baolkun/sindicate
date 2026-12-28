@@ -24,7 +24,6 @@ GIZLI_DESENLER = (
 _CATISMA_ISARET = re.compile(r"^(?:<{7}\s|={7}$|>{7}\s)")
 _DEBUG_DESEN = re.compile(r"(?:\bbreakpoint\(\)|\bpdb\.set_trace\(\)|\bimport\s+pdb\b|\bdebugger\s*;|\bconsole\.debug\s*\()")
 _MAKS_DIFF = 512 * 1024
-_MAKS_BAGLAM_UYARI = 180_000
 _MAKS_DIFF_OZET_SATIR = 60
 _MAKS_DIFF_OZET_KARAKTER = 4000
 _KOD_UZANTI = {
@@ -59,7 +58,7 @@ def gizli_tara(metin):
 
 
 def bos_token():
-    return {"girdi": 0, "cikti": 0, "onbellek": 0, "onbellek_yaz": 0, "son_baglam": 0}
+    return {"girdi": 0, "cikti": 0, "onbellek": 0, "onbellek_yaz": 0, "son_baglam": 0, "pencere": 0}
 
 
 def _kullanim_demeti(kullanim):
@@ -127,11 +126,12 @@ def token_ozet(toplam):
     onbellek = int(toplam.get("onbellek") or 0)
     onbellek_yaz = int(toplam.get("onbellek_yaz") or 0)
     son_baglam = int(toplam.get("son_baglam") or 0)
+    pencere = int(toplam.get("pencere") or 0)
     tum_girdi = girdi + onbellek + onbellek_yaz
     genel = tum_girdi + cikti
     verim = int(round((onbellek / tum_girdi) * 100)) if tum_girdi > 0 else 0
     uyari = ""
-    if son_baglam >= _MAKS_BAGLAM_UYARI:
+    if pencere and son_baglam >= pencere * 0.9:
         uyari = f"Context window near limit ({son_baglam // 1000}k tokens); consider compacting."
     elif tum_girdi > 40_000 and verim < 25:
         uyari = f"Low cache hit rate ({verim}%); context may be churning."
@@ -141,6 +141,7 @@ def token_ozet(toplam):
         "onbellek": onbellek,
         "onbellek_yaz": onbellek_yaz,
         "son_baglam": son_baglam,
+        "pencere": pencere,
         "toplam": genel,
         "verim": verim,
         "uyari": uyari,
@@ -350,9 +351,12 @@ def _sembol_ozeti(cwd, dosyalar):
     return sonuc
 
 
+_OZEL_ANAHTAR = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S)
+
+
 def _diff_maskele(metin):
     from islem import maske
-    sonuc = maske(metin)
+    sonuc = maske(_OZEL_ANAHTAR.sub("[hidden]", metin))
     for _, desen in GIZLI_DESENLER:
         sonuc = desen.sub(lambda m: _maskele(m.group(1) if m.groups() else m.group(0)), sonuc)
     return sonuc

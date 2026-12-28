@@ -307,7 +307,7 @@ function sekmeYaz(o) {
 }
 
 const denetimlerOku = () => { try { const v = JSON.parse(localStorage.getItem("denetimler") || "[]"); return new Map(Array.isArray(v) ? v : []); } catch { return new Map(); } };
-const denetimlerKaydet = () => { try { localStorage.setItem("denetimler", JSON.stringify([...denetimler.entries()].slice(-30))); } catch {} };
+const denetimlerKaydet = () => { try { localStorage.setItem("denetimler", JSON.stringify([...denetimler].slice(-30).map(([k, v]) => [k, { ...v, diff_ozet: "" }]))); } catch {} };
 const denetimler = denetimlerOku(), denetlenen = new Set(), diffAcik = new Set();
 async function denetleCalistir(o, onay = []) {
   if (!o?.cwd || denetlenen.has(o.id)) return;
@@ -315,7 +315,7 @@ async function denetleCalistir(o, onay = []) {
   const c = await iste("/denetle", { cwd: o.cwd, onay });
   denetlenen.delete(o.id);
   const v = c?.ok ? await c.json().catch(() => null) : null;
-  denetimler.set(o.id, v || { hal: "fail", dosyalar: [], degisiklikler: [], diff_ozet: "", satir_eklenen: 0, satir_silinen: 0, bulgular: ["Quality gate request failed."], kontroller: [] });
+  denetimler.set(o.id, { zaman: Date.now(), ...(v || { hal: "fail", dosyalar: [], degisiklikler: [], diff_ozet: "", satir_eklenen: 0, satir_silinen: 0, bulgular: ["Quality gate request failed."], kontroller: [] }) });
   denetimlerKaydet();
   ses.efekt(v?.hal === "pass" ? "tamam" : "kapat");
   panelAd = ""; panelYaz();
@@ -344,6 +344,7 @@ function kaliteYaz(o) {
     box.append(ust);
     for (const b of (rapor.bulgular || []).slice(0, 4)) box.append(el("p", `uyari${rapor.hal === "fail" ? " fail" : ""}`, `• ${b}`));
     for (const chk of (rapor.kontroller || []).slice(0, 4)) box.append(el("p", chk.gecti ? "token" : "uyari fail", `${chk.gecti ? "✓" : "×"} ${chk.komut} (${chk.kod})`));
+    if (rapor.zaman) box.append(el("p", "token", `checked ${new Date(rapor.zaman).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`));
     if (rapor.degisiklikler?.length) {
       const st = rapor.degisiklikler.filter((d) => d.durum === "staged").length;
       const un = rapor.degisiklikler.filter((d) => d.durum === "unstaged").length;

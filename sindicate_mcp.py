@@ -6,6 +6,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.dont_write_bytecode = True
 import kalite
 import sistem
 

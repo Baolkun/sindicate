@@ -136,6 +136,14 @@ def claude_yolu():
     return shutil.which("claude")
 
 
+def codex_yolu():
+    if WINDOWS:
+        kurulu = [os.path.join(os.environ.get("APPDATA") or os.path.join(EV, "AppData", "Roaming"), "npm", "codex.cmd")]
+    else:
+        kurulu = ["/opt/homebrew/bin/codex", "/usr/local/bin/codex", os.path.join(EV, ".local/bin/codex")]
+    return shutil.which("codex") or next((y for y in kurulu if os.path.isfile(y) and os.access(y, os.X_OK)), None)
+
+
 def _surec_listesi_posix():
     ps_bin = "/bin/ps" if os.path.exists("/bin/ps") else (shutil.which("ps") or "ps")
     try:

@@ -52,18 +52,16 @@ if os.path.isfile(cfg_path):
     try:
         with open(cfg_path, "r", encoding="utf-8") as f:
             loaded = json.load(f)
-        if isinstance(loaded, dict):
-            data = loaded
-    except (OSError, ValueError):
-        data = {}
-servers = data.setdefault("mcpServers", {})
+    except (OSError, ValueError) as e:
+        sys.exit(f"{cfg_path} could not be read ({e}). Nothing was changed. Add the block above by hand.")
+    data = loaded
+servers = data.setdefault("mcpServers", {}) if isinstance(data, dict) else None
 if not isinstance(servers, dict):
-    servers = {}
-    data["mcpServers"] = servers
+    sys.exit(f"{cfg_path} has an unexpected format. Nothing was changed. Add the block above by hand.")
 servers["sindicate"] = {"command": py_bin, "args": [mcp_path]}
+text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 with open(cfg_path, "w", encoding="utf-8") as f:
-    json.dump(data, f, indent=2)
-    f.write("\n")
+    f.write(text)
 print(f"\nUpdated {cfg_path}")
 PY
 fi
