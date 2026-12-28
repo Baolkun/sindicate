@@ -57,6 +57,7 @@ def main():
     p.add_argument("--json", action="store_true", help="Output JSON report")
     p.add_argument("--check-collisions", action="store_true", help="Warn if another active session shares the workspace")
     p.add_argument("--claude-stop-hook", action="store_true", help="Run in Claude Code Stop hook JSON mode")
+    p.add_argument("--run-checks", action="store_true", help="Also run the .sindicate.json checks in Claude Code Stop hook mode")
     args = p.parse_args()
 
     cwd = args.cwd
@@ -65,12 +66,14 @@ def main():
         if ham:
             try:
                 veri = json.loads(ham)
-                if isinstance(veri, dict) and veri.get("cwd"):
-                    cwd = str(veri["cwd"])
             except ValueError:
-                pass
+                veri = None
+            if isinstance(veri, dict):
+                if veri.get("stop_hook_active"):
+                    return 0
+                cwd = str(veri.get("cwd") or cwd)
 
-    rapor = kalite.calisma_alani_denetle(cwd, args.command)
+    rapor = kalite.calisma_alani_denetle(cwd, args.command, onay=not args.claude_stop_hook or args.run_checks or ())
     cakisanlar = _cakisma_sor(cwd) if args.check_collisions else []
     engelle = rapor["hal"] == "fail" or (args.strict and rapor["hal"] == "warn")
 

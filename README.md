@@ -73,7 +73,7 @@ To open one of them, choose Go > Go to Folder in Finder and paste the path. Your
 
 ## Privacy
 
-Your sessions and notes never leave your Mac. The usage limits come from Claude's own command line tool, which asks Anthropic for them every few minutes. This uses no tokens. The app only reads the session records in `~/.claude` and your Obsidian notes, it does not change them. It keeps its own settings in `~/Library/Application Support/Kontrol Merkezi/`. The server only listens on `127.0.0.1` and gives data only to the app itself, which gets a new secret key on every start.
+Your sessions and notes never leave your Mac. The usage limits come from Claude's own command line tool, which asks Anthropic for them every few minutes. This uses no tokens. The app only reads the session records in `~/.claude`, `~/.codex` and `~/.gemini/antigravity` and your Obsidian notes, it does not change them. It keeps its own settings in `~/Library/Application Support/Kontrol Merkezi/`. The server only listens on `127.0.0.1` and gives data only to programs that have its secret key, which changes on every start. While Sindicate is open, the key is also in `server.json` in that settings folder, so that the MCP server below can connect. Only your own user account can read that file.
 
 ## Build it yourself
 
@@ -119,17 +119,17 @@ Pass `-ApplyCodex` or `-ApplyAntigravity` to write directly to your user config 
 ### MCP tools (`sindicate_mcp.py`)
 - `sindicate_report_status` — push live status, active tool, edited files, tokens, and quality verdict.
 - `sindicate_ask_user` — post a question to the Sindicate queue and optionally wait for a reply.
-- `sindicate_get_replies` — drain replies sent by the user from Sindicate.
+- `sindicate_get_replies` — drain replies sent by the user from Sindicate. You can answer only sessions that connect through this server; Codex and Antigravity sessions found on disk are shown but cannot be answered.
 - `sindicate_check_collisions` — detect other active sessions editing the same workspace or files.
-- `sindicate_quality_gate` — run secret scanning, conflict-marker/debug checks, blast-radius checks, and an optional test/lint command (works even if the server is offline).
+- `sindicate_quality_gate` — run secret scanning, conflict-marker/debug checks, blast-radius checks, and an optional test/lint command (works even if the server is offline). Commands from `.sindicate.json` are not run, they are listed under `onay_bekleyen`.
 - `sindicate_context_pack` — fetch a compact token-saving briefing from active sessions, recent work, and matching Obsidian notes.
 
 ## Token tracking, collision detection & quality gates
 
-- **Token & cache efficiency:** tracks input, output, cache-read, and cache-write tokens from Claude, Codex, and Antigravity transcripts and warns on high usage or low cache hit rate. When Claude plan limits are not connected, the `LIMITS` street tanks automatically show live local metrics (`Tokens`, `Cache`, `Quality`).
+- **Token & cache efficiency:** tracks input, output, cache-read, and cache-write tokens from Claude, Codex, and Antigravity transcripts and warns on a low cache hit rate. When Claude is not installed or the account has no plan limits, the `LIMITS` street tanks show local numbers (`Cache`, `Quality`).
 - **File-collision warnings:** alerts when two active sessions (across Claude, Codex, or Antigravity) edit the same files or workspace concurrently.
-- **Quality gate badges & live Run gate:** highlights `PASS` / `WARN` / `FAIL` for possible secrets, failed or missing tests after edits, retry loops, repeated file reads, and large blast radius. Click **Run gate** inside any session panel to inspect the live git diff and run configured checks.
-- **Multi-provider Hire:** choose Claude Code, OpenAI Codex, or Google Antigravity (or paste a custom folder path) in the **Hire** panel. Codex/Antigravity tasks are queued at `POST /ise_al`.
+- **Quality gate badges & live Run gate:** highlights `PASS` / `WARN` / `FAIL` for possible secrets, failed or missing tests after edits, retry loops, repeated file reads, and large blast radius. Click **Run gate** inside any session panel to inspect the live git diff. If the project has its own checks, Sindicate first shows the commands and runs them only after you press **Run these commands**.
+- **Hire in any folder:** pick a folder or paste a folder path in the **Hire** panel. Hiring starts Claude Code sessions only.
 - **Git & symbol-aware context packs:** `GET /baglam` / `sindicate_context_pack` combines active sessions, recent work, `git status`/`git log`, changed file symbol outlines, and matching Obsidian notes within a compact token budget.
 
 ### Per-repo quality policy (`.sindicate.json`)
@@ -150,7 +150,7 @@ Add an optional `.sindicate.json` at the root of any repo to customize determini
 
 ### Automatic enforcement hooks (`hooks/`)
 
-Run the gate manually or install it as a Git `pre-commit` hook (and print the Claude Code `Stop` hook config):
+Run the gate manually or install it as a Git `pre-commit` hook (and print the Claude Code `Stop` hook config). The `Stop` hook blocks a turn at most once and does not run `.sindicate.json` checks unless you add `--run-checks`:
 
 ```powershell
 python hooks\quality_gate.py --cwd . --strict

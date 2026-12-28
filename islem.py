@@ -1,6 +1,7 @@
 import json
-import os
 import re
+
+import sistem
 
 HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?(?:\n\1\b|\Z)", re.S)
 TIRNAK = re.compile(r"'[^']*'|\"[^\"]*\"")
@@ -49,7 +50,7 @@ def komut_turu(komut):
 
 
 def dosya(yol):
-    return os.path.basename(str(yol or "").rstrip("/\\"))
+    return sistem.yol_sonu(yol)
 
 
 _PATCH_DOSYA = re.compile(r"^\*\*\* (?:Update|Add|Delete) File:\s*(.+?)\s*$", re.M)

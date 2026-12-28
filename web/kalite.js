@@ -30,7 +30,7 @@ export function yanitlanabilirMi(o, kopru) {
 }
 
 export function yerelTanklar(v) {
-  if (v?.hal !== "tamam" && Array.isArray(v?.yerel) && v.yerel.length) {
+  if (["yok", "plan"].includes(v?.hal) && Array.isArray(v.yerel) && v.yerel.length) {
     return { hal: "tamam", limitler: v.yerel, yerelMi: true };
   }
   return v;

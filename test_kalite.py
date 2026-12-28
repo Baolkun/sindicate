@@ -38,10 +38,9 @@ class TokenTesti(unittest.TestCase):
         self.assertEqual(ozet["verim"], 90)
         self.assertEqual(ozet["uyari"], "")
 
-    def test_yuksek_kullanim_uyarisi(self):
-        t = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 250000, "output_tokens": 5000})
-        ozet = kalite.token_ozet(t)
-        self.assertIn("High token usage", ozet["uyari"])
+    def test_uzun_oturum_tek_basina_uyari_degil(self):
+        t = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 90_000, "output_tokens": 500_000, "cache_read_input_tokens": 50_000_000})
+        self.assertEqual(kalite.kalite_degerlendir({"token": t})["hal"], "pass")
 
     def test_dusuk_onbellek_uyarisi(self):
         t = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 50000, "cache_read_input_tokens": 1000})
@@ -142,7 +141,11 @@ class CalismaAlaniDenetleTesti(unittest.TestCase):
             # Modify svc.py -> policy runs check and passes, plus context pack includes git & symbols
             with open(os.path.join(k, "svc.py"), "a", encoding="utf-8") as f:
                 f.write("def refresh():\n    return True\n")
-            r = kalite.calisma_alani_denetle(k)
+            soru = kalite.calisma_alani_denetle(k)
+            self.assertEqual((soru["kontroller"], len(soru["onay_bekleyen"])), ([], 1))
+            self.assertEqual(kalite.calisma_alani_denetle(k, onay=["rm -rf x"])["kontroller"], [])
+            r = kalite.calisma_alani_denetle(k, onay=soru["onay_bekleyen"])
+            self.assertEqual(r["onay_bekleyen"], [])
             self.assertTrue(r["politika_var"])
             self.assertEqual(len(r["kontroller"]), 1)
             self.assertEqual(r["hal"], "pass")
@@ -172,7 +175,17 @@ class CalismaAlaniDenetleTesti(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(p2.returncode, 0)
-            self.assertEqual(json.loads(p2.stdout)["decision"], "block")
+            karar = json.loads(p2.stdout)
+            self.assertEqual(karar["decision"], "block")
+            self.assertNotIn("Check", karar["reason"])
+
+            p3 = subprocess.run(
+                [sys.executable, hook, "--claude-stop-hook"],
+                input=json.dumps({"cwd": k, "stop_hook_active": True}),
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual((p3.returncode, p3.stdout), (0, ""))
 
 
 class BaglamPaketiTesti(unittest.TestCase):

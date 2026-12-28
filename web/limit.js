@@ -5,6 +5,7 @@ import { yerelTanklar } from "./kalite.js";
 const ANA = { session: ["5-hour limit", "5H"], weekly_all: ["Weekly, all models", "WEEK"] };
 export const adi = (l) => ANA[l.tur]?.[0] || (l.model ? `${l.grup === "weekly" ? "Weekly, " : ""}${l.model}` : l.tur.replaceAll("_", " "));
 export const kisa = (l) => ANA[l.tur]?.[1] || (l.model || l.tur.replaceAll("_", " ")).toUpperCase();
+export const YEREL = "#40f0e0";
 export const renk = (yuzde) => (yuzde >= 90 ? "#ff5c86" : yuzde >= 70 ? "#ffd24a" : "#4ff0b0");
 export function kalan(biter, simdi) {
   const son = Date.parse(biter), d = Math.ceil((son - simdi) / 60000);
@@ -15,7 +16,7 @@ export function kalan(biter, simdi) {
 }
 export function ozet(v) {
   const l = v?.limitler?.[0];
-  if (v?.hal === "tamam" && l) return `${adi(l)} ${Math.round(l.yuzde)}% used`;
+  if (v?.hal === "tamam" && l) return `${adi(l)} ${l.detay || `${Math.round(l.yuzde)}% used`}`;
   return v?.hal === "giris" ? "connect to see your limits" : v?.hal ? "usage limits" : "reading your limits";
 }
 
@@ -40,10 +41,10 @@ export function limitKur(dis) {
     const gosterilen = yerelTanklar(veri);
     if (gosterilen?.hal !== "tamam") return govde.replaceChildren(el("p", "", NOT[giris && veri.bekliyor ? "bekliyor" : veri.hal]));
     const notlar = [];
-    if (gosterilen.yerelMi && veri.hal) notlar.push(el("p", "zaman", veri.hal === "yok" ? "Showing live local session metrics (Claude CLI not installed)." : "Showing live local session metrics."));
+    if (gosterilen.yerelMi && veri.hal) notlar.push(el("p", "zaman", veri.hal === "yok" ? "Claude was not found, so these are numbers from your own sessions." : "This account has no plan limits, so these are numbers from your own sessions."));
     govde.replaceChildren(...gosterilen.limitler.map((l) => {
       const k = el("section", "", ""), ust = el("h2", "", adi(l)), cubuk = el("div", "olcer", ""), n = Math.round(l.yuzde);
-      k.style.setProperty("--i", renk(l.yuzde)); ust.append(el("b", "", l.detay || `${n}% used`));
+      k.style.setProperty("--i", gosterilen.yerelMi ? YEREL : renk(l.yuzde)); ust.append(el("b", "", l.detay || `${n}% used`));
       cubuk.role = "meter"; cubuk.ariaLabel = adi(l); cubuk.ariaValueMin = 0; cubuk.ariaValueMax = 100; cubuk.ariaValueNow = n;
       cubuk.append(...Array.from({ length: 20 }, (_, i) => el("i", i < Math.ceil(l.yuzde / 5) ? "dolu" : "", "")));
       k.append(ust, cubuk, el("p", "", l.biter ? kalan(l.biter, Date.now()) : gosterilen.yerelMi ? "across active & recent sessions" : ""));

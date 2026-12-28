@@ -344,7 +344,7 @@ body:has(#duzen:not([hidden])) #kart { visibility: hidden; }
 <section id="alim" class="cer" aria-label="Hire someone" hidden>
   <header>HIRE SOMEONE</header>
   <form>
-    <div class="m"><h2 id="abolum">Department</h2><div class="ekler" role="group" aria-labelledby="abolum"></div><h2><label for="asaglayici">Agent</label></h2><select id="asaglayici"><option value="claude">Claude Code</option><option value="codex">OpenAI Codex</option><option value="antigravity">Google Antigravity</option></select><h2><label for="aklasor">Folder</label></h2><select id="aklasor"></select><input type="text" id="aklasoryol" placeholder="Or paste a folder path" autocomplete="off" spellcheck="false"><h2><label for="ametin">Task</label></h2><textarea id="ametin" maxlength="4000" placeholder="What should they do?"></textarea><p class="not">Claude starts right away; Codex/Antigravity tasks are queued on /ise_al.</p></div>
+    <div class="m"><h2 id="abolum">Department</h2><div class="ekler" role="group" aria-labelledby="abolum"></div><h2><label for="aklasor">Folder</label></h2><select id="aklasor"></select><input type="text" id="aklasoryol" placeholder="Or paste a folder path" aria-label="Folder path" autocomplete="off" spellcheck="false"><h2><label for="ametin">Task</label></h2><textarea id="ametin" maxlength="4000" placeholder="What should they do?"></textarea><p class="not">They start right away and take a desk here in a few seconds.</p></div>
     <footer><button class="ana" id="abitti">Hire</button><button type="button" id="avazgec">Cancel</button><p class="hata" role="alert"></p></footer>
   </form>
 </section>

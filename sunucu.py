@@ -118,6 +118,7 @@ class Dokum:
         self.sekme = None
         self.goruntu = None
         self.token = kalite.bos_token()
+        self.sayilan = None
         self.dosyalar = []
         self.okumalar = Counter()
         self.ardisik_hata = 0
@@ -259,7 +260,8 @@ class Dokum:
         mesaj = d.get("message") or {}
         icerik = mesaj.get("content")
         if tur == "assistant":
-            if isinstance(mesaj.get("usage"), dict):
+            if isinstance(mesaj.get("usage"), dict) and (not mesaj.get("id") or mesaj["id"] != self.sayilan):
+                self.sayilan = mesaj.get("id")
                 self.token = kalite.token_ekle(self.token, mesaj["usage"])
             for c in icerik if isinstance(icerik, list) else []:
                 if c.get("type") == "text" and c.get("text", "").strip():
@@ -538,13 +540,6 @@ class Okuyucu:
         for o in KOPRU.oturumlar():
             ekstra_harita[o["id"]] = o
         oturumlar.extend(ekstra_harita.values())
-        for o in oturumlar:
-            ekler = KOPRU.gelen_ekleri(o["id"])
-            if ekler:
-                mevcut = {tuple(x) for x in o.get("gelen") or []}
-                for e in ekler:
-                    if tuple(e) not in mevcut:
-                        o["gelen"] = (o.get("gelen", []) + [e])[-8:]
         kalite.cakisma_bul(oturumlar)
         oturumlar.sort(key=lambda o: o["acilis"])
         self.simi_kim_tutuyor(oturumlar)
@@ -728,7 +723,6 @@ class Klasorler:
 def yerel_limit_ozeti(oturumlar):
     if not oturumlar:
         return []
-    toplam_tok = sum(int((o.get("token") or {}).get("toplam") or 0) for o in oturumlar)
     tum_girdi = sum(
         int((o.get("token") or {}).get("girdi") or 0)
         + int((o.get("token") or {}).get("onbellek") or 0)
@@ -740,7 +734,6 @@ def yerel_limit_ozeti(oturumlar):
     gecen = sum(1 for o in oturumlar if (o.get("kalite") or {}).get("hal") == "pass")
     kalite_yuzde = int(round((gecen / len(oturumlar)) * 100))
     return [
-        {"tur": "local_tokens", "grup": "local", "yuzde": min(100, round(toplam_tok / 2500)), "biter": None, "model": "Tokens", "detay": f"{toplam_tok:,} tok"},
         {"tur": "local_cache", "grup": "local", "yuzde": cache_yuzde, "biter": None, "model": "Cache", "detay": f"{cache_yuzde}% hit"},
         {"tur": "local_quality", "grup": "local", "yuzde": kalite_yuzde, "biter": None, "model": "Quality", "detay": f"{gecen}/{len(oturumlar)} pass"},
     ]
@@ -847,11 +840,12 @@ class Istek(BaseHTTPRequestHandler):
         if self.path in ("/denetle", "/gate"):
             try:
                 d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 16 << 10)))
-                if not isinstance(d, dict) or not d.get("cwd"):
+                onay = d.get("onay") or []
+                if not d.get("cwd") or not isinstance(onay, list):
                     return self.send_error(400)
-            except ValueError:
+            except (ValueError, AttributeError):
                 return self.send_error(400)
-            rapor = kalite.calisma_alani_denetle(d.get("cwd"), d.get("command") or d.get("komut"), d.get("timeout") or 60)
+            rapor = kalite.calisma_alani_denetle(d["cwd"], onay=onay)
             return self.ver(json.dumps(rapor, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if self.path not in ("/arsiv", "/gorev"):
             return self.send_error(404)

@@ -33,6 +33,11 @@ def _yalin_damga(metin):
     return [len(yalin), yalin[:80]]
 
 
+def _klasoru(yol):
+    son = sistem.yol_sonu(yol)
+    return yol[: -len(son)].rstrip("/\\") if "." in son else yol
+
+
 def _guvenli_metin(deger, sinir=3000):
     if deger is None:
         return ""
@@ -54,7 +59,6 @@ class Kopru:
         self.kilit = threading.Lock()
         self._oturumlar = {}
         self._cevaplar = {}
-        self._son_gelen = {}
         self._alimlar = []
 
     def olay_al(self, veri):
@@ -192,26 +196,23 @@ class Kopru:
         with self.kilit:
             self._cevaplar.setdefault(kimlik, []).append({"id": kimlik, "metin": metin, "zaman": zaman})
             self._cevaplar[kimlik] = self._cevaplar[kimlik][-50:]
-            uzunluk, bas = _yalin_damga(metin)
-            damga_kayit = [zaman, uzunluk, bas]
-            self._son_gelen[kimlik] = (self._son_gelen.get(kimlik, []) + [damga_kayit])[-8:]
             o = self._oturumlar.get(kimlik)
             if o is not None:
-                o["gelen"] = (o.get("gelen", []) + [damga_kayit])[-8:]
-                o["kuyruk"] = {"zaman": zaman, "acik": False}
+                o["kuyruk"] = {"zaman": zaman, "acik": True}
                 o["_son_goruldu"] = time.time()
         return True
-
-    def gelen_ekleri(self, kimlik):
-        with self.kilit:
-            return list(self._son_gelen.get(kimlik) or [])
 
     def cevaplari_al(self, kimlik):
         kimlik = _guvenli_metin(kimlik, 128)
         if not kimlik:
             return []
         with self.kilit:
-            return self._cevaplar.pop(kimlik, [])
+            cevaplar = self._cevaplar.pop(kimlik, [])
+            o = self._oturumlar.get(kimlik)
+            if o is not None and cevaplar:
+                o["gelen"] = (o["gelen"] + [[c["zaman"], *_yalin_damga(c["metin"])] for c in cevaplar])[-8:]
+                o["kuyruk"] = {"zaman": cevaplar[-1]["zaman"], "acik": False}
+            return cevaplar
 
     def ise_al_ekle(self, saglayici, klasor, metin):
         saglayici = _guvenli_metin(saglayici or "external", 32).lower()
@@ -385,7 +386,8 @@ class CodexOkuyucu:
                 bilgi = p.get("info") if isinstance(p.get("info"), dict) else {}
                 son_k = bilgi.get("last_token_usage")
                 if isinstance(son_k, dict):
-                    o.token = token_ekle(o.token, son_k)
+                    onbellek = son_k.get("cached_input_tokens") or 0
+                    o.token = token_ekle(o.token, {**son_k, "input_tokens": max(0, (son_k.get("input_tokens") or 0) - onbellek)})
             elif ptur == "agent_message" and p.get("message"):
                 metin = str(p["message"]).strip()
                 if metin:
@@ -497,7 +499,7 @@ class CodexOkuyucu:
                     "token": token_ozet(o.token),
                     "kalite": kalite_degerlendir(o.analiz(), durum),
                     "cakisma": [],
-                    "yanitlanabilir": True,
+                    "yanitlanabilir": False,
                     "satirlar": list(o.satirlar),
                 }
             )
@@ -547,15 +549,12 @@ class AntigravityOkuyucu:
             v = girdi.get(k)
             if isinstance(v, str) and _IZINLI_YOL.match(v):
                 v = v.rstrip("/\\")
-                return os.path.dirname(v) if "." in sistem.yol_sonu(v) else v
+                return _klasoru(v)
         cmd = girdi.get("CommandLine") or girdi.get("command") or ""
         if isinstance(cmd, str):
             m = _MUTLAK_YOL.search(cmd)
             if m:
-                aday = m.group(1).rstrip("/\\.,;")
-                if "." in sistem.yol_sonu(aday):
-                    aday = os.path.dirname(aday)
-                return aday
+                return _klasoru(m.group(1).rstrip("/\\.,;"))
         return ""
 
     def _isle(self, o, d):
@@ -717,7 +716,7 @@ class AntigravityOkuyucu:
                     "token": token_ozet(o.token),
                     "kalite": kalite_degerlendir(o.analiz(), durum),
                     "cakisma": [],
-                    "yanitlanabilir": True,
+                    "yanitlanabilir": False,
                     "satirlar": list(o.satirlar),
                 }
             )

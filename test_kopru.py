@@ -57,8 +57,11 @@ class KopruTesti(unittest.TestCase):
         self.assertTrue(oturumlar[0]["yanitlanabilir"])
 
         self.assertTrue(k.cevap_ekle("agy_1", "Go with A"))
-        self.assertEqual(len(k.oturumlar()[0]["gelen"]), 1)
+        bekleyen = k.oturumlar()[0]
+        self.assertEqual((bekleyen["gelen"], bekleyen["kuyruk"]["acik"]), ([], True))
         cevaplar = k.cevaplari_al("agy_1")
+        alinan = k.oturumlar()[0]
+        self.assertEqual((len(alinan["gelen"]), alinan["kuyruk"]["acik"]), (1, False))
         self.assertEqual(len(cevaplar), 1)
         self.assertEqual(cevaplar[0]["metin"], "Go with A")
         self.assertEqual(k.cevaplari_al("agy_1"), [])
@@ -80,7 +83,7 @@ class PullAdaptersTesti(unittest.TestCase):
                 {"type": "event_msg", "timestamp": "2026-12-28T10:00:01Z", "payload": {"type": "user_message", "message": "Add login"}},
                 {"type": "response_item", "timestamp": "2026-12-28T10:00:02Z", "payload": {"type": "function_call", "call_id": "c1", "name": "apply_patch", "arguments": json.dumps({"patch": "*** Update File: auth.py\n"})}},
                 {"type": "response_item", "timestamp": "2026-12-28T10:00:03Z", "payload": {"type": "function_call_output", "call_id": "c1", "output": "ok"}},
-                {"type": "event_msg", "timestamp": "2026-12-28T10:00:04Z", "payload": {"type": "token_count", "info": {"last_token_usage": {"input_tokens": 500, "output_tokens": 200, "cached_input_tokens": 300}}}},
+                {"type": "event_msg", "timestamp": "2026-12-28T10:00:04Z", "payload": {"type": "token_count", "info": {"last_token_usage": {"input_tokens": 800, "output_tokens": 200, "cached_input_tokens": 300}}}},
                 {"type": "event_msg", "timestamp": "2026-12-28T10:00:05Z", "payload": {"type": "task_complete"}},
             ]
             with open(yol, "w", encoding="utf-8") as f:
@@ -89,7 +92,8 @@ class PullAdaptersTesti(unittest.TestCase):
             self.assertEqual(len(res), 1)
             self.assertEqual(res[0]["saglayici"], "codex")
             self.assertEqual(res[0]["klasor"], "myproj")
-            self.assertEqual(res[0]["token"]["toplam"], 1000)
+            self.assertEqual((res[0]["token"]["toplam"], res[0]["token"]["girdi"]), (1000, 500))
+            self.assertFalse(res[0]["yanitlanabilir"])
             self.assertEqual(res[0]["kalite"]["dosya_sayisi"], 1)
 
     def test_antigravity_okuyucu(self):
@@ -165,10 +169,7 @@ class PullAdaptersTesti(unittest.TestCase):
             self.assertEqual(s["token"]["toplam"], 19100)
             self.assertEqual(s["kalite"]["dosya_sayisi"], 1)
 
-    def test_cekilen_oturum_gelen_ekleri_ve_klasor_ve_yerel_limit(self):
-        k = kopru.Kopru()
-        self.assertTrue(k.cevap_ekle("agy_pulled", "Ship it"))
-        self.assertEqual(len(k.gelen_ekleri("agy_pulled")), 1)
+    def test_klasor_ve_yerel_limit(self):
         with tempfile.TemporaryDirectory() as tmp:
             eski, sunucu.PROJELER = sunucu.PROJELER, tmp
             try:
@@ -178,9 +179,7 @@ class PullAdaptersTesti(unittest.TestCase):
         self.assertEqual(kl[0]["ad"], "alpha")
         self.assertEqual(kl[0]["n"], 2)
         yerel = sunucu.yerel_limit_ozeti([{"token": {"girdi": 1000, "onbellek": 9000, "toplam": 10000}, "kalite": {"hal": "pass"}}])
-        self.assertEqual(len(yerel), 3)
-        self.assertEqual(yerel[1]["yuzde"], 90)
-        self.assertEqual(yerel[2]["yuzde"], 100)
+        self.assertEqual([y["yuzde"] for y in yerel], [90, 100])
 
 
 class KopruKapiTesti(unittest.TestCase):
@@ -244,6 +243,15 @@ class KopruKapiTesti(unittest.TestCase):
         kod, veri = self.sor("/denetle", sunucu.ANAHTAR, {"cwd": self.tmp.name})
         self.assertEqual(kod, 200)
         self.assertIn(veri["hal"], ("pass", "warn", "fail"))
+
+        iz = os.path.join(self.tmp.name, "calisti")
+        komut = f"echo x > {iz}"
+        with open(os.path.join(self.tmp.name, ".sindicate.json"), "w", encoding="utf-8") as f:
+            json.dump({"checks": [komut]}, f)
+        _, veri = self.sor("/denetle", sunucu.ANAHTAR, {"cwd": self.tmp.name, "command": komut})
+        self.assertEqual((veri["onay_bekleyen"], os.path.exists(iz)), ([komut], False))
+        self.sor("/denetle", sunucu.ANAHTAR, {"cwd": self.tmp.name, "onay": [komut]})
+        self.assertTrue(os.path.exists(iz))
 
 
 if __name__ == "__main__":

@@ -24,7 +24,6 @@ GIZLI_DESENLER = (
 _CATISMA_ISARET = re.compile(r"^(?:<{7}\s|={7}$|>{7}\s)")
 _DEBUG_DESEN = re.compile(r"(?:\bbreakpoint\(\)|\bpdb\.set_trace\(\)|\bimport\s+pdb\b|\bdebugger\s*;|\bconsole\.debug\s*\()")
 _MAKS_DIFF = 512 * 1024
-_MAKS_TOKEN_UYARI = 200_000
 
 
 def _maskele(deger):
@@ -85,9 +84,7 @@ def token_ozet(toplam):
     genel = tum_girdi + cikti
     verim = int(round((onbellek / tum_girdi) * 100)) if tum_girdi > 0 else 0
     uyari = ""
-    if genel > _MAKS_TOKEN_UYARI:
-        uyari = f"High token usage ({genel // 1000}k tokens); consider compacting or starting a fresh session."
-    elif tum_girdi > 40_000 and verim < 25:
+    if tum_girdi > 40_000 and verim < 25:
         uyari = f"Low cache hit rate ({verim}%); context may be churning."
     return {
         "girdi": girdi,
@@ -298,7 +295,7 @@ def _sembol_ozeti(cwd, dosyalar):
     return sonuc
 
 
-def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60):
+def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60, onay=()):
     if not cwd or not os.path.isdir(cwd):
         return {
             "hal": "fail",
@@ -310,6 +307,7 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60):
             "bulgular": ["Workspace directory does not exist."],
             "test": None,
             "kontroller": [],
+            "onay_bekleyen": [],
             "politika_var": False,
         }
     cwd = os.path.abspath(cwd)
@@ -371,7 +369,9 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60):
     else:
         bulgular.append("Not a git repository; skipped diff inspection.")
 
-    komutlar = [komut] if komut else list(politika["checks"])
+    onayli = politika["checks"] if onay is True else [k for k in politika["checks"] if k in onay]
+    komutlar = [komut] if komut else onayli
+    onay_bekleyen = [] if komut else [k for k in politika["checks"] if k not in onayli]
     kontroller = []
     test_sonuc = None
     for k in komutlar:
@@ -424,6 +424,7 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60):
         "bulgular": bulgular,
         "test": test_sonuc,
         "kontroller": kontroller,
+        "onay_bekleyen": onay_bekleyen,
         "politika_var": politika_var,
     }
 

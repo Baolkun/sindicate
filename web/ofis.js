@@ -307,10 +307,10 @@ function sekmeYaz(o) {
 }
 
 const denetimler = new Map(), denetlenen = new Set();
-async function denetleCalistir(o) {
+async function denetleCalistir(o, onay = []) {
   if (!o?.cwd || denetlenen.has(o.id)) return;
   denetlenen.add(o.id); panelAd = ""; panelYaz();
-  const c = await iste("/denetle", { cwd: o.cwd });
+  const c = await iste("/denetle", { cwd: o.cwd, onay });
   denetlenen.delete(o.id);
   const v = c?.ok ? await c.json().catch(() => null) : null;
   denetimler.set(o.id, v || { hal: "fail", dosyalar: [], satir_eklenen: 0, satir_silinen: 0, bulgular: ["Quality gate request failed."], kontroller: [] });
@@ -341,6 +341,11 @@ function kaliteYaz(o) {
     box.append(ust);
     for (const b of (rapor.bulgular || []).slice(0, 4)) box.append(el("p", `uyari${rapor.hal === "fail" ? " fail" : ""}`, `• ${b}`));
     for (const chk of (rapor.kontroller || []).slice(0, 4)) box.append(el("p", chk.gecti ? "token" : "uyari fail", `${chk.gecti ? "✓" : "×"} ${chk.komut} (${chk.kod})`));
+    if (rapor.onay_bekleyen?.length) {
+      const calistir = el("button", "denetle-btn", "Run these commands");
+      calistir.type = "button"; calistir.disabled = suruyor; calistir.onclick = () => denetleCalistir(o, rapor.onay_bekleyen);
+      box.append(el("p", "oneri", "This project wants to run these commands on your computer. Run them only if you trust the project:"), ...rapor.onay_bekleyen.map((k) => el("p", "token", k)), calistir);
+    }
     ic.push(box);
   }
   return ic.length ? bolum("Quality & workflow", ic) : null;

@@ -3,7 +3,7 @@ import { koyult } from "./kisi.js";
 import { karo } from "./esyalar.js";
 import { yaz, genislik, sigdir, temizle } from "./yazi.js";
 import { alan } from "./sunucuoda.js";
-import { kisa, renk, ozet } from "./limit.js";
+import { kisa, renk, ozet, YEREL } from "./limit.js";
 import { yerelTanklar } from "./kalite.js";
 
 export const SANTRAL = { x: 442, y: 243, w: 42, d: 90, z: 20 };
@@ -36,7 +36,7 @@ export function limitSantrali(sahne) {
 
 function tank(g, [a, b], veri, i, t) {
   const gorunen = yerelTanklar(veri);
-  const l = gorunen?.limitler?.[i], bagli = gorunen?.hal === "tamam", renkli = l ? renk(l.yuzde) : "#5c6c84", dolu = l ? Math.round((H - 2) * l.yuzde / 100) : 0, dar = l?.yuzde >= 90, ust = b - H;
+  const l = gorunen?.limitler?.[i], bagli = gorunen?.hal === "tamam", renkli = l ? (gorunen.yerelMi ? YEREL : renk(l.yuzde)) : "#5c6c84", dolu = l ? Math.round((H - 2) * l.yuzde / 100) : 0, dar = !gorunen?.yerelMi && l?.yuzde >= 90, ust = b - H;
   silindir(g, a, b, R + 1, H, [S, S, S], S);
   silindir(g, a, b - 1, R, H - 2, ["#24485c", "#16303f", "#0c1c28"], "#2c5468", "#0a1620");
   if (dolu) {

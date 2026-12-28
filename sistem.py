@@ -81,7 +81,7 @@ def sunucu_bilgi_sil(yol=None):
 
 
 def yol_sonu(yol):
-    return os.path.basename(str(yol or "").rstrip("/\\"))
+    return yol_posix(yol).rstrip("/").rsplit("/", 1)[-1]
 
 
 def yol_posix(yol):

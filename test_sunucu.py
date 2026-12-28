@@ -191,6 +191,12 @@ class DokumTesti(unittest.TestCase):
             self.ekle(bozuk, satir("assistant", [{"type": "text", "text": f"Mesaj {n}"}], 2))
             self.assertEqual(self.d.metinler[-1][1], f"Mesaj {n}", bozuk)
 
+    def test_ayni_mesaj_bir_kez_sayilir(self):
+        def mesaj(kimlik, sn):
+            return json.dumps({"type": "assistant", "timestamp": f"2026-01-01T00:00:{sn:02d}Z", "message": {"id": kimlik, "content": [], "usage": {"input_tokens": 10}}}) + "\n"
+        self.ekle(mesaj("m1", 1), mesaj("m1", 2), mesaj("m2", 3))
+        self.assertEqual(self.d.token["girdi"], 20)
+
 
 class OkuyucuTesti(unittest.TestCase):
     def test_bozuk_oturum_dosyasi_digerlerini_durdurmaz(self):

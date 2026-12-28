@@ -23,8 +23,11 @@ assert.equal(yanitlanabilirMi({ id: "local_1" }, null), false);
 assert.equal(yanitlanabilirMi({ id: "codex_1", yanitlanabilir: true }, null), true);
 assert.equal(yanitlanabilirMi({ id: "agy_1", yanitlanabilir: true }, null), true);
 
-const yerel = [{ tur: "local_tokens", yuzde: 40, model: "Tokens" }];
+const yerel = [{ tur: "local_cache", yuzde: 90, model: "Cache", detay: "90% hit" }];
 assert.equal(yerelTanklar({ hal: "yok", yerel }).yerelMi, true);
 assert.equal(yerelTanklar({ hal: "yok", yerel }).hal, "tamam");
 assert.equal(yerelTanklar({ hal: "tamam", limitler: [{ tur: "session", yuzde: 10 }], yerel }).yerelMi, undefined);
+for (const hal of ["", "giris", "hata"]) assert.equal(yerelTanklar({ hal, yerel }).yerelMi, undefined);
+const { ozet } = await import("./web/limit.js");
+assert.equal(ozet(yerelTanklar({ hal: "yok", yerel })), "Cache 90% hit");
 console.log("tamam");
