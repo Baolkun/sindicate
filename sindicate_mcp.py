@@ -6,6 +6,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.dont_write_bytecode = True
 import kalite
 import sistem
 
@@ -119,6 +120,17 @@ ARACLAR = [
         },
     },
     {
+        "name": "sindicate_get_hires",
+        "description": "List or claim queued Hire tasks persisted by Sindicate for external agents.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "provider": {"type": "string", "description": "Optional provider filter (e.g. codex, antigravity)."},
+                "claim": {"type": "boolean", "description": "Drain claimed tasks from the queue (default true)."},
+            },
+        },
+    },
+    {
         "name": "sindicate_context_pack",
         "description": "Fetch a compact token-saving context pack (active sessions, recent work, and matching Obsidian notes) for a folder and topic.",
         "inputSchema": {
@@ -216,6 +228,16 @@ def arac_cagir(ad, args):
                 },
             )
         return _arac_sonuc(rapor, hata=False)
+
+    if ad == "sindicate_get_hires":
+        q = urllib.parse.urlencode(
+            {
+                "saglayici": a.get("provider", ""),
+                "al": "1" if a.get("claim", True) else "0",
+            }
+        )
+        v, h = _istek(f"/ise_al?{q}")
+        return _arac_sonuc({"ok": False, "error": h}, True) if h else _arac_sonuc(v)
 
     if ad == "sindicate_context_pack":
         q = urllib.parse.urlencode(

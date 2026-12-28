@@ -38,6 +38,14 @@ try {
     Copy-Item (Join-Path $Root "README.md") (Join-Path $Stage "README.md")
     Copy-Item (Join-Path $Root "LICENSE") (Join-Path $Stage "LICENSE")
 
+    Push-Location $Stage
+    try {
+        python -B -c "import sunucu"
+        if ($LASTEXITCODE -ne 0) { throw "Staged import check failed" }
+    } finally {
+        Pop-Location
+    }
+
     if ($Exe) {
         if (Get-Command pyinstaller -ErrorAction SilentlyContinue) {
             Write-Host "Building standalone executable with PyInstaller..."

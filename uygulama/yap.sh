@@ -10,7 +10,8 @@ mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
 for M in arm64 x86_64; do swiftc -O -target "$M-apple-macos14.0" uygulama/main.swift uygulama/gonder.swift uygulama/televizyon.swift uygulama/krom.swift -o "$G/$M" & done
 wait
 lipo -create "$G/arm64" "$G/x86_64" -output "$A/Contents/MacOS/Sindicate"
-cp uygulama/krom.js sunucu.py islem.py limit.py notlar.py sistem.py kalite.py kopru.py "$A/Contents/Resources/"
+cp uygulama/krom.js sunucu.py islem.py limit.py notlar.py sistem.py kalite.py kopru.py sindicate_mcp.py "$A/Contents/Resources/"
+cp -R hooks "$A/Contents/Resources/hooks"
 (cd "$A/Contents/Resources" && PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -c "import sunucu")
 cp -R web "$A/Contents/Resources/web"
 [ -f uygulama/simge.icns ] && cp uygulama/simge.icns "$A/Contents/Resources/"

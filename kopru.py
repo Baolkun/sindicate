@@ -2,6 +2,8 @@ import glob
 import json
 import os
 import re
+import subprocess
+import tempfile
 import threading
 import time
 from collections import Counter
@@ -10,6 +12,7 @@ from datetime import datetime
 import sistem
 from islem import duzenlenen_dosya, islem, plan_guncelle
 from kalite import bos_token, gizli_tara, kalite_degerlendir, token_ekle, token_ozet
+from limit import ortam
 
 YAKIN_MS = 12 * 3600 * 1000
 GECERLI_DURUMLAR = {"calisiyor", "arkada", "bekliyor", "bitti", "bosta"}
@@ -53,13 +56,69 @@ def _adim_ekle(adimlar, tur):
     return (adimlar + [{"tur": tur, "adet": 1}])[-40:]
 
 
+_CLAUDE_KIMLIK = re.compile(r"^[A-Za-z0-9_-]{4,128}$")
+
+
+def claude_cli_cevapla(oturum_id, cwd, metin):
+    oturum_id = _guvenli_metin(oturum_id, 128)
+    cwd = _guvenli_metin(cwd, 512)
+    metin = _guvenli_metin(metin, 4000)
+    if not _CLAUDE_KIMLIK.match(oturum_id) or not metin or not cwd or not os.path.isdir(cwd):
+        return False
+    yol = sistem.claude_yolu()
+    if not yol:
+        return False
+    return not _baslat(yol, ["--resume", oturum_id, "-p"], cwd, metin)
+
+
+def _baslat(yol, secenekler, cwd, metin, bekle=3):
+    with tempfile.TemporaryFile() as cikti:
+        try:
+            p = subprocess.Popen(sistem.komut_hazirla(yol, *secenekler), cwd=cwd, env={**ortam(), "PATH": os.pathsep.join([os.path.dirname(yol), os.environ.get("PATH", "")])}, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=cikti, **sistem.subprocess_gizli())
+        except OSError as e:
+            return str(e)
+        try:
+            with p.stdin:
+                p.stdin.write(metin.encode("utf-8"))
+        except OSError:
+            pass
+        try:
+            kod = p.wait(bekle)
+        except subprocess.TimeoutExpired:
+            return ""
+        if kod == 0:
+            return ""
+        cikti.seek(0)
+        satirlar = [s.strip() for s in cikti.read().decode("utf-8", "replace").splitlines() if s.strip()]
+        return satirlar[-1][:300] if satirlar else f"exit code {kod}"
+
+
 class Kopru:
-    def __init__(self, ttl=TTL_SANIYE):
+    def __init__(self, ttl=TTL_SANIYE, alim_yolu=None):
         self.ttl = ttl
+        self.alim_yolu = alim_yolu or os.path.join(sistem.uygulama_verisi(), "alimlar.json")
         self.kilit = threading.Lock()
         self._oturumlar = {}
         self._cevaplar = {}
-        self._alimlar = []
+        self._alimlar = self._alim_yukle()
+
+    def _alim_yukle(self):
+        try:
+            with open(self.alim_yolu, "r", encoding="utf-8") as f:
+                veri = json.load(f)
+            return veri if isinstance(veri, list) else []
+        except (OSError, ValueError):
+            return []
+
+    def _alim_kaydet(self):
+        try:
+            os.makedirs(os.path.dirname(self.alim_yolu), exist_ok=True)
+            gecici = self.alim_yolu + ".yeni"
+            with open(gecici, "w", encoding="utf-8") as f:
+                json.dump(self._alimlar, f, ensure_ascii=False)
+            os.replace(gecici, self.alim_yolu)
+        except OSError:
+            pass
 
     def olay_al(self, veri):
         if not isinstance(veri, dict):
@@ -214,21 +273,55 @@ class Kopru:
                 o["kuyruk"] = {"zaman": cevaplar[-1]["zaman"], "acik": False}
             return cevaplar
 
-    def ise_al_ekle(self, saglayici, klasor, metin):
+    def ise_al_ekle(self, saglayici, klasor, metin, baslat=True):
         saglayici = _guvenli_metin(saglayici or "external", 32).lower()
         klasor = _guvenli_metin(klasor, 512)
         metin = _guvenli_metin(metin, 4000)
         if not klasor or not metin:
             return None
-        kayit = {"id": f"hire_{int(time.time() * 1000)}", "saglayici": saglayici, "klasor": klasor, "metin": metin, "zaman": time.time() * 1000}
+        kayit = {
+            "id": f"hire_{int(time.time() * 1000)}",
+            "saglayici": saglayici,
+            "klasor": klasor,
+            "metin": metin,
+            "zaman": time.time() * 1000,
+            "durum": "kuyruk",
+        }
+        yol = sistem.codex_yolu() if baslat and saglayici == "codex" else None
+        if yol:
+            klasor = os.path.expanduser(klasor)
+            neden = _baslat(yol, ["exec", "-"], klasor, metin) if os.path.isdir(klasor) else "Folder not found."
+            return {**kayit, "durum": "hata" if neden else "baslatildi", "neden": neden}
         with self.kilit:
             self._alimlar.append(kayit)
             self._alimlar = self._alimlar[-50:]
+            self._alim_kaydet()
         return kayit
 
-    def ise_al_listele(self):
+    def ise_al_al(self, saglayici=None, tuket=False):
+        hedef = _guvenli_metin(saglayici or "", 32).lower()
         with self.kilit:
-            return list(self._alimlar)
+            secilen = [dict(a) for a in self._alimlar if not hedef or a.get("saglayici") == hedef]
+            if tuket and secilen:
+                kimler = {a["id"] for a in secilen}
+                self._alimlar = [a for a in self._alimlar if a.get("id") not in kimler]
+                self._alim_kaydet()
+            return secilen
+
+    def ise_al_listele(self):
+        return self.ise_al_al(tuket=False)
+
+    def saglayici_durumu(self):
+        with self.kilit:
+            mcp_bagli = sorted({str(v.get("saglayici")) for v in self._oturumlar.values() if v.get("saglayici")})
+        return {
+            "codex_cli": bool(sistem.codex_yolu()),
+            "mcp_bagli": mcp_bagli,
+        }
+
+    def var_mi(self, kimlik):
+        with self.kilit:
+            return kimlik in self._oturumlar
 
     def oturumlar(self, simdi_s=None):
         simdi_s = time.time() if simdi_s is None else simdi_s
@@ -388,6 +481,7 @@ class CodexOkuyucu:
                 if isinstance(son_k, dict):
                     onbellek = son_k.get("cached_input_tokens") or 0
                     o.token = token_ekle(o.token, {**son_k, "input_tokens": max(0, (son_k.get("input_tokens") or 0) - onbellek)})
+                    o.token["pencere"] = bilgi.get("model_context_window") or 0
             elif ptur == "agent_message" and p.get("message"):
                 metin = str(p["message"]).strip()
                 if metin:

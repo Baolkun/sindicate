@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 import kalite
 import sistem
 from islem import canli_tur, duzenlenen_dosya, hareket_metni, hareketler, islem, komut_turu, maske, plan_guncelle, sikistir, son_satirlar, tarayici_mi
-from kopru import AntigravityOkuyucu, CodexOkuyucu, Kopru
+from kopru import AntigravityOkuyucu, CodexOkuyucu, Kopru, claude_cli_cevapla
 from limit import IZ, Limit
 from notlar import Notlar
 
@@ -118,7 +118,7 @@ class Dokum:
         self.sekme = None
         self.goruntu = None
         self.token = kalite.bos_token()
-        self.sayilan = None
+        self._token_mesajlar = {}
         self.dosyalar = []
         self.okumalar = Counter()
         self.ardisik_hata = 0
@@ -260,9 +260,9 @@ class Dokum:
         mesaj = d.get("message") or {}
         icerik = mesaj.get("content")
         if tur == "assistant":
-            if isinstance(mesaj.get("usage"), dict) and (not mesaj.get("id") or mesaj["id"] != self.sayilan):
-                self.sayilan = mesaj.get("id")
-                self.token = kalite.token_ekle(self.token, mesaj["usage"])
+            if isinstance(mesaj.get("usage"), dict):
+                msg_id = mesaj.get("id") or d.get("requestId") or d.get("uuid")
+                self.token = kalite.token_mesaj_ekle(self.token, self._token_mesajlar, msg_id, mesaj["usage"])
             for c in icerik if isinstance(icerik, list) else []:
                 if c.get("type") == "text" and c.get("text", "").strip():
                     self.metinler = (self.metinler + [(zaman, c["text"])])[-12:]
@@ -619,7 +619,7 @@ class Okuyucu:
             "token": kalite.token_ozet(d_.token if d_ else None),
             "kalite": kalite.kalite_degerlendir(d_.analiz() if d_ else None, durum),
             "cakisma": [],
-            "yanitlanabilir": False,
+            "yanitlanabilir": bool(not sistem.MACOS and not k and sistem.claude_yolu() and yer and os.path.isdir(yer) and not kimlik.startswith("local_")),
             "satirlar": [{"kim": ad, "zaman": z, "metin": cumleler(m, 80)} for z, m in metinler[-4:] if z > sinir],
         }
 
@@ -723,6 +723,7 @@ class Klasorler:
 def yerel_limit_ozeti(oturumlar):
     if not oturumlar:
         return []
+    dolu, baglam = max((t["son_baglam"] / t["pencere"], t["son_baglam"]) if (t := o.get("token") or {}).get("pencere") else (0, 0) for o in oturumlar)
     tum_girdi = sum(
         int((o.get("token") or {}).get("girdi") or 0)
         + int((o.get("token") or {}).get("onbellek") or 0)
@@ -733,10 +734,14 @@ def yerel_limit_ozeti(oturumlar):
     cache_yuzde = int(round((onbellek / tum_girdi) * 100)) if tum_girdi > 0 else 0
     gecen = sum(1 for o in oturumlar if (o.get("kalite") or {}).get("hal") == "pass")
     kalite_yuzde = int(round((gecen / len(oturumlar)) * 100))
-    return [
+    sonuc = []
+    if dolu:
+        sonuc.append({"tur": "local_context", "grup": "local", "yuzde": min(100, round(dolu * 100)), "biter": None, "model": "Context", "detay": f"{baglam // 1000}k ctx"})
+    sonuc.extend([
         {"tur": "local_cache", "grup": "local", "yuzde": cache_yuzde, "biter": None, "model": "Cache", "detay": f"{cache_yuzde}% hit"},
         {"tur": "local_quality", "grup": "local", "yuzde": kalite_yuzde, "biter": None, "model": "Quality", "detay": f"{gecen}/{len(oturumlar)} pass"},
-    ]
+    ])
+    return sonuc
 
 
 class Arsiv:
@@ -822,9 +827,17 @@ class Istek(BaseHTTPRequestHandler):
         if self.path in ("/cevap", "/reply"):
             try:
                 d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 16 << 10)))
-                tamam = KOPRU.cevap_ekle(d["id"], d["metin"])
+                oid, metin = str(d["id"]), str(d["metin"])
             except (ValueError, KeyError, TypeError):
                 return self.send_error(400)
+            if KOPRU.var_mi(oid):
+                tamam = KOPRU.cevap_ekle(oid, metin)
+            else:
+                hedef = next((o for o in OKUYUCU.durum()["oturumlar"] if o.get("id") == oid), None)
+                if hedef and hedef.get("saglayici") == "claude" and hedef.get("yanitlanabilir"):
+                    tamam = claude_cli_cevapla(hedef.get("dokum") or oid, hedef.get("cwd") or "", metin)
+                else:
+                    tamam = KOPRU.cevap_ekle(oid, metin)
             if not tamam:
                 return self.send_error(400)
             return self.ver(b"{}", "application/json")
@@ -864,8 +877,13 @@ class Istek(BaseHTTPRequestHandler):
         if self.yabanci():
             return self.send_error(403)
         yol = self.path.split("?")[0]
-        if yol in ("/durum", "/ekran", "/bolumler", "/notlar", "/not", "/limit", "/cevaplar", "/replies", "/baglam", "/context") and self.yetkisiz():
+        if yol in ("/durum", "/ekran", "/bolumler", "/notlar", "/not", "/limit", "/cevaplar", "/replies", "/baglam", "/context", "/ise_al", "/hire") and self.yetkisiz():
             return self.send_error(403)
+        if yol in ("/ise_al", "/hire"):
+            qs = parse_qs(urlsplit(self.path).query)
+            saglayici = (qs.get("saglayici") or qs.get("provider") or [""])[0]
+            tuket = (qs.get("al") or qs.get("claim") or ["0"])[0] in ("1", "true", "yes")
+            return self.ver(json.dumps({"isler": KOPRU.ise_al_al(saglayici, tuket)}, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol == "/durum":
             return self.ver(json.dumps(ARSIVCI.ayir(OKUYUCU.durum()), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol in ("/cevaplar", "/replies"):
@@ -891,7 +909,7 @@ class Istek(BaseHTTPRequestHandler):
                 return self.send_error(404)
         if yol == "/bolumler":
             a = json_oku(BOLUMLER)
-            return self.ver(json.dumps({"ayar": a if ayar_uygun(a) else None, "klasorler": KLASORLER.ver(OKUYUCU.durum()["oturumlar"])}, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
+            return self.ver(json.dumps({"ayar": a if ayar_uygun(a) else None, "klasorler": KLASORLER.ver(OKUYUCU.durum()["oturumlar"]), "saglayicilar": KOPRU.saglayici_durumu()}, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol == "/notlar":
             return self.ver(json.dumps(NOTLAR.ver(), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol == "/limit":

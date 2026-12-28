@@ -1,5 +1,8 @@
+import ast
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -15,6 +18,35 @@ import sunucu
 
 
 class SistemTesti(unittest.TestCase):
+    def test_paket_betikleri_tum_modulleri_icermeli(self):
+        kok = os.path.dirname(os.path.abspath(__file__))
+        kuyruk = ["sunucu"]
+        gorulen = set()
+        while kuyruk:
+            ad = kuyruk.pop()
+            if ad in gorulen:
+                continue
+            yol = os.path.join(kok, ad + ".py")
+            if not os.path.isfile(yol):
+                continue
+            gorulen.add(ad)
+            with open(yol, "r", encoding="utf-8") as f:
+                agac = ast.parse(f.read(), filename=yol)
+            for dugum in ast.walk(agac):
+                if isinstance(dugum, ast.Import):
+                    for a in dugum.names:
+                        kuyruk.append(a.name.split(".")[0])
+                elif isinstance(dugum, ast.ImportFrom) and dugum.module:
+                    kuyruk.append(dugum.module.split(".")[0])
+        yerel_dosyalar = [ad + ".py" for ad in sorted(gorulen)]
+        for betik in (os.path.join(kok, "uygulama", "yap.sh"), os.path.join(kok, "windows", "build.ps1")):
+            with open(betik, "r", encoding="utf-8") as f:
+                icerik = f.read()
+            for dosya in yerel_dosyalar:
+                self.assertIn(dosya, icerik, f"{dosya} missing from {betik}")
+            self.assertIn("sindicate_mcp.py", icerik, f"sindicate_mcp.py missing from {betik}")
+            self.assertIn("hooks", icerik, f"hooks missing from {betik}")
+
     def test_yol_yardimcilari(self):
         self.assertEqual(sistem.yol_sonu(r"D:\proj\sindicate\\"), "sindicate")
         self.assertEqual(sistem.yol_sonu("/Users/a/demo/"), "demo")
@@ -45,33 +77,105 @@ class IslemAracTesti(unittest.TestCase):
         self.assertEqual(plan, [{"ad": "Build", "hal": "completed"}, {"ad": "Test", "hal": "in_progress"}])
 
 
+class BaslatmaTesti(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        eski = sistem.codex_yolu
+        self.addCleanup(setattr, sistem, "codex_yolu", eski)
+        self.gelen = os.path.join(self.tmp.name, "gelen.json")
+
+    def sahte(self, govde):
+        py = os.path.join(self.tmp.name, "sahte.py")
+        with open(py, "w", encoding="utf-8") as f:
+            f.write(govde)
+        yol = os.path.join(self.tmp.name, "codex.cmd" if os.name == "nt" else "codex")
+        with open(yol, "w", encoding="utf-8") as f:
+            f.write(f'@echo off\r\n"{sys.executable}" "{py}" %*\r\n' if os.name == "nt" else f'#!/bin/sh\nexec "{sys.executable}" "{py}" "$@"\n')
+        os.chmod(yol, 0o755)
+        sistem.codex_yolu = lambda: yol
+        return kopru.Kopru(alim_yolu=os.path.join(self.tmp.name, "alimlar.json"))
+
+    def test_metin_komuta_karismadan_ulasir(self):
+        k = self.sahte(f"import json, sys\njson.dump([sys.argv[1:], sys.stdin.buffer.read().decode('utf-8')], open({self.gelen!r}, 'w'))\n")
+        metin = '--the 5" screen & echo x > kacti.txt\nikinci satır %PATH% $HOME'
+        self.assertEqual(k.ise_al_ekle("codex", self.tmp.name, metin)["durum"], "baslatildi")
+        with open(self.gelen) as f:
+            self.assertEqual(json.load(f), [["exec", "-"], metin])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "kacti.txt")))
+
+    def test_baslamayan_is_hatayi_soyler(self):
+        k = self.sahte("import sys\nsys.exit('Not inside a trusted directory')\n")
+        r = k.ise_al_ekle("codex", self.tmp.name, "fix")
+        self.assertEqual((r["durum"], r["neden"]), ("hata", "Not inside a trusted directory"))
+        self.assertEqual(k.ise_al_ekle("codex", os.path.join(self.tmp.name, "yok"), "fix")["neden"], "Folder not found.")
+        self.assertEqual(k.ise_al_listele(), [])
+
+
+class KurulumTesti(unittest.TestCase):
+    KOK = os.path.dirname(os.path.abspath(__file__))
+
+    @unittest.skipIf(os.name == "nt", "POSIX script")
+    def test_okunamayan_ayar_silinmez(self):
+        with tempfile.TemporaryDirectory() as k:
+            yol = os.path.join(k, "mcp_config.json")
+
+            def kur(icerik):
+                with open(yol, "w", encoding="utf-8") as f:
+                    f.write(icerik)
+                r = subprocess.run(["sh", os.path.join(self.KOK, "hooks", "setup_agents.sh"), "--apply-antigravity"], capture_output=True, env={**os.environ, "ANTIGRAVITY_HOME": k})
+                with open(yol, encoding="utf-8") as f:
+                    return r.returncode, f.read()
+
+            for bozuk in ('{ // not\n "mcpServers": {"a": {}}}', "[1]", '{"mcpServers": []}'):
+                self.assertEqual(kur(bozuk), (1, bozuk))
+            kod, metin = kur('{"mcpServers": {"a": {}}}')
+            self.assertEqual((kod, sorted(json.loads(metin)["mcpServers"])), (0, ["a", "sindicate"]))
+
+    def test_mcp_klasorune_onbellek_yazmaz(self):
+        with tempfile.TemporaryDirectory() as k:
+            for ad in ("sindicate_mcp.py", "kalite.py", "sistem.py"):
+                with open(os.path.join(self.KOK, ad), encoding="utf-8") as f, open(os.path.join(k, ad), "w", encoding="utf-8") as h:
+                    h.write(f.read())
+            env = {a: b for a, b in os.environ.items() if a not in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
+            subprocess.run([sys.executable, os.path.join(k, "sindicate_mcp.py")], input=b"", env=env, check=True)
+            self.assertEqual(sorted(os.listdir(k)), ["kalite.py", "sindicate_mcp.py", "sistem.py"])
+
+
 class KopruTesti(unittest.TestCase):
     def test_olay_ttl_ve_cevap_kuyrugu(self):
-        k = kopru.Kopru(ttl=1)
-        ok, sid = k.olay_al({"id": "agy_1", "provider": "antigravity", "title": "Fix bug", "cwd": r"D:\proj\demo", "status": "bekliyor", "summary": "Which option?"})
-        self.assertTrue(ok)
-        self.assertEqual(sid, "agy_1")
-        oturumlar = k.oturumlar()
-        self.assertEqual(len(oturumlar), 1)
-        self.assertEqual(oturumlar[0]["saglayici"], "antigravity")
-        self.assertTrue(oturumlar[0]["yanitlanabilir"])
+        with tempfile.TemporaryDirectory() as tmp:
+            alim_yol = os.path.join(tmp, "alimlar.json")
+            k = kopru.Kopru(ttl=1, alim_yolu=alim_yol)
+            ok, sid = k.olay_al({"id": "agy_1", "provider": "antigravity", "title": "Fix bug", "cwd": r"D:\proj\demo", "status": "bekliyor", "summary": "Which option?"})
+            self.assertTrue(ok)
+            self.assertEqual(sid, "agy_1")
+            oturumlar = k.oturumlar()
+            self.assertEqual(len(oturumlar), 1)
+            self.assertEqual(oturumlar[0]["saglayici"], "antigravity")
+            self.assertTrue(oturumlar[0]["yanitlanabilir"])
 
-        self.assertTrue(k.cevap_ekle("agy_1", "Go with A"))
-        bekleyen = k.oturumlar()[0]
-        self.assertEqual((bekleyen["gelen"], bekleyen["kuyruk"]["acik"]), ([], True))
-        cevaplar = k.cevaplari_al("agy_1")
-        alinan = k.oturumlar()[0]
-        self.assertEqual((len(alinan["gelen"]), alinan["kuyruk"]["acik"]), (1, False))
-        self.assertEqual(len(cevaplar), 1)
-        self.assertEqual(cevaplar[0]["metin"], "Go with A")
-        self.assertEqual(k.cevaplari_al("agy_1"), [])
+            self.assertTrue(k.cevap_ekle("agy_1", "Go with A"))
+            bekleyen = k.oturumlar()[0]
+            self.assertEqual((bekleyen["gelen"], bekleyen["kuyruk"]["acik"]), ([], True))
+            cevaplar = k.cevaplari_al("agy_1")
+            alinan = k.oturumlar()[0]
+            self.assertEqual((len(alinan["gelen"]), alinan["kuyruk"]["acik"]), (1, False))
+            self.assertEqual(len(cevaplar), 1)
+            self.assertEqual(cevaplar[0]["metin"], "Go with A")
+            self.assertEqual(k.cevaplari_al("agy_1"), [])
 
-        alim = k.ise_al_ekle("codex", r"D:\proj\demo", "Write tests")
-        self.assertIsNotNone(alim)
-        self.assertEqual(len(k.ise_al_listele()), 1)
+            alim = k.ise_al_ekle("codex", tmp, "Write tests", baslat=False)
+            self.assertEqual(alim["durum"], "kuyruk")
+            k2 = kopru.Kopru(ttl=1, alim_yolu=alim_yol)
+            self.assertEqual(len(k2.ise_al_listele()), 1)
+            self.assertEqual(len(k2.ise_al_al("codex", tuket=True)), 1)
+            self.assertEqual(kopru.Kopru(ttl=1, alim_yolu=alim_yol).ise_al_listele(), [])
+            self.assertIn("antigravity", k.saglayici_durumu()["mcp_bagli"])
+            self.assertFalse(kopru.claude_cli_cevapla("bad id!", tmp, "hi"))
 
-        # TTL expiry
-        self.assertEqual(k.oturumlar(time.time() + 10), [])
+            # TTL expiry
+            self.assertEqual(k.oturumlar(time.time() + 10), [])
 
 
 class PullAdaptersTesti(unittest.TestCase):
@@ -83,7 +187,7 @@ class PullAdaptersTesti(unittest.TestCase):
                 {"type": "event_msg", "timestamp": "2026-12-28T10:00:01Z", "payload": {"type": "user_message", "message": "Add login"}},
                 {"type": "response_item", "timestamp": "2026-12-28T10:00:02Z", "payload": {"type": "function_call", "call_id": "c1", "name": "apply_patch", "arguments": json.dumps({"patch": "*** Update File: auth.py\n"})}},
                 {"type": "response_item", "timestamp": "2026-12-28T10:00:03Z", "payload": {"type": "function_call_output", "call_id": "c1", "output": "ok"}},
-                {"type": "event_msg", "timestamp": "2026-12-28T10:00:04Z", "payload": {"type": "token_count", "info": {"last_token_usage": {"input_tokens": 800, "output_tokens": 200, "cached_input_tokens": 300}}}},
+                {"type": "event_msg", "timestamp": "2026-12-28T10:00:04Z", "payload": {"type": "token_count", "info": {"last_token_usage": {"input_tokens": 800, "output_tokens": 200, "cached_input_tokens": 300}, "model_context_window": 1000}}},
                 {"type": "event_msg", "timestamp": "2026-12-28T10:00:05Z", "payload": {"type": "task_complete"}},
             ]
             with open(yol, "w", encoding="utf-8") as f:
@@ -94,6 +198,7 @@ class PullAdaptersTesti(unittest.TestCase):
             self.assertEqual(res[0]["klasor"], "myproj")
             self.assertEqual((res[0]["token"]["toplam"], res[0]["token"]["girdi"]), (1000, 500))
             self.assertFalse(res[0]["yanitlanabilir"])
+            self.assertEqual(sunucu.yerel_limit_ozeti(res)[0]["yuzde"], 80)
             self.assertEqual(res[0]["kalite"]["dosya_sayisi"], 1)
 
     def test_antigravity_okuyucu(self):
@@ -188,7 +293,7 @@ class KopruKapiTesti(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         eski = (sunucu.KOPRU, sunucu.CODEX, sunucu.ANTIGRAVITY, sunucu.OKUYUCU, sunucu.NOTLAR)
         self.addCleanup(self._geri, eski)
-        sunucu.KOPRU = kopru.Kopru()
+        sunucu.KOPRU = kopru.Kopru(alim_yolu=os.path.join(self.tmp.name, "alimlar.json"))
         sunucu.CODEX = kopru.CodexOkuyucu(self.tmp.name)
         sunucu.ANTIGRAVITY = kopru.AntigravityOkuyucu(self.tmp.name)
         sunucu.NOTLAR = notlar.Notlar(self.tmp.name)
@@ -223,8 +328,17 @@ class KopruKapiTesti(unittest.TestCase):
     def test_yetki_ve_uc_noktalar(self):
         for yol in ("/olay", "/cevap", "/denetle", "/ise_al"):
             self.assertEqual(self.sor(yol, None, {})[0], 403)
-        for yol in ("/cevaplar?id=x", "/baglam?folder=a"):
+        for yol in ("/cevaplar?id=x", "/baglam?folder=a", "/ise_al"):
             self.assertEqual(self.sor(yol, None)[0], 403)
+
+        kod, veri = self.sor("/ise_al", sunucu.ANAHTAR, {"saglayici": "antigravity", "klasor": self.tmp.name, "metin": "Audit repo"})
+        self.assertEqual((kod, veri["durum"]), (200, "kuyruk"))
+        kod, veri = self.sor("/ise_al?saglayici=antigravity", sunucu.ANAHTAR)
+        self.assertEqual((kod, len(veri["isler"])), (200, 1))
+        kod, veri = self.sor("/ise_al?saglayici=antigravity&al=1", sunucu.ANAHTAR)
+        self.assertEqual((kod, len(veri["isler"])), (200, 1))
+        kod, veri = self.sor("/ise_al?saglayici=antigravity", sunucu.ANAHTAR)
+        self.assertEqual((kod, len(veri["isler"])), (200, 0))
 
         kod, veri = self.sor("/olay", sunucu.ANAHTAR, {"id": "codex_9", "provider": "codex", "cwd": self.tmp.name, "status": "bekliyor", "summary": "Approve?"})
         self.assertEqual((kod, veri["id"]), (200, "codex_9"))
