@@ -306,14 +306,17 @@ function sekmeYaz(o) {
   return bolum("Its monitor", el("div", "monitor" + (s.suruyor ? " surer" : ""), el("div", "kasa", cam, alt), el("div", "ayak"), etiket));
 }
 
-const denetimler = new Map(), denetlenen = new Set();
+const denetimlerOku = () => { try { const v = JSON.parse(localStorage.getItem("denetimler") || "[]"); return new Map(Array.isArray(v) ? v : []); } catch { return new Map(); } };
+const denetimlerKaydet = () => { try { localStorage.setItem("denetimler", JSON.stringify([...denetimler.entries()].slice(-30))); } catch {} };
+const denetimler = denetimlerOku(), denetlenen = new Set(), diffAcik = new Set();
 async function denetleCalistir(o, onay = []) {
   if (!o?.cwd || denetlenen.has(o.id)) return;
   denetlenen.add(o.id); panelAd = ""; panelYaz();
   const c = await iste("/denetle", { cwd: o.cwd, onay });
   denetlenen.delete(o.id);
   const v = c?.ok ? await c.json().catch(() => null) : null;
-  denetimler.set(o.id, v || { hal: "fail", dosyalar: [], satir_eklenen: 0, satir_silinen: 0, bulgular: ["Quality gate request failed."], kontroller: [] });
+  denetimler.set(o.id, v || { hal: "fail", dosyalar: [], degisiklikler: [], diff_ozet: "", satir_eklenen: 0, satir_silinen: 0, bulgular: ["Quality gate request failed."], kontroller: [] });
+  denetimlerKaydet();
   ses.efekt(v?.hal === "pass" ? "tamam" : "kapat");
   panelAd = ""; panelYaz();
 }
@@ -341,6 +344,21 @@ function kaliteYaz(o) {
     box.append(ust);
     for (const b of (rapor.bulgular || []).slice(0, 4)) box.append(el("p", `uyari${rapor.hal === "fail" ? " fail" : ""}`, `• ${b}`));
     for (const chk of (rapor.kontroller || []).slice(0, 4)) box.append(el("p", chk.gecti ? "token" : "uyari fail", `${chk.gecti ? "✓" : "×"} ${chk.komut} (${chk.kod})`));
+    if (rapor.degisiklikler?.length) {
+      const st = rapor.degisiklikler.filter((d) => d.durum === "staged").length;
+      const un = rapor.degisiklikler.filter((d) => d.durum === "unstaged").length;
+      const tr = rapor.degisiklikler.filter((d) => d.durum === "untracked").length;
+      const parca = [st && `${st} staged`, un && `${un} unstaged`, tr && `${tr} untracked`].filter(Boolean).join(" · ");
+      if (parca) box.append(el("p", "token", parca));
+    }
+    if (rapor.diff_ozet) {
+      const acikMi = diffAcik.has(o.id);
+      const diffBtn = el("button", "denetle-btn", acikMi ? "Hide diff" : "Show diff");
+      diffBtn.type = "button";
+      diffBtn.onclick = () => { if (acikMi) diffAcik.delete(o.id); else diffAcik.add(o.id); panelAd = ""; panelYaz(); };
+      box.append(diffBtn);
+      if (acikMi) box.append(el("pre", "diff", rapor.diff_ozet));
+    }
     if (rapor.onay_bekleyen?.length) {
       const calistir = el("button", "denetle-btn", "Run these commands");
       calistir.type = "button"; calistir.disabled = suruyor; calistir.onclick = () => denetleCalistir(o, rapor.onay_bekleyen);
@@ -361,7 +379,7 @@ function panelYaz() {
   $("#gordum").hidden = !(sahne.isciler.get(secili)?.sira >= 0);
   const [sad] = saglayiciEtiketi(o.saglayici);
   panel.querySelector(".d").textContent = `${sad} · ${SOZ[o.durum]} · ${sure(Date.now() - o.beri)}`;
-  const ad = JSON.stringify([F, o.id, o.ad, o.durum, o.ekran, o.simdi, o.arka, o.adimlar, o.plan, o.istek, o.oncesi, o.sonuc, o.saglayici, o.kalite, o.token, o.cakisma, o.cwd, denetlenen.has(o.id), denetimler.get(o.id), sekmeVar(o.sekme) && o.sekme]), ayni = panelAd.startsWith(o.id);
+  const ad = JSON.stringify([F, o.id, o.ad, o.durum, o.ekran, o.simdi, o.arka, o.adimlar, o.plan, o.istek, o.oncesi, o.sonuc, o.saglayici, o.kalite, o.token, o.cakisma, o.cwd, denetlenen.has(o.id), denetimler.get(o.id), diffAcik.has(o.id), sekmeVar(o.sekme) && o.sekme]), ayni = panelAd.startsWith(o.id);
   if (panelAd === o.id + ad) return;
   panelAd = o.id + ad;
   panel.style.setProperty("--r", RENK[o.durum]);
@@ -734,7 +752,7 @@ const tur = turKur({
       { ad: "Your crew", metin: kim ? "Every person here is one of your Claude Code sessions. Busy ones type at their desks.\n\nClick someone to see what they are doing. Drag them to move them to another department." : "Every person here is one of your Claude Code sessions.\n\nThe desks are empty now. Start a session in the Code tab of the Claude app and someone sits down.", yer: () => { const b = sahne.isciler.get(kim)?.bas; return b ? kati([b[0] - 13, b[1] - 6, 26, 40]) : null; } },
       { ad: "Who is doing what", metin: "These count who is working, running in the background, waiting for you or done.\n\nPoint at one to light up those people.", yer: ogeYeri("#sayac") },
       { ad: "The line", metin: "When someone finishes or has a question, they walk down to the street and their message opens here.\n\nRead it, write back if you want, then press OK to call the next one.", yer: ogeYeri("#kart") },
-      { ad: "Hire", metin: "Start a new session without leaving the city. Pick a department and a folder, then write the task.\n\nThe first time, your Mac asks you to allow Sindicate under Accessibility. It needs that to type into Claude for you.", yer: ogeYeri("#ise") },
+      { ad: "Hire", metin: kopru ? "Start a new session without leaving the city. Pick a department and a folder, then write the task.\n\nThe first time, your Mac asks you to allow Sindicate under Accessibility. It needs that to type into Claude for you." : "Start a new session without leaving the city. Pick a department, choose or paste a folder path, and write the task.", yer: ogeYeri("#ise") },
       { ad: "Server room", metin: "If you use Obsidian, your notes spin here.\n\nClick the room to open a map of them.", yer: () => kati(sahne.oda.kutu) },
       { ad: "Usage limits", metin: "These tanks show how much of your Claude plan is used. They turn yellow, then red as you get close.\n\nClick them to connect and to see when each limit resets.", yer: () => kati(sahne.santral.kutu) },
       ...(tv.varMi ? [{ ad: "Monitor", metin: "Watch a video while they work. It pauses by itself when a session needs you.", yer: ogeYeri("#monitor") }] : []),

@@ -112,25 +112,32 @@ Sindicate now supports **Claude Code**, **OpenAI Codex** (`~/.codex/sessions`), 
 To print (or apply) MCP config snippets for Codex and Antigravity:
 
 ```powershell
+# Windows
 powershell -ExecutionPolicy Bypass -File windows\setup_agents.ps1
 ```
 
-Pass `-ApplyCodex` or `-ApplyAntigravity` to write directly to your user config files.
+```bash
+# macOS / Linux (works with cloned repo or installed Sindicate.app)
+./hooks/setup_agents.sh
+```
+
+Pass `-ApplyCodex` / `--apply-codex` or `-ApplyAntigravity` / `--apply-antigravity` to write directly to your user config files.
 
 ### MCP tools (`sindicate_mcp.py`)
 - `sindicate_report_status` — push live status, active tool, edited files, tokens, and quality verdict.
 - `sindicate_ask_user` — post a question to the Sindicate queue and optionally wait for a reply.
-- `sindicate_get_replies` — drain replies sent by the user from Sindicate. You can answer only sessions that connect through this server; Codex and Antigravity sessions found on disk are shown but cannot be answered.
+- `sindicate_get_replies` — drain replies sent by the user from Sindicate. You can answer only sessions that connect through this server (or Claude CLI sessions on Windows/Linux); passive Codex and Antigravity sessions found on disk are shown but cannot be answered.
+- `sindicate_get_hires` — list or claim queued Hire tasks persisted in `alimlar.json`.
 - `sindicate_check_collisions` — detect other active sessions editing the same workspace or files.
 - `sindicate_quality_gate` — run secret scanning, conflict-marker/debug checks, blast-radius checks, and an optional test/lint command (works even if the server is offline). Commands from `.sindicate.json` are not run, they are listed under `onay_bekleyen`.
 - `sindicate_context_pack` — fetch a compact token-saving briefing from active sessions, recent work, and matching Obsidian notes.
 
 ## Token tracking, collision detection & quality gates
 
-- **Token & cache efficiency:** tracks input, output, cache-read, and cache-write tokens from Claude, Codex, and Antigravity transcripts and warns on a low cache hit rate. When Claude is not installed or the account has no plan limits, the `LIMITS` street tanks show local numbers (`Cache`, `Quality`).
+- **Token & cache efficiency:** deduplicates streaming message chunks by `message.id` (keeping max usage per field), warns on low cache hit rate or context window nearing 180k tokens. When Claude is not installed or the account has no plan limits, the `LIMITS` street tanks show local numbers (`Context`, `Cache`, `Quality`).
 - **File-collision warnings:** alerts when two active sessions (across Claude, Codex, or Antigravity) edit the same files or workspace concurrently.
-- **Quality gate badges & live Run gate:** highlights `PASS` / `WARN` / `FAIL` for possible secrets, failed or missing tests after edits, retry loops, repeated file reads, and large blast radius. Click **Run gate** inside any session panel to inspect the live git diff. If the project has its own checks, Sindicate first shows the commands and runs them only after you press **Run these commands**.
-- **Hire in any folder:** pick a folder or paste a folder path in the **Hire** panel. Hiring starts Claude Code sessions only.
+- **Quality gate badges & live Run gate:** highlights `PASS` / `WARN` / `FAIL` for possible secrets, failed or missing tests after code edits (ignoring doc-only edits and resting sessions), retry loops, repeated file reads, and large blast radius. Click **Run gate** inside any session panel to inspect staged/unstaged/untracked changes and preview a masked diff (**Show diff**). Results persist across reloads. If the project has its own checks, Sindicate first shows the commands and runs them only after you press **Run these commands**.
+- **Hire in any folder:** pick a folder or paste a folder path in the **Hire** panel. Shows additional agents only when runnable (`codex` CLI or a connected MCP agent), persisting queued MCP tasks in `alimlar.json` and launching `codex exec` / `claude -p` directly when available.
 - **Git & symbol-aware context packs:** `GET /baglam` / `sindicate_context_pack` combines active sessions, recent work, `git status`/`git log`, changed file symbol outlines, and matching Obsidian notes within a compact token budget.
 
 ### Per-repo quality policy (`.sindicate.json`)

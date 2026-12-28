@@ -24,6 +24,14 @@ GIZLI_DESENLER = (
 _CATISMA_ISARET = re.compile(r"^(?:<{7}\s|={7}$|>{7}\s)")
 _DEBUG_DESEN = re.compile(r"(?:\bbreakpoint\(\)|\bpdb\.set_trace\(\)|\bimport\s+pdb\b|\bdebugger\s*;|\bconsole\.debug\s*\()")
 _MAKS_DIFF = 512 * 1024
+_MAKS_BAGLAM_UYARI = 180_000
+_MAKS_DIFF_OZET_SATIR = 60
+_MAKS_DIFF_OZET_KARAKTER = 4000
+_KOD_UZANTI = {
+    ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
+    ".swift", ".go", ".rs", ".java", ".kt", ".c", ".cpp",
+    ".h", ".cs", ".rb", ".php", ".sh", ".ps1", ".sql",
+}
 
 
 def _maskele(deger):
@@ -51,7 +59,28 @@ def gizli_tara(metin):
 
 
 def bos_token():
-    return {"girdi": 0, "cikti": 0, "onbellek": 0, "onbellek_yaz": 0}
+    return {"girdi": 0, "cikti": 0, "onbellek": 0, "onbellek_yaz": 0, "son_baglam": 0}
+
+
+def _kullanim_demeti(kullanim):
+    def _sayi(deger):
+        return int(deger) if isinstance(deger, (int, float)) and not isinstance(deger, bool) and deger > 0 else 0
+
+    girdi = _sayi(kullanim.get("input_tokens"))
+    cikti = _sayi(kullanim.get("output_tokens"))
+    onbellek = kullanim.get("cache_read_input_tokens")
+    if onbellek is None:
+        onbellek = kullanim.get("cached_input_tokens")
+    if onbellek is None:
+        onbellek = kullanim.get("cache_read_tokens")
+    onbellek = _sayi(onbellek)
+    onbellek_yaz = _sayi(kullanim.get("cache_creation_input_tokens"))
+    return (girdi, cikti, onbellek, onbellek_yaz)
+
+
+def _token_uygula(toplam, demet, isaret=1):
+    for ad, deger in zip(("girdi", "cikti", "onbellek", "onbellek_yaz"), demet):
+        toplam[ad] = max(0, int(toplam.get(ad, 0)) + isaret * deger)
 
 
 def token_ekle(toplam, kullanim):
@@ -59,17 +88,34 @@ def token_ekle(toplam, kullanim):
         return toplam
     if toplam is None:
         toplam = bos_token()
-    girdi = kullanim.get("input_tokens")
-    cikti = kullanim.get("output_tokens")
-    onbellek = kullanim.get("cache_read_input_tokens")
-    if onbellek is None:
-        onbellek = kullanim.get("cached_input_tokens")
-    if onbellek is None:
-        onbellek = kullanim.get("cache_read_tokens")
-    onbellek_yaz = kullanim.get("cache_creation_input_tokens")
-    for ad, deger in (("girdi", girdi), ("cikti", cikti), ("onbellek", onbellek), ("onbellek_yaz", onbellek_yaz)):
-        if isinstance(deger, (int, float)) and not isinstance(deger, bool) and deger > 0:
-            toplam[ad] = int(toplam.get(ad, 0) + deger)
+    demet = _kullanim_demeti(kullanim)
+    _token_uygula(toplam, demet, 1)
+    baglam = demet[0] + demet[2] + demet[3]
+    if baglam > 0:
+        toplam["son_baglam"] = baglam
+    return toplam
+
+
+def token_mesaj_ekle(toplam, gorulen, mesaj_id, kullanim):
+    if not isinstance(kullanim, dict):
+        return toplam
+    if toplam is None:
+        toplam = bos_token()
+    yeni = _kullanim_demeti(kullanim)
+    if mesaj_id and isinstance(gorulen, dict) and mesaj_id in gorulen:
+        eski = gorulen[mesaj_id]
+        _token_uygula(toplam, eski, -1)
+        guncel = tuple(max(a, b) for a, b in zip(eski, yeni))
+        _token_uygula(toplam, guncel, 1)
+        gorulen[mesaj_id] = guncel
+        baglam = guncel[0] + guncel[2] + guncel[3]
+    else:
+        _token_uygula(toplam, yeni, 1)
+        if mesaj_id and isinstance(gorulen, dict):
+            gorulen[mesaj_id] = yeni
+        baglam = yeni[0] + yeni[2] + yeni[3]
+    if baglam > 0:
+        toplam["son_baglam"] = baglam
     return toplam
 
 
@@ -80,17 +126,21 @@ def token_ozet(toplam):
     cikti = int(toplam.get("cikti") or 0)
     onbellek = int(toplam.get("onbellek") or 0)
     onbellek_yaz = int(toplam.get("onbellek_yaz") or 0)
+    son_baglam = int(toplam.get("son_baglam") or 0)
     tum_girdi = girdi + onbellek + onbellek_yaz
     genel = tum_girdi + cikti
     verim = int(round((onbellek / tum_girdi) * 100)) if tum_girdi > 0 else 0
     uyari = ""
-    if tum_girdi > 40_000 and verim < 25:
+    if son_baglam >= _MAKS_BAGLAM_UYARI:
+        uyari = f"Context window near limit ({son_baglam // 1000}k tokens); consider compacting."
+    elif tum_girdi > 40_000 and verim < 25:
         uyari = f"Low cache hit rate ({verim}%); context may be churning."
     return {
         "girdi": girdi,
         "cikti": cikti,
         "onbellek": onbellek,
         "onbellek_yaz": onbellek_yaz,
+        "son_baglam": son_baglam,
         "toplam": genel,
         "verim": verim,
         "uyari": uyari,
@@ -110,8 +160,13 @@ def kalite_degerlendir(analiz, durum="bosta"):
     token = token_ozet(a.get("token"))
 
     duzenlendi = bool(dosyalar) or son_duzenleme > 0
-    test_gecti = None if not duzenlendi else (son_test >= son_duzenleme > 0 and not test_basarisiz)
-    derleme_gecti = None if not duzenlendi else (son_derleme >= son_duzenleme > 0)
+    kod_duzenlendi = (
+        any(os.path.splitext(d)[1].lower() in _KOD_UZANTI for d in dosyalar)
+        if dosyalar
+        else (son_duzenleme > 0)
+    )
+    test_gecti = None if not kod_duzenlendi else (son_test >= son_duzenleme > 0 and not test_basarisiz)
+    derleme_gecti = None if not kod_duzenlendi else (son_derleme >= son_duzenleme > 0)
 
     uyarilar = []
     oneriler = []
@@ -122,11 +177,11 @@ def kalite_degerlendir(analiz, durum="bosta"):
         uyarilar.append(f"{len(gizli)} possible secret(s) detected")
         oneriler.append("Remove hardcoded credentials and rotate exposed keys.")
 
-    if test_basarisiz and duzenlendi:
+    if test_basarisiz and kod_duzenlendi:
         hal = "fail"
         uyarilar.append("Latest test run failed after edits")
         oneriler.append("Fix failing tests before accepting.")
-    elif duzenlendi and test_gecti is False and durum in ("bitti", "bekliyor", "bosta"):
+    elif kod_duzenlendi and test_gecti is False and durum in ("bitti", "bekliyor"):
         if hal == "pass":
             hal = "warn"
         uyarilar.append("Code edited without tests run after last edit")
@@ -295,12 +350,22 @@ def _sembol_ozeti(cwd, dosyalar):
     return sonuc
 
 
+def _diff_maskele(metin):
+    from islem import maske
+    sonuc = maske(metin)
+    for _, desen in GIZLI_DESENLER:
+        sonuc = desen.sub(lambda m: _maskele(m.group(1) if m.groups() else m.group(0)), sonuc)
+    return sonuc
+
+
 def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60, onay=()):
     if not cwd or not os.path.isdir(cwd):
         return {
             "hal": "fail",
             "cwd": str(cwd or ""),
             "dosyalar": [],
+            "degisiklikler": [],
+            "diff_ozet": "",
             "satir_eklenen": 0,
             "satir_silinen": 0,
             "gizli": [],
@@ -314,6 +379,8 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60, onay=()):
     politika_var = os.path.isfile(os.path.join(cwd, ".sindicate.json"))
     politika = politika_oku(cwd)
     dosyalar = []
+    degisiklikler = []
+    diff_ozet = ""
     eklenen = 0
     silinen = 0
     gizli = []
@@ -322,9 +389,19 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60, onay=()):
 
     rc, status_out = _git(cwd, "status", "--porcelain")
     if rc == 0:
+        durum_harita = {}
         for satir in status_out.splitlines():
             if len(satir) >= 4:
-                dosyalar.append(satir[3:].strip().replace("\\", "/"))
+                kod_xy = satir[:2]
+                yol = satir[3:].strip().replace("\\", "/")
+                dosyalar.append(yol)
+                if kod_xy == "??":
+                    durum_harita[yol] = "untracked"
+                elif kod_xy[0] != " " and kod_xy[1] == " ":
+                    durum_harita[yol] = "staged"
+                else:
+                    durum_harita[yol] = "unstaged"
+        stat_harita = {}
         diff_parcalar = []
         for ek in ((), ("--cached",)):
             r_num, num_out = _git(cwd, "diff", *ek, "--numstat")
@@ -332,14 +409,24 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60, onay=()):
                 for satir in num_out.splitlines():
                     p = satir.split("\t")
                     if len(p) >= 2:
-                        if p[0].isdigit():
-                            eklenen += int(p[0])
-                        if p[1].isdigit():
-                            silinen += int(p[1])
+                        ek_n = int(p[0]) if p[0].isdigit() else 0
+                        sil_n = int(p[1]) if p[1].isdigit() else 0
+                        eklenen += ek_n
+                        silinen += sil_n
+                        if len(p) >= 3:
+                            y = p[2].strip().replace("\\", "/")
+                            onceki = stat_harita.get(y, [0, 0])
+                            stat_harita[y] = [onceki[0] + ek_n, onceki[1] + sil_n]
             r_d, d_out = _git(cwd, "diff", *ek, "--unified=0")
             if r_d == 0 and d_out:
                 diff_parcalar.append(d_out[:_MAKS_DIFF])
+        for yol in dosyalar[:30]:
+            ek_n, sil_n = stat_harita.get(yol, [0, 0])
+            degisiklikler.append({"yol": yol, "durum": durum_harita.get(yol, "unstaged"), "eklenen": ek_n, "silinen": sil_n})
         birlesik_diff = "\n".join(diff_parcalar)[:_MAKS_DIFF]
+        if birlesik_diff:
+            ozet_satirlar = birlesik_diff.splitlines()[:_MAKS_DIFF_OZET_SATIR]
+            diff_ozet = _diff_maskele("\n".join(ozet_satirlar))[:_MAKS_DIFF_OZET_KARAKTER]
         eklenen_satirlar = [s[1:] for s in birlesik_diff.splitlines() if s.startswith("+") and not s.startswith("+++")]
         eklenen_metin = "\n".join(eklenen_satirlar)
         gizli = gizli_tara(eklenen_metin)
@@ -418,6 +505,8 @@ def calisma_alani_denetle(cwd, komut=None, zaman_asimi=60, onay=()):
         "hal": hal,
         "cwd": cwd,
         "dosyalar": dosyalar[:50],
+        "degisiklikler": degisiklikler,
+        "diff_ozet": diff_ozet,
         "satir_eklenen": eklenen,
         "satir_silinen": silinen,
         "gizli": gizli,

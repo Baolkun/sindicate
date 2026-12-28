@@ -39,8 +39,21 @@ class TokenTesti(unittest.TestCase):
         self.assertEqual(ozet["uyari"], "")
 
     def test_uzun_oturum_tek_basina_uyari_degil(self):
-        t = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 90_000, "output_tokens": 500_000, "cache_read_input_tokens": 50_000_000})
+        t = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 90_000, "output_tokens": 500_000, "cache_read_input_tokens": 50_000})
         self.assertEqual(kalite.kalite_degerlendir({"token": t})["hal"], "pass")
+        # Context window nearing 200k limit DOES warn
+        t_ctx = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 10_000, "cache_read_input_tokens": 180_000})
+        self.assertIn("Context window near limit", kalite.token_ozet(t_ctx)["uyari"])
+
+    def test_streaming_mesaj_tekillestirme(self):
+        toplam = kalite.bos_token()
+        gorulen = {}
+        kalite.token_mesaj_ekle(toplam, gorulen, "m1", {"input_tokens": 1000, "output_tokens": 10, "cache_read_input_tokens": 5000})
+        kalite.token_mesaj_ekle(toplam, gorulen, "m2", {"input_tokens": 200, "output_tokens": 20, "cache_read_input_tokens": 5200})
+        kalite.token_mesaj_ekle(toplam, gorulen, "m1", {"input_tokens": 1000, "output_tokens": 90, "cache_read_input_tokens": 5000})
+        self.assertEqual(toplam["girdi"], 1200)
+        self.assertEqual(toplam["cikti"], 110)
+        self.assertEqual(toplam["onbellek"], 10200)
 
     def test_dusuk_onbellek_uyarisi(self):
         t = kalite.token_ekle(kalite.bos_token(), {"input_tokens": 50000, "cache_read_input_tokens": 1000})
@@ -62,6 +75,8 @@ class KaliteDegerlendirmeTesti(unittest.TestCase):
         k = kalite.kalite_degerlendir({"dosyalar": ["a.py"], "son_duzenleme": 100}, durum="bitti")
         self.assertEqual(k["hal"], "warn")
         self.assertFalse(k["test_gecti"])
+        self.assertEqual(kalite.kalite_degerlendir({"dosyalar": ["a.py"], "son_duzenleme": 100}, durum="bosta")["hal"], "pass")
+        self.assertEqual(kalite.kalite_degerlendir({"dosyalar": ["README.md"], "son_duzenleme": 100}, durum="bitti")["hal"], "pass")
 
     def test_gizli_ve_test_hatasi_fail_verir(self):
         k1 = kalite.kalite_degerlendir({"gizli": [{"tur": "aws_key", "ornek": "AKIA…"}]}, durum="calisiyor")
@@ -109,8 +124,11 @@ class CalismaAlaniDenetleTesti(unittest.TestCase):
             self.assertEqual(ok["hal"], "pass")
             self.assertTrue(ok["test"]["gecti"])
             self.assertIn("app.py", ok["dosyalar"])
+            self.assertEqual(ok["degisiklikler"][0]["durum"], "unstaged")
+            self.assertIn("-x = 1", ok["diff_ozet"])
+            self.assertIn("+x = 2", ok["diff_ozet"])
 
-            # Secret + conflict marker -> fail
+            # Secret + conflict marker -> fail and masked in diff_ozet
             fake_aws = "AKIA" + "IOSFODNN7EXAMPLE"
             with open(dosya, "w", encoding="utf-8") as f:
                 f.write(f"KEY = '{fake_aws}'\n<<<<<<< HEAD\nbreakpoint()\n")
@@ -118,6 +136,7 @@ class CalismaAlaniDenetleTesti(unittest.TestCase):
             self.assertEqual(bad["hal"], "fail")
             self.assertFalse(bad["test"]["gecti"])
             self.assertTrue(len(bad["gizli"]) >= 1)
+            self.assertNotIn(fake_aws, bad["diff_ozet"])
 
     def test_politika_ve_hook_ve_sembol_baglam(self):
         with tempfile.TemporaryDirectory() as k:

@@ -2,6 +2,8 @@ import glob
 import json
 import os
 import re
+import shutil
+import subprocess
 import threading
 import time
 from collections import Counter
@@ -53,13 +55,58 @@ def _adim_ekle(adimlar, tur):
     return (adimlar + [{"tur": tur, "adet": 1}])[-40:]
 
 
+_CLAUDE_KIMLIK = re.compile(r"^[A-Za-z0-9_-]{4,128}$")
+
+
+def claude_cli_cevapla(oturum_id, cwd, metin):
+    oturum_id = _guvenli_metin(oturum_id, 128)
+    cwd = _guvenli_metin(cwd, 512)
+    metin = _guvenli_metin(metin, 4000)
+    if not _CLAUDE_KIMLIK.match(oturum_id) or not metin or not cwd or not os.path.isdir(cwd):
+        return False
+    yol = sistem.claude_yolu()
+    if not yol:
+        return False
+    try:
+        subprocess.Popen(
+            sistem.komut_hazirla(yol, "--resume", oturum_id, "-p", metin),
+            cwd=cwd,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            **sistem.subprocess_gizli(),
+        )
+        return True
+    except OSError:
+        return False
+
+
 class Kopru:
-    def __init__(self, ttl=TTL_SANIYE):
+    def __init__(self, ttl=TTL_SANIYE, alim_yolu=None):
         self.ttl = ttl
+        self.alim_yolu = alim_yolu or os.path.join(sistem.uygulama_verisi(), "alimlar.json")
         self.kilit = threading.Lock()
         self._oturumlar = {}
         self._cevaplar = {}
-        self._alimlar = []
+        self._alimlar = self._alim_yukle()
+
+    def _alim_yukle(self):
+        try:
+            with open(self.alim_yolu, "r", encoding="utf-8") as f:
+                veri = json.load(f)
+            return veri if isinstance(veri, list) else []
+        except (OSError, ValueError):
+            return []
+
+    def _alim_kaydet(self):
+        try:
+            os.makedirs(os.path.dirname(self.alim_yolu), exist_ok=True)
+            gecici = self.alim_yolu + ".yeni"
+            with open(gecici, "w", encoding="utf-8") as f:
+                json.dump(self._alimlar, f, ensure_ascii=False)
+            os.replace(gecici, self.alim_yolu)
+        except OSError:
+            pass
 
     def olay_al(self, veri):
         if not isinstance(veri, dict):
@@ -214,21 +261,86 @@ class Kopru:
                 o["kuyruk"] = {"zaman": cevaplar[-1]["zaman"], "acik": False}
             return cevaplar
 
-    def ise_al_ekle(self, saglayici, klasor, metin):
+    def ise_al_ekle(self, saglayici, klasor, metin, baslat=True):
         saglayici = _guvenli_metin(saglayici or "external", 32).lower()
         klasor = _guvenli_metin(klasor, 512)
         metin = _guvenli_metin(metin, 4000)
         if not klasor or not metin:
             return None
-        kayit = {"id": f"hire_{int(time.time() * 1000)}", "saglayici": saglayici, "klasor": klasor, "metin": metin, "zaman": time.time() * 1000}
+        kayit = {
+            "id": f"hire_{int(time.time() * 1000)}",
+            "saglayici": saglayici,
+            "klasor": klasor,
+            "metin": metin,
+            "zaman": time.time() * 1000,
+            "durum": "kuyruk",
+        }
+        if baslat and os.path.isdir(klasor):
+            if saglayici == "claude":
+                yol = sistem.claude_yolu()
+                if yol:
+                    try:
+                        p = subprocess.Popen(
+                            sistem.komut_hazirla(yol, "-p", metin),
+                            cwd=klasor,
+                            stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            **sistem.subprocess_gizli(),
+                        )
+                        kayit["durum"] = "baslatildi"
+                        kayit["pid"] = p.pid
+                        return kayit
+                    except OSError:
+                        pass
+            elif saglayici == "codex":
+                codex_bin = shutil.which("codex")
+                if codex_bin:
+                    try:
+                        p = subprocess.Popen(
+                            sistem.komut_hazirla(codex_bin, "exec", metin),
+                            cwd=klasor,
+                            stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            **sistem.subprocess_gizli(),
+                        )
+                        kayit["durum"] = "baslatildi"
+                        kayit["pid"] = p.pid
+                        return kayit
+                    except OSError:
+                        pass
         with self.kilit:
             self._alimlar.append(kayit)
             self._alimlar = self._alimlar[-50:]
+            self._alim_kaydet()
         return kayit
 
-    def ise_al_listele(self):
+    def ise_al_al(self, saglayici=None, tuket=False):
+        hedef = _guvenli_metin(saglayici or "", 32).lower()
         with self.kilit:
-            return list(self._alimlar)
+            secilen = [dict(a) for a in self._alimlar if not hedef or a.get("saglayici") == hedef]
+            if tuket and secilen:
+                kimler = {a["id"] for a in secilen}
+                self._alimlar = [a for a in self._alimlar if a.get("id") not in kimler]
+                self._alim_kaydet()
+            return secilen
+
+    def ise_al_listele(self):
+        return self.ise_al_al(tuket=False)
+
+    def saglayici_durumu(self):
+        with self.kilit:
+            mcp_bagli = sorted({str(v.get("saglayici")) for v in self._oturumlar.values() if v.get("saglayici")})
+        return {
+            "claude_cli": bool(sistem.claude_yolu()),
+            "codex_cli": bool(shutil.which("codex")),
+            "mcp_bagli": mcp_bagli,
+        }
+
+    def var_mi(self, kimlik):
+        with self.kilit:
+            return kimlik in self._oturumlar
 
     def oturumlar(self, simdi_s=None):
         simdi_s = time.time() if simdi_s is None else simdi_s
