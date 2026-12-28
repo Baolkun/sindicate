@@ -62,7 +62,7 @@ export function alimKur(dis) {
     const m = metin.value.trim(), yol = klasor.value;
     if (!m || !yol || suruyor) return;
     suruyor = true; dugmeler(); hata.textContent = "";
-    const is = { bolum: secili, klasor: yol.split("/").pop(), damga: dis.damga(m), zaman: Date.now() };
+    const is = { bolum: secili, klasor: yol.split(/[\\/]/).pop(), damga: dis.damga(m), zaman: Date.now() };
     let s = "gonderildi";
     if (dis.kopru) s = await dis.kopru.postMessage({ klasor: yol, metin: m }).catch(() => "hata"); else location.href = adres(yol, m);
     suruyor = false; dugmeler();

@@ -8,6 +8,7 @@ import urllib.error
 import urllib.request
 
 import islem
+import kopru
 import limit
 import notlar
 import sunucu
@@ -59,8 +60,9 @@ class IslemTesti(unittest.TestCase):
 
 class DokumTesti(unittest.TestCase):
     def setUp(self):
-        self.f = tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False)
+        self.f = tempfile.NamedTemporaryFile("w", suffix=".jsonl", encoding="utf-8", delete=False)
         self.addCleanup(os.unlink, self.f.name)
+        self.addCleanup(self.f.close)
         self.d = sunucu.Dokum(self.f.name, 0, 1 << 20)
 
     def ekle(self, *satirlar):
@@ -197,14 +199,15 @@ class OkuyucuTesti(unittest.TestCase):
             for ad, veri in (("1.json", {"pid": 1}), ("2.json", [1]), ("3.json", {"pid": 1, "sessionId": "iyi"}), ("a/b/local_1.json", [1])):
                 with open(os.path.join(k, ad), "w") as f:
                     json.dump(veri, f)
-            eski = sunucu.KAYIT, sunucu.MASAUSTU
+            eski = sunucu.KAYIT, sunucu.MASAUSTU, sunucu.CODEX, sunucu.ANTIGRAVITY, sunucu.KOPRU
             sunucu.KAYIT = sunucu.MASAUSTU = k
+            sunucu.CODEX, sunucu.ANTIGRAVITY, sunucu.KOPRU = kopru.CodexOkuyucu(k), kopru.AntigravityOkuyucu(k), kopru.Kopru()
             try:
                 o = sunucu.Okuyucu()
                 o.surecler = lambda: ({1: "claude"}, {})
                 self.assertEqual([x["id"] for x in o.topla()["oturumlar"]], ["iyi"])
             finally:
-                sunucu.KAYIT, sunucu.MASAUSTU = eski
+                sunucu.KAYIT, sunucu.MASAUSTU, sunucu.CODEX, sunucu.ANTIGRAVITY, sunucu.KOPRU = eski
 
     def test_biten_yardimci_bellekten_silinir(self):
         with tempfile.TemporaryDirectory() as k:
@@ -214,8 +217,9 @@ class OkuyucuTesti(unittest.TestCase):
                     f.write(metin)
             with open(os.path.join(k, "1.json"), "w") as f:
                 json.dump({"pid": 1, "sessionId": "o1", "status": "busy"}, f)
-            eski = sunucu.PROJELER, sunucu.KAYIT, sunucu.MASAUSTU
+            eski = sunucu.PROJELER, sunucu.KAYIT, sunucu.MASAUSTU, sunucu.CODEX, sunucu.ANTIGRAVITY, sunucu.KOPRU
             sunucu.PROJELER = sunucu.KAYIT = sunucu.MASAUSTU = k
+            sunucu.CODEX, sunucu.ANTIGRAVITY, sunucu.KOPRU = kopru.CodexOkuyucu(k), kopru.AntigravityOkuyucu(k), kopru.Kopru()
             try:
                 o = sunucu.Okuyucu()
                 o.surecler = lambda: ({1: "claude"}, {})
@@ -228,7 +232,7 @@ class OkuyucuTesti(unittest.TestCase):
                 o.topla()
                 self.assertEqual(o.yanlar, {})
             finally:
-                sunucu.PROJELER, sunucu.KAYIT, sunucu.MASAUSTU = eski
+                sunucu.PROJELER, sunucu.KAYIT, sunucu.MASAUSTU, sunucu.CODEX, sunucu.ANTIGRAVITY, sunucu.KOPRU = eski
 
 
 class KapiTesti(unittest.TestCase):
@@ -359,7 +363,13 @@ class NotTesti(unittest.TestCase):
         self.assertEqual(self.n.oku("b/uc bir.md"), "[[yok]]")
         for yol in ("../sir.md", ".gizli/sir.md", "/etc/hosts", ""):
             self.assertIsNone(self.n.oku(yol), yol)
-        os.symlink(os.path.join(self.kasa, "..", "sir.md"), os.path.join(self.kasa, "bag.md"))
+        if os.name == "nt":
+            try:
+                os.symlink(os.path.join(self.kasa, "..", "sir.md"), os.path.join(self.kasa, "bag.md"))
+            except OSError:
+                return
+        else:
+            os.symlink(os.path.join(self.kasa, "..", "sir.md"), os.path.join(self.kasa, "bag.md"))
         self.n.son = (0, None)
         self.assertIsNone(self.n.oku("bag.md"))
 
@@ -419,6 +429,20 @@ class BolumTesti(unittest.TestCase):
 
 class LimitTesti(unittest.TestCase):
     def sahte(self, klasor, rapor, girili):
+        if os.name == "nt":
+            import sys
+            py = os.path.join(klasor, "sahte_claude.py")
+            with open(py, "w", encoding="utf-8") as f:
+                f.write(
+                    "import json, os, sys\n"
+                    f"with open({os.path.join(klasor, 'say')!r}, 'ab') as s: s.write(b'x\\n')\n"
+                    f"if len(sys.argv) > 1 and sys.argv[1] == 'auth': print({json.dumps(json.dumps({'loggedIn': girili}))})\n"
+                    f"else: print('bozuk'); print({json.dumps(json.dumps({'type': 'assistant', **rapor}))})\n"
+                )
+            yol = os.path.join(klasor, "claude.cmd")
+            with open(yol, "w", encoding="utf-8") as f:
+                f.write(f'@echo off\r\n"{sys.executable}" "{py}" %*\r\n')
+            return limit.Limit(lambda: yol)
         yol = os.path.join(klasor, "claude")
         with open(yol, "w") as f:
             f.write("#!/bin/sh\necho x >> " + klasor + "/say\nif [ \"$1\" = auth ]; then echo '" + json.dumps({"loggedIn": girili}) + "'; else echo bozuk; echo '" + json.dumps({"type": "assistant", **rapor}) + "'; fi\n")
@@ -460,11 +484,13 @@ class LimitTesti(unittest.TestCase):
             o = sunucu.Okuyucu()
             o.surecler = lambda: ({1: "/x/claude --resume a", 2: "/x/claude " + " ".join(limit.SORU)}, {})
             o.masaustu = lambda: []
-            eski, sunucu.KAYIT = sunucu.KAYIT, k
+            eski = sunucu.KAYIT, sunucu.CODEX, sunucu.ANTIGRAVITY, sunucu.KOPRU
+            sunucu.KAYIT = k
+            sunucu.CODEX, sunucu.ANTIGRAVITY, sunucu.KOPRU = kopru.CodexOkuyucu(k), kopru.AntigravityOkuyucu(k), kopru.Kopru()
             try:
                 self.assertEqual([x["id"] for x in o.topla()["oturumlar"]], ["asil"])
             finally:
-                sunucu.KAYIT = eski
+                sunucu.KAYIT, sunucu.CODEX, sunucu.ANTIGRAVITY, sunucu.KOPRU = eski
 
 
 if __name__ == "__main__":

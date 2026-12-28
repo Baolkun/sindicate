@@ -5,7 +5,9 @@ import subprocess
 import threading
 import time
 
-EV = os.path.expanduser("~")
+import sistem
+
+EV = sistem.EV
 YERLER = [os.path.join(EV, "Library/Application Support/Claude/claude-code*", *ara, "claude.app/Contents/MacOS/claude") for ara in (["*"], ["*", "*"])]
 KURULU = [os.path.join(EV, ".local/bin/claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
 SORU = ["-p", "/usage", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--safe-mode", "--strict-mcp-config", "--tools", ""]
@@ -15,7 +17,7 @@ GIRIS_SURESI = 300
 
 
 def claude_bul():
-    return max((y for k in YERLER for y in glob.glob(k) if os.access(y, os.X_OK)), key=os.path.getmtime, default=None) or next((y for y in KURULU if os.access(y, os.X_OK)), None)
+    return sistem.claude_yolu()
 
 
 def ortam():
@@ -45,7 +47,16 @@ class Limit:
         self.giris = None
 
     def calistir(self, yol, *a):
-        return subprocess.run([yol, *a], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, env=ortam(), cwd="/").stdout.decode("utf-8", "replace")
+        return subprocess.run(
+            sistem.komut_hazirla(yol, *a),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+            env=ortam(),
+            cwd=sistem.calisma_dizini(),
+            **sistem.subprocess_gizli(),
+        ).stdout.decode("utf-8", "replace")
 
     def sor(self):
         yol = self.bul()
@@ -82,7 +93,15 @@ class Limit:
             if not yol:
                 return False
             try:
-                self.giris = subprocess.Popen([yol, "auth", "login", "--claudeai"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ortam(), cwd="/")
+                self.giris = subprocess.Popen(
+                    sistem.komut_hazirla(yol, "auth", "login", "--claudeai"),
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    env=ortam(),
+                    cwd=sistem.calisma_dizini(),
+                    **sistem.subprocess_gizli(),
+                )
             except OSError:
                 return False
             t = threading.Timer(GIRIS_SURESI, self.giris.kill)

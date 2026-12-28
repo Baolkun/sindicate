@@ -55,6 +55,16 @@ html, body { height: 100%; overflow: hidden; background: #08060f; font: 14px/1.5
 #kutu h1.iri { font: calc(20 * var(--p))/calc(23 * var(--p)) Ofis, ui-monospace, monospace; text-shadow: calc(2 * var(--p)) calc(2 * var(--p)) 0 #000; -webkit-line-clamp: 2; }
 #kutu .d { align-self: flex-start; background: var(--r); color: #120c1c; padding: 0 calc(5 * var(--p)); box-shadow: 0 0 0 var(--p) #000; }
 #kutu .d.duz { background: none; box-shadow: none; color: #c4b8ec; padding: 0; }
+.etiketler { display: flex; flex-wrap: wrap; align-items: center; gap: calc(4 * var(--p)); }
+.saglayici, .kalite { display: inline-block; padding: 0 calc(4 * var(--p)); font-size: calc(8 * var(--p)); line-height: calc(11 * var(--p)); color: #120c1c; background: var(--s, #c8bcf4); box-shadow: 0 0 0 var(--p) #000; }
+.kalite.pass { background: #4ff0b0; }
+.kalite.warn { background: #ffd24a; }
+.kalite.fail { background: #ff5c86; }
+#kutu .m .cakisma { background: #3c2a10; color: #ffd24a; padding: calc(4 * var(--p)) calc(6 * var(--p)); margin-bottom: calc(5 * var(--p)); box-shadow: inset calc(2 * var(--p)) 0 0 #ffd24a; white-space: normal; }
+#kutu .m .token { color: #a89cdc; margin-top: calc(4 * var(--p)); }
+#kutu .m .uyari { color: #ffd24a; margin-top: calc(3 * var(--p)); white-space: normal; }
+#kutu .m .uyari.fail { color: #ff8aa8; }
+#kutu .m .oneri { color: #c4b8ec; margin-top: calc(2 * var(--p)); white-space: normal; }
 #kutu .m { flex: 1; min-height: 0; padding: calc(9 * var(--p)) calc(8 * var(--p)); }
 #kutu .m section { margin-bottom: calc(11 * var(--p)); }
 #kutu h2 { font: inherit; color: var(--r); display: flex; align-items: center; gap: calc(5 * var(--p)); margin-bottom: calc(3 * var(--p)); }

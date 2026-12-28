@@ -1,11 +1,11 @@
 import argparse
+import atexit
 import base64
 import glob
 import json
 import os
 import re
 import secrets
-import subprocess
 import sys
 import threading
 import time
@@ -14,16 +14,19 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from islem import canli_tur, hareket_metni, hareketler, islem, komut_turu, maske, plan_guncelle, sikistir, son_satirlar, tarayici_mi
+import kalite
+import sistem
+from islem import canli_tur, duzenlenen_dosya, hareket_metni, hareketler, islem, komut_turu, maske, plan_guncelle, sikistir, son_satirlar, tarayici_mi
+from kopru import AntigravityOkuyucu, CodexOkuyucu, Kopru
 from limit import IZ, Limit
 from notlar import Notlar
 
-EV = os.path.expanduser("~")
+EV = sistem.EV
 KAYIT = os.path.join(EV, ".claude/sessions")
 PROJELER = os.path.join(EV, ".claude/projects")
-MASAUSTU = os.path.join(EV, "Library/Application Support/Claude/claude-code-sessions")
-BOLUMLER = os.path.join(EV, "Library/Application Support/Kontrol Merkezi/bolumler.json")
-ARSIV = os.path.join(EV, "Library/Application Support/Kontrol Merkezi/arsiv.json")
+MASAUSTU = sistem.claude_masaustu()
+BOLUMLER = os.path.join(sistem.uygulama_verisi(), "bolumler.json")
+ARSIV = os.path.join(sistem.uygulama_verisi(), "arsiv.json")
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 
 PARCA = 4 << 20
@@ -81,7 +84,7 @@ SISTEM = re.compile(r"\s*<[a-z]+-[a-z-]+[\s>]")
 SEKME = re.compile(r'^\s*• tabId (\S+): "(.*)" \("(.*)"\)\s*$', re.M)
 KARE = re.compile(r"(?:coordinate frame: |[Ss]creenshot size: |screenshot \()(\d{2,5})x(\d{2,5})")
 RESIM = {"image/jpeg", "image/png", "image/webp"}
-PROJE = re.compile(r"(?:" + re.escape(EV) + r"|~|\$HOME)/(?!Library/|Applications/|Pictures/|Movies/|Music/|Public/)[^/.\s\"'\\][^/\s\"'\\]*/([^/.\s\"'\\][^/\s\"'\\]*)/")
+PROJE = re.compile(r"(?:" + re.escape(EV) + r"|" + re.escape(EV.replace("\\", "/")) + r"|~|\$HOME)[/\\](?!Library[/\\]|Applications[/\\]|Pictures[/\\]|Movies[/\\]|Music[/\\]|Public[/\\]|AppData[/\\])[^/.\s\"'\\][^/\s\"'\\]*[/\\]([^/.\s\"'\\][^/\s\"'\\]*)[/\\]")
 
 
 def kullanici_metni(metin):
@@ -114,6 +117,16 @@ class Dokum:
         self.kuyruk = None
         self.sekme = None
         self.goruntu = None
+        self.token = kalite.bos_token()
+        self.dosyalar = []
+        self.okumalar = Counter()
+        self.ardisik_hata = 0
+        self.toplam_hata = 0
+        self.son_duzenleme = 0
+        self.son_test = 0
+        self.son_derleme = 0
+        self.test_basarisiz = False
+        self.gizli = []
 
     def proje(self):
         ad, adet = next(iter(self.projeler.most_common(1)), ("", 0))
@@ -122,6 +135,28 @@ class Dokum:
     def yeni_tur(self):
         self.acik.clear()
         self.adimlar, self.plan, self.son = [], [], None
+        self.dosyalar = []
+        self.okumalar.clear()
+        self.ardisik_hata = 0
+        self.son_duzenleme = 0
+        self.son_test = 0
+        self.son_derleme = 0
+        self.test_basarisiz = False
+        self.gizli = []
+
+    def analiz(self):
+        return {
+            "dosyalar": self.dosyalar,
+            "okuma_sayilari": dict(self.okumalar),
+            "ardisik_hata": self.ardisik_hata,
+            "toplam_hata": self.toplam_hata,
+            "son_duzenleme": self.son_duzenleme,
+            "son_test": self.son_test,
+            "son_derleme": self.son_derleme,
+            "test_basarisiz": self.test_basarisiz,
+            "gizli": self.gizli,
+            "token": self.token,
+        }
 
     def gelen_ekle(self, metin, zaman):
         yalin = re.sub(r"[\s\u200b\ufeff]+", "", metin)
@@ -221,8 +256,11 @@ class Dokum:
         if (d.get("isSidechain") and not self.yan) or d.get("isCompactSummary") or tur not in ("assistant", "user"):
             return
         zaman = ms(d.get("timestamp"))
-        icerik = (d.get("message") or {}).get("content")
+        mesaj = d.get("message") or {}
+        icerik = mesaj.get("content")
         if tur == "assistant":
+            if isinstance(mesaj.get("usage"), dict):
+                self.token = kalite.token_ekle(self.token, mesaj["usage"])
             for c in icerik if isinstance(icerik, list) else []:
                 if c.get("type") == "text" and c.get("text", "").strip():
                     self.metinler = (self.metinler + [(zaman, c["text"])])[-12:]
@@ -232,6 +270,23 @@ class Dokum:
                     tur_, is_ = islem(ad, g)
                     self.plan = plan_guncelle(self.plan, ad, g)
                     self.projeler.update(set(PROJE.findall(json.dumps(g, ensure_ascii=False))))
+                    if tur_ == "kod":
+                        for duz_yol in duzenlenen_dosya(ad, g):
+                            if duz_yol not in self.dosyalar:
+                                self.dosyalar.append(duz_yol)
+                        self.son_duzenleme = max(self.son_duzenleme, zaman)
+                        for bulgu in kalite.gizli_tara(json.dumps(g, ensure_ascii=False)):
+                            if bulgu not in self.gizli:
+                                self.gizli.append(bulgu)
+                    elif tur_ == "oku" and isinstance(g, dict):
+                        okunan = g.get("file_path") or g.get("Path") or g.get("path")
+                        if okunan:
+                            self.okumalar[str(okunan)] += 1
+                    elif tur_ == "test":
+                        self.son_test = max(self.son_test, zaman)
+                        self.test_basarisiz = False
+                    elif tur_ == "derle":
+                        self.son_derleme = max(self.son_derleme, zaman)
                     if ad.endswith("__wrap_up"):
                         self.sordu = sade(str(g.get("ask") or ""))
                     self.acik[c["id"]] = {
@@ -269,6 +324,13 @@ class Dokum:
                 continue
             if c.get("type") == "tool_result":
                 arac = self.acik.pop(c.get("tool_use_id"), None) or {"ad": "", "is": ""}
+                if c.get("is_error") is True:
+                    self.ardisik_hata += 1
+                    self.toplam_hata += 1
+                    if arac.get("tur") == "test":
+                        self.test_basarisiz = True
+                else:
+                    self.ardisik_hata = 0
                 if arac.get("tarayici"):
                     self.sekme_bak(arac["tarayici"], c.get("content"), zaman)
                 if isinstance(sonuc, dict):
@@ -374,16 +436,7 @@ class Okuyucu:
         self.goruntuler = {}
 
     def surecler(self):
-        cikti = subprocess.run(["/bin/ps", "-axo", "pid=,ppid=,command="], capture_output=True, text=True, errors="replace").stdout
-        komut, kabuk, cocuk = {}, {}, {}
-        for satir in cikti.splitlines():
-            p = satir.split(None, 2)
-            if len(p) < 3:
-                continue
-            komut[int(p[0])] = p[2]
-            cocuk.setdefault(int(p[1]), []).append(int(p[0]))
-            if "/shell-snapshots/" in p[2]:
-                kabuk.setdefault(int(p[1]), []).append(int(p[0]))
+        komut, cocuk, kabuk = sistem.surec_listesi()
         self.surec = (komut, cocuk)
         return komut, kabuk
 
@@ -477,6 +530,15 @@ class Okuyucu:
             del self.dokumler[k]
         self.goruntuler = {k: v for k, v in self.goruntuler.items() if k in secilen}
         self.yanlar = {k: v for k, v in self.yanlar.items() if k in self.okunan}
+        ekstra_harita = {}
+        for o in CODEX.topla(komut, simdi):
+            ekstra_harita[o["id"]] = o
+        for o in ANTIGRAVITY.topla(simdi):
+            ekstra_harita[o["id"]] = o
+        for o in KOPRU.oturumlar():
+            ekstra_harita[o["id"]] = o
+        oturumlar.extend(ekstra_harita.values())
+        kalite.cakisma_bul(oturumlar)
         oturumlar.sort(key=lambda o: o["acilis"])
         self.simi_kim_tutuyor(oturumlar)
         akis = sorted((m for o in oturumlar for m in o.pop("satirlar")), key=lambda m: -m["zaman"])
@@ -525,14 +587,16 @@ class Okuyucu:
             simdi["suruyor"] = bool(suren)
         elif durum == "arkada":
             simdi = {**arka[0], "suruyor": True}
-        yer = (d.get("cwd") or (k or {}).get("cwd") or "").rstrip("/")
+        yer = (d.get("cwd") or (k or {}).get("cwd") or "").rstrip("/\\")
         sinir = time.time() * 1000 - 45 * 60 * 1000
         return {
             "id": kimlik,
+            "saglayici": "claude",
             "kilitli": bool(soru),
             "dokum": cli,
             "ad": ad,
-            "klasor": "" if yer == EV else os.path.basename(yer),
+            "klasor": "" if yer == EV else sistem.yol_sonu(yer),
+            "cwd": yer,
             "proje": d_.proje() if d_ else "",
             "gelen": d_.gelen if d_ else [],
             "kuyruk": d_.kuyruk if d_ else None,
@@ -550,6 +614,10 @@ class Okuyucu:
             "beri": (k or {}).get("statusUpdatedAt") or bitis,
             "bitis": bitis,
             "acilis": d.get("createdAt") or (k or {}).get("startedAt") or 0,
+            "token": kalite.token_ozet(d_.token if d_ else None),
+            "kalite": kalite.kalite_degerlendir(d_.analiz() if d_ else None, durum),
+            "cakisma": [],
+            "yanitlanabilir": False,
             "satirlar": [{"kim": ad, "zaman": z, "metin": cumleler(m, 80)} for z, m in metinler[-4:] if z > sinir],
         }
 
@@ -557,7 +625,7 @@ class Okuyucu:
 def yaz_json(yol, veri):
     os.makedirs(os.path.dirname(yol), exist_ok=True)
     gecici = yol + ".yeni"
-    with open(gecici, "w") as f:
+    with open(gecici, "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False)
     os.replace(gecici, yol)
 
@@ -632,9 +700,9 @@ class Klasorler:
                 continue
             if not self.kap.get(yol):
                 self.kap[yol] = self.yeri(yol, dosyalar)
-            yer = self.kap[yol].rstrip("/")
-            if yer and yer != EV and "/scratch-workspaces/" not in yer and "/worktrees/" not in yer:
-                ad = os.path.basename(yer)
+            yer = self.kap[yol].rstrip("/\\")
+            if yer and yer != EV and "/scratch-workspaces/" not in yer and "\\scratch-workspaces\\" not in yer and "/worktrees/" not in yer and "\\worktrees\\" not in yer:
+                ad = sistem.yol_sonu(yer)
                 say[ad] += len(dosyalar)
                 yerler[ad] = max(yerler.get(ad, (0, "")), (len(dosyalar), yer))
         for o in oturumlar:
@@ -708,6 +776,42 @@ class Istek(BaseHTTPRequestHandler):
             return self.ver(b"{}", "application/json")
         if self.path == "/limit":
             return self.ver(b"{}", "application/json") if LIMIT.gir() else self.send_error(409)
+        if self.path in ("/olay", "/event"):
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 256 << 10)))
+            except ValueError:
+                return self.send_error(400)
+            tamam, bilgi = KOPRU.olay_al(d)
+            if not tamam:
+                return self.send_error(400)
+            return self.ver(json.dumps({"id": bilgi}, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
+        if self.path in ("/cevap", "/reply"):
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 16 << 10)))
+                tamam = KOPRU.cevap_ekle(d["id"], d["metin"])
+            except (ValueError, KeyError, TypeError):
+                return self.send_error(400)
+            if not tamam:
+                return self.send_error(400)
+            return self.ver(b"{}", "application/json")
+        if self.path in ("/ise_al", "/hire"):
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 16 << 10)))
+                kayit = KOPRU.ise_al_ekle(d.get("saglayici") or d.get("provider"), d.get("klasor") or d.get("cwd"), d.get("metin") or d.get("prompt"))
+            except (ValueError, TypeError):
+                return self.send_error(400)
+            if not kayit:
+                return self.send_error(400)
+            return self.ver(json.dumps(kayit, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
+        if self.path in ("/denetle", "/gate"):
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 16 << 10)))
+                if not isinstance(d, dict) or not d.get("cwd"):
+                    return self.send_error(400)
+            except ValueError:
+                return self.send_error(400)
+            rapor = kalite.calisma_alani_denetle(d.get("cwd"), d.get("command") or d.get("komut"), d.get("timeout") or 60)
+            return self.ver(json.dumps(rapor, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if self.path not in ("/arsiv", "/gorev"):
             return self.send_error(404)
         try:
@@ -725,10 +829,24 @@ class Istek(BaseHTTPRequestHandler):
         if self.yabanci():
             return self.send_error(403)
         yol = self.path.split("?")[0]
-        if yol in ("/durum", "/ekran", "/bolumler", "/notlar", "/not", "/limit") and self.yetkisiz():
+        if yol in ("/durum", "/ekran", "/bolumler", "/notlar", "/not", "/limit", "/cevaplar", "/replies", "/baglam", "/context") and self.yetkisiz():
             return self.send_error(403)
         if yol == "/durum":
             return self.ver(json.dumps(ARSIVCI.ayir(OKUYUCU.durum()), ensure_ascii=False).encode("utf-8", "replace"), "application/json")
+        if yol in ("/cevaplar", "/replies"):
+            sid = (parse_qs(urlsplit(self.path).query).get("id") or [""])[0]
+            cevaplar = KOPRU.cevaplari_al(sid)
+            return self.ver(json.dumps({"cevaplar": cevaplar}, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
+        if yol in ("/baglam", "/context"):
+            qs = parse_qs(urlsplit(self.path).query)
+            klasor = (qs.get("folder") or qs.get("klasor") or [""])[0]
+            konu = (qs.get("topic") or qs.get("konu") or [""])[0]
+            try:
+                sinir = max(200, min(8000, int((qs.get("limit") or qs.get("sinir") or ["1800"])[0])))
+            except ValueError:
+                sinir = 1800
+            paket = kalite.baglam_paketi(klasor, konu, OKUYUCU.durum()["oturumlar"], NOTLAR.ver(), NOTLAR.oku, sinir)
+            return self.ver(json.dumps(paket, ensure_ascii=False).encode("utf-8", "replace"), "application/json")
         if yol == "/ekran":
             resim = OKUYUCU.goruntuler.get((parse_qs(urlsplit(self.path).query).get("id") or [""])[0])
             try:
@@ -767,11 +885,15 @@ class Istek(BaseHTTPRequestHandler):
 LIMIT = Limit()
 NOTLAR = Notlar()
 KLASORLER = Klasorler()
+KOPRU = Kopru()
+CODEX = CodexOkuyucu()
+ANTIGRAVITY = AntigravityOkuyucu()
 
 
 def ebeveyn_bekle():
     sys.stdin.read()
     LIMIT.birak()
+    sistem.sunucu_bilgi_sil()
     os._exit(0)
 
 
@@ -800,7 +922,10 @@ if __name__ == "__main__":
         except OSError:
             time.sleep(0.25)
     s.daemon_threads = True
-    print(f"http://127.0.0.1:{s.server_address[1]}/?k={ANAHTAR}", flush=True)
+    adres = f"http://127.0.0.1:{s.server_address[1]}"
+    sistem.sunucu_bilgi_yaz(adres, ANAHTAR)
+    atexit.register(sistem.sunucu_bilgi_sil)
+    print(f"{adres}/?k={ANAHTAR}", flush=True)
     if a.uygulama:
         threading.Thread(target=ebeveyn_bekle, daemon=True).start()
     s.serve_forever()
