@@ -101,6 +101,7 @@ After the last command, open the address it prints in your browser. The address 
 
 Requires Python 3.10+ (and Edge/Chrome or optional `pywebview` for an app window).
 
+- **Download:** [Sindicate-win.zip](https://github.com/Baolkun/sindicate/releases/latest/download/Sindicate-win.zip), then extract it.
 - **Run:** double-click `windows\Sindicate.bat` or run `python windows\sindicate_win.py` (`--browser` opens your default browser).
 - **Package portable zip:** `powershell -ExecutionPolicy Bypass -File windows\build.ps1` (creates `dagitim\Sindicate-win.zip`; pass `-Exe` if PyInstaller is installed).
 
